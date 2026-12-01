@@ -1,0 +1,313 @@
+{
+	"meta": {
+		"title": "Eneba",
+		"description": "Games, gift cards and top-ups"
+	},
+	"header": {
+		"home": "Eneba home",
+		"search": "Search for games, top-ups and more",
+		"locale": "English EU | EUR",
+		"login": "Log in",
+		"register": "Register",
+		"wishlist": "Wishlist",
+		"cart": "Cart",
+		"menu": "Open menu",
+		"close": "Close menu"
+	},
+	"nav": [
+		{
+			"label": "Categories",
+			"slug": "categories"
+		},
+		{
+			"label": "Cheap Games",
+			"slug": "cheap-games"
+		},
+		{
+			"label": "Software",
+			"slug": "software"
+		},
+		{
+			"label": "eGift Cards",
+			"slug": "egift-cards"
+		},
+		{
+			"label": "GTA",
+			"slug": "gta"
+		},
+		{
+			"label": "Giveaway",
+			"slug": "giveaway"
+		}
+	],
+	"categories": [
+		{
+			"label": "Games",
+			"slug": "games"
+		},
+		{
+			"label": "Gaming eCards",
+			"slug": "gaming-ecards"
+		},
+		{
+			"label": "eGift Cards",
+			"slug": "egift-cards"
+		},
+		{
+			"label": "E-money",
+			"slug": "e-money"
+		},
+		{
+			"label": "Steam",
+			"slug": "steam"
+		},
+		{
+			"label": "Steam Gift Cards",
+			"slug": "steam-gift-cards"
+		},
+		{
+			"label": "PSN",
+			"slug": "psn"
+		},
+		{
+			"label": "Xbox",
+			"slug": "xbox"
+		},
+		{
+			"label": "FIFA",
+			"slug": "fifa"
+		},
+		{
+			"label": "Fortnite",
+			"slug": "fortnite"
+		},
+		{
+			"label": "Amazon",
+			"slug": "amazon"
+		},
+		{
+			"label": "Apple",
+			"slug": "apple"
+		},
+		{
+			"label": "Mobile games",
+			"slug": "mobile-games"
+		},
+		{
+			"label": "Spotify",
+			"slug": "spotify"
+		},
+		{
+			"label": "Netflix",
+			"slug": "netflix"
+		},
+		{
+			"label": "Nintendo",
+			"slug": "nintendo"
+		},
+		{
+			"label": "DLCs",
+			"slug": "dlcs"
+		},
+		{
+			"label": "Pre-orders",
+			"slug": "pre-orders"
+		},
+		{
+			"label": "Cheap games",
+			"slug": "cheap-games"
+		}
+	],
+	"platforms": {
+		"steam": "Steam",
+		"psn": "PSN",
+		"xbox": "Xbox",
+		"nintendo": "Nintendo",
+		"steamGift": "Steam Gift Card"
+	},
+	"home": {
+		"recommended": "Recommended for you",
+		"topGames": "Top games",
+		"eGift": "Best selling eGift Cards",
+		"giftCards": "Best selling gift cards",
+		"upcoming": "Upcoming games",
+		"genres": "Categories",
+		"showAll": "Show all",
+		"loadMore": "Load more",
+		"shopNow": "Shop now",
+		"payments": "Payment methods"
+	},
+	"card": {
+		"addToCart": "Add to cart",
+		"viewOffers": "View offers",
+		"cashback": "Cashback: €0.00",
+		"compatible": "Europe",
+		"incompatible": "Can't activate in your region"
+	},
+	"carousel": {
+		"prev": "Previous",
+		"next": "Next"
+	},
+	"genres": [
+		{
+			"label": "Action",
+			"slug": "action",
+			"count": "1,234"
+		},
+		{
+			"label": "Adventure",
+			"slug": "adventure",
+			"count": "987"
+		},
+		{
+			"label": "Indie",
+			"slug": "indie",
+			"count": "2,045"
+		},
+		{
+			"label": "Simulation",
+			"slug": "simulation",
+			"count": "512"
+		},
+		{
+			"label": "RPG",
+			"slug": "rpg",
+			"count": "430"
+		},
+		{
+			"label": "Strategy",
+			"slug": "strategy",
+			"count": "301"
+		},
+		{
+			"label": "Casual",
+			"slug": "casual",
+			"count": "655"
+		},
+		{
+			"label": "Racing",
+			"slug": "racing",
+			"count": "128"
+		},
+		{
+			"label": "Sports",
+			"slug": "sports",
+			"count": "201"
+		},
+		{
+			"label": "Shooter",
+			"slug": "shooter",
+			"count": "389"
+		},
+		{
+			"label": "Puzzle",
+			"slug": "puzzle",
+			"count": "276"
+		},
+		{
+			"label": "Horror",
+			"slug": "horror",
+			"count": "164"
+		}
+	],
+	"footer": {
+		"columns": [
+			{
+				"title": "About Eneba",
+				"links": [
+					{
+						"label": "About us",
+						"slug": "about"
+					},
+					{
+						"label": "Contact",
+						"slug": "contact"
+					},
+					{
+						"label": "Careers",
+						"slug": "careers"
+					}
+				]
+			},
+			{
+				"title": "Buy",
+				"links": [
+					{
+						"label": "How to buy",
+						"slug": "how-to-buy"
+					},
+					{
+						"label": "Collections",
+						"slug": "collections"
+					},
+					{
+						"label": "Discounts",
+						"slug": "discounts"
+					}
+				]
+			},
+			{
+				"title": "Help",
+				"links": [
+					{
+						"label": "FAQ",
+						"slug": "faq"
+					},
+					{
+						"label": "Create a ticket",
+						"slug": "ticket"
+					},
+					{
+						"label": "Return policy",
+						"slug": "returns"
+					}
+				]
+			},
+			{
+				"title": "Community",
+				"links": [
+					{
+						"label": "Gaming news",
+						"slug": "news"
+					},
+					{
+						"label": "Giveaways",
+						"slug": "giveaways"
+					}
+				]
+			}
+		],
+		"deals": "Get deals",
+		"emailPlaceholder": "Your email",
+		"subscribe": "Subscribe",
+		"copyright": "© 2026 Eneba-style demo. Not affiliated with Eneba."
+	},
+	"notFound": {
+		"title": "We're pretty sure something went horribly wrong",
+		"body": "The page you are looking for doesn't exist.",
+		"cta": "Continue browsing"
+	},
+	"search": {
+		"open": "Open search",
+		"back": "Close search",
+		"clear": "Clear search",
+		"overlayPlaceholder": "Games, top-ups and more",
+		"recent": "Recent searches",
+		"removeRecent": "Remove from recent searches",
+		"trending": "Trending searches",
+		"recentItems": ["Payday 3"],
+		"trendingItems": [
+			"grand theft auto vi",
+			"gta grand theft auto vi",
+			"gta6",
+			"minecraft",
+			"robux",
+			"fortnite",
+			"gta 5",
+			"cyberpunk",
+			"nba 2k27",
+			"roblox"
+		],
+		"inlinePlaceholder": "Search for games, top-ups and more"
+	}
+}
