@@ -221,6 +221,10 @@ describe("grpc catalog source", () => {
 		const all = await source.listProducts("LT");
 		expect(listProducts).toHaveBeenCalledWith({ viewerCountry: "LT" });
 		expect(all).toHaveLength(1);
-		expect(all[0]).toMatchObject({ slug: "abc123", platform: "psn" });
+		expect(all[0]).toMatchObject({
+			slug: "abc123",
+			platform: "psn",
+			keywords: [],
+		});
 	});
 });

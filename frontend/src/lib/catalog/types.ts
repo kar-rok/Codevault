@@ -22,6 +22,8 @@ export type ProductView = {
 	discountPercent: number;
 	regionLabel: string;
 	compatible: boolean;
+	/** Extra search terms; only set on products listed for search. */
+	keywords?: string[];
 };
 
 export type BrandView = { slug: string; title: string; imageUrl: string };

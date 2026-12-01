@@ -75,7 +75,7 @@ func (f *fakeStore) ProductPage(_ context.Context, slug string) (catalog.Product
 		return catalog.ProductPage{}, pgx.ErrNoRows
 	}
 	return catalog.ProductPage{
-		Product: db.Product{Slug: slug, Name: "Elden Ring", MinSpecs: []byte(`{"os":"Windows"}`)},
+		Product: db.GetProductBySlugRow{Slug: slug, Name: "Elden Ring", MinSpecs: []byte(`{"os":"Windows"}`)},
 		Offers:  []db.ListProductOffersRow{{SellerName: "PixelVault", PriceCents: 999, SellerRating: 9.8}},
 	}, nil
 }

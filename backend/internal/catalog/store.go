@@ -17,7 +17,7 @@ type CategoryPage struct {
 
 // ProductPage is a product with its offers and their sellers' stats.
 type ProductPage struct {
-	Product db.Product
+	Product db.GetProductBySlugRow
 	Offers  []db.ListProductOffersRow
 }
 

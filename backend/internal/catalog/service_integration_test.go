@@ -487,6 +487,14 @@ func TestListProducts(t *testing.T) {
 	for _, p := range all {
 		bySlug[p.GetSlug()] = p
 	}
+	if kw := bySlug["gta-v-premium-pc-steam-key-north-america"].GetKeywords(); !slices.Contains(kw, "grand theft auto") {
+		t.Errorf("gta keywords = %v, want grand theft auto", kw)
+	}
+	for _, p := range all {
+		if len(p.GetKeywords()) == 0 {
+			t.Errorf("%s has no keywords", p.GetSlug())
+		}
+	}
 	if _, ok := bySlug["offerless-test-game-pc-steam-key-global"]; ok {
 		t.Error("offerless product listed")
 	}
@@ -501,6 +509,9 @@ func TestListProducts(t *testing.T) {
 			t.Errorf("%s missing from all products", g.GetSlug())
 			continue
 		}
+		// Cards carry no keywords; everything else must match.
+		p = proto.CloneOf(p)
+		p.Keywords = nil
 		if !proto.Equal(p, g) {
 			t.Errorf("%s differs from games listing: %v vs %v", g.GetSlug(), p, g)
 		}

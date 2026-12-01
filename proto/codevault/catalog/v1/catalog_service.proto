@@ -55,6 +55,8 @@ message Product {
   string region_label = 9;
   // Whether the viewer's country can redeem it.
   bool compatible = 10;
+  // Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
+  repeated string keywords = 12;
 }
 
 // LandingRow is one curated landing collection.

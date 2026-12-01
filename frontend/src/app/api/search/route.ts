@@ -26,7 +26,10 @@ export async function GET(request: NextRequest) {
 			dict.platforms,
 			DROPDOWN_LIMIT,
 		);
-		return Response.json({ results });
+		// Keywords are for matching only; keep the payload to what the dropdown shows.
+		return Response.json({
+			results: results.map(({ keywords: _, ...p }) => p),
+		});
 	} catch (err) {
 		console.error("search failed", err);
 		return Response.json({ error: "search unavailable" }, { status: 502 });

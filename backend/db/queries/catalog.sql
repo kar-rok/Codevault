@@ -15,7 +15,7 @@ ORDER BY p.name COLLATE "C", p.slug;
 
 -- name: ListAllProducts :many
 -- Every product with at least one offer; same shape as ListCategoryProducts.
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
        array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
 FROM products p
