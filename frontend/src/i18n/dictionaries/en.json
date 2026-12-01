@@ -123,7 +123,12 @@
 		"psn": "PSN",
 		"xbox": "Xbox",
 		"nintendo": "Nintendo",
-		"steamGift": "Steam Gift Card"
+		"ea": "EA",
+		"ubisoft": "Ubisoft",
+		"other": "Other"
+	},
+	"category": {
+		"empty": "No products yet"
 	},
 	"home": {
 		"recommended": "Recommended for you",
@@ -141,7 +146,6 @@
 		"addToCart": "Add to cart",
 		"viewOffers": "View offers",
 		"cashback": "Cashback: €0.00",
-		"compatible": "Europe",
 		"incompatible": "Can't activate in your region"
 	},
 	"carousel": {

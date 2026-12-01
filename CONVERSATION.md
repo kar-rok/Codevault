@@ -245,3 +245,45 @@ Set up .gitignore for stuff like the untracked root files too.
 
 ## Claude
 Root .gitignore now covers .superpowers/, .mcp.json, local Claude settings, node_modules/.next/dist/coverage anywhere, stray root package.json/lock (shadcn MCP install), .env* (except .env.example), Go build output, OS/editor junk. Verified no tracked file is ignored.
+
+## User
+Merge PR #10, close the issue, delete the merged branch (and old feat/ISSUE-7). Add branch deletion to the skill.
+
+## Claude
+PR #10 merged (0a37bf4), issue #9 closed, feat/ISSUE-9 and feat/ISSUE-7 deleted locally + origin. git-workflow skill: new step 8, delete the work branch after merge + issue close (`-d` only, never dev/prod).
+
+## User
+Start backend↔frontend: PostgreSQL, a new database skill (migrations + mock data on every schema change; always consult the engineer before schema changes). Products: _id (internal), slug_id (public, random), name, supported_countries, price (EUR), seller → sellers. Category listing page at /{lang}/{category-slug}.
+
+## Claude
+Brainstormed with the user. Agreed: slice = category page + landing rows from DB; reserved-slug blacklist; schema (sellers, categories+image_url, regions, products with type/platform/image_url/price_cents original, product_categories, collections/collection_items, sales global|code|personal with percent|amount_off, min purchase, seller scope, starts/ends, sale_products). pgx + sqlc + goose. SQL-injection e2e for all DB work. Frontend CatalogSource abstraction (pages never call Go directly). CI on every PR running full suite. All schema-related changes (incl. indexes, ON DELETE, timestamps) need engineer approval. Spec: docs/superpowers/specs/2026-12-02-catalog-db-design.md.
+
+## User
+"Your rulesets won't be enforced..." but assume in this workflow that we do not merge if it failed.
+
+## Claude
+CI rule made process-enforced (`gh pr checks --watch`, merge only all green). Asked for spec approval.
+
+## User
+approved
+
+## Claude
+Wrote implementation plan `docs/superpowers/plans/2026-12-02-catalog-db.md` (8 tasks).
+
+## User
+approved / native / can we have a script for the backend start ?
+
+## Claude
+Executed plan (8 tasks, review clean). Added `make dev` (Postgres up + migrate + server) and `make run`.
+
+## User
+items should be clickable when hovered to go to their page
+
+## Claude
+Proposed card link to /{lang}/product/{slug_id} + basic product page (GetProduct). Asked scope.
+
+## User
+scope that for the next action; everything looks correct (items, prices, regions, incompatible state, categories).
+
+## Claude
+Noted product page as next task. Asked to squash/push/PR.

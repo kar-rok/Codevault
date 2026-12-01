@@ -1,15 +1,13 @@
 import { Button } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { MockProduct } from "@/lib/mock/landing";
+import type { ProductView } from "@/lib/catalog/types";
 import { PlatformStrip } from "./PlatformStrip";
 
 type ProductCardProps = {
-	product: MockProduct;
+	product: ProductView;
 	labels: Dictionary["card"];
 	platformLabel: string;
 };
-
-const skeleton = "rounded-sm bg-surface-2";
 
 // On pointer devices the info panel slides up over the image to reveal the
 // actions; hidden actions take no space (negative margin + clipping). Touch
@@ -34,23 +32,26 @@ export function ProductCard({
 					<PlatformStrip platform={product.platform} label={platformLabel} />
 				</div>
 				<div className="flex flex-col gap-1.5 p-3">
-					<div data-skeleton aria-hidden="true" className={`h-3 ${skeleton}`} />
-					<div
-						data-skeleton
-						aria-hidden="true"
-						className={`h-3 w-3/5 ${skeleton}`}
-					/>
+					<h3 className="line-clamp-2 min-h-[2lh] text-sm font-bold leading-snug">
+						{product.name}
+					</h3>
 					<p
 						className={`text-xs font-bold ${product.compatible ? "text-success" : "text-danger"}`}
 					>
-						{product.compatible ? labels.compatible : labels.incompatible}
+						{product.compatible ? product.regionLabel : labels.incompatible}
 					</p>
-					<p className="flex items-center gap-2 text-xs">
-						<s className="text-muted">€00.00</s>
-						<span className="font-bold text-success">-{product.discount}%</span>
+					<p className="flex min-h-[1lh] items-center gap-2 text-xs">
+						{product.discountPercent > 0 && (
+							<>
+								<s className="text-muted">{product.original}</s>
+								<span className="font-bold text-success">
+									-{product.discountPercent}%
+								</span>
+							</>
+						)}
 					</p>
 					<p className="font-mono text-2xl font-bold tabular-nums leading-none">
-						€00.00
+						{product.final}
 					</p>
 					<p className="text-xs font-bold text-success">{labels.cashback}</p>
 				</div>
