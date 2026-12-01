@@ -291,6 +291,12 @@
 		"body": "The page you are looking for doesn't exist.",
 		"cta": "Continue browsing"
 	},
+	"error": {
+		"title": "Something went wrong on our side",
+		"body": "The catalog is unavailable right now. Please try again in a moment.",
+		"retry": "Try again",
+		"home": "Go to homepage"
+	},
 	"search": {
 		"open": "Open search",
 		"back": "Close search",

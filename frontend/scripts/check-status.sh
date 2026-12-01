@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Checks HTTP status codes of the built app with no backend reachable:
+# unknown routes must 404, pages that need catalog data must 500.
+# Usage: bun run build && scripts/check-status.sh
+set -euo pipefail
+
+PORT="${PORT:-3123}"
+BACKEND_GRPC_URL="http://127.0.0.1:1" PORT="$PORT" bun run start >/dev/null 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true' EXIT
+
+for _ in $(seq 1 50); do
+	curl -s -o /dev/null "http://localhost:$PORT/en/login" && break
+	sleep 0.2
+done
+
+fail=0
+expect() {
+	local code
+	code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$PORT$2")
+	if [ "$code" = "$1" ]; then
+		echo "ok   $code $2"
+	else
+		echo "FAIL $code $2 (want $1)"
+		fail=1
+	fi
+}
+
+expect 404 /en/login
+expect 404 /en/a/b
+expect 404 /en/NOT_A_SLUG
+expect 500 /en
+expect 500 /en/games
+exit "$fail"
