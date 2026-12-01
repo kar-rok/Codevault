@@ -71,3 +71,15 @@ Skills need testing on real code later (none yet). For now squash, push, open PR
 
 ## Claude
 Squashed, pushed, opened and merged PR, closed issue #1.
+
+## User
+Use Next.js as meta framework; set up Vercel agent skills (vercel-labs/agent-skills).
+
+## Claude
+Issue #3, branch feat/ISSUE-3. Vendored react-best-practices, composition-patterns, web-design-guidelines, react-view-transitions; skipped react-native, deploy, CLI, optimize, writing. Switched project skills to Next.js (App Router, Server Components default).
+
+## User
+Yeah sure (squash, push, PR, merge).
+
+## Claude
+Squashed, merged PR, closed issue #3.
