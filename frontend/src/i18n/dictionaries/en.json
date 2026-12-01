@@ -400,5 +400,10 @@
 			"noMatch": "No countries match.",
 			"close": "Close"
 		}
+	},
+	"searchPage": {
+		"title": "Results for “{query}”",
+		"empty": "No results for “{query}”",
+		"tooShort": "Type at least 3 characters to search"
 	}
 }

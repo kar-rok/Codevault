@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { isCategorySlug, isProductSlug } from "./reserved-slugs";
 
 describe("slug checks", () => {
-	it("reserves store", () => {
-		expect(isProductSlug("store")).toBe(false);
-		expect(isCategorySlug("store")).toBe(false);
+	it.each(["store", "all"])("reserves %s", (slug) => {
+		expect(isProductSlug(slug)).toBe(false);
+		expect(isCategorySlug(slug)).toBe(false);
 	});
 
 	it("allows readable product slugs up to 128 chars", () => {

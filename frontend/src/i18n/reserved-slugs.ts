@@ -2,6 +2,7 @@
 // (current or planned) and locale codes. Checked before asking the catalog.
 export const reservedSlugs: ReadonlySet<string> = new Set([
 	"account",
+	"all",
 	"admin",
 	"api",
 	"auth",
