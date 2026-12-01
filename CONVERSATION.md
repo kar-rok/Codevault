@@ -83,3 +83,15 @@ Yeah sure (squash, push, PR, merge).
 
 ## Claude
 Squashed, merged PR, closed issue #3.
+
+## User
+Approved design, Tailwind; native execution.
+
+## Claude
+Built frontend/ (Next.js 16, Bun, Biome, Vitest, Tailwind tokens, Button) on feat/ISSUE-5. Reviewer: no critical; fixed Button default type. Lint clean, 6/6 tests, build ok.
+
+## User
+Works fine; squash, push, PR, merge.
+
+## Claude
+Squashed, merged PR, closed issue #5.
