@@ -256,6 +256,7 @@ func TestCatalogServiceCached(t *testing.T) {
 
 	landing := &catalogv1.GetLandingRequest{ViewerCountry: "LT"}
 	games := &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"}
+	all := &catalogv1.ListProductsRequest{ViewerCountry: "LT"}
 
 	// Sale on one games product, live at base only.
 	first, err := plain.ListCategoryProducts(ctx, games)
@@ -303,8 +304,20 @@ func TestCatalogServiceCached(t *testing.T) {
 			if !proto.Equal(pg, cg) {
 				t.Error("games differs")
 			}
+			pa, err := plain.ListProducts(ctx, all)
+			if err != nil {
+				t.Fatal(err)
+			}
+			ca, err := cached.ListProducts(ctx, all)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !proto.Equal(pa, ca) {
+				t.Error("all products differs")
+			}
 			waitKey(t, rdb, "catalog:v2:category:games")
 			waitKey(t, rdb, "catalog:v2:landing-items")
+			waitKey(t, rdb, "catalog:v2:all-products")
 		}
 	})
 
@@ -453,6 +466,49 @@ func TestGetProduct(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestListProducts(t *testing.T) {
+	ctx := context.Background()
+	client := testdb.CatalogClient(t, testdb.Pool(t, testdb.Start(t)))
+
+	resp, err := client.ListProducts(ctx, &catalogv1.ListProductsRequest{ViewerCountry: "LT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := resp.GetProducts()
+	if len(all) < 40 {
+		t.Fatalf("got %d products, want >= 40", len(all))
+	}
+	if !slices.IsSortedFunc(all, func(a, b *catalogv1.Product) int { return strings.Compare(a.GetName(), b.GetName()) }) {
+		t.Error("products not sorted by name")
+	}
+	bySlug := map[string]*catalogv1.Product{}
+	for _, p := range all {
+		bySlug[p.GetSlug()] = p
+	}
+	if _, ok := bySlug["offerless-test-game-pc-steam-key-global"]; ok {
+		t.Error("offerless product listed")
+	}
+
+	games, err := client.ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range games.GetProducts() {
+		p, ok := bySlug[g.GetSlug()]
+		if !ok {
+			t.Errorf("%s missing from all products", g.GetSlug())
+			continue
+		}
+		if !proto.Equal(p, g) {
+			t.Errorf("%s differs from games listing: %v vs %v", g.GetSlug(), p, g)
+		}
+	}
+
+	if _, err := client.ListProducts(ctx, &catalogv1.ListProductsRequest{ViewerCountry: "lt"}); status.Code(err) != codes.InvalidArgument {
+		t.Errorf("lowercase country: code = %v, want InvalidArgument", status.Code(err))
+	}
 }
 
 func TestSellerNamesUnique(t *testing.T) {

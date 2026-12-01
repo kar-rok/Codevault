@@ -12,6 +12,8 @@ service CatalogService {
   rpc ListCategoryProducts(ListCategoryProductsRequest) returns (ListCategoryProductsResponse);
   // GetProduct returns a product page with its ranked offers. NOT_FOUND if the slug is unknown.
   rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+  // ListProducts returns every product that has offers, priced, ordered by name.
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
 }
 
 // ProductType is how the product is delivered.
@@ -175,4 +177,18 @@ message Offer {
   int32 original_cents = 4;
   int32 final_cents = 5;
   int32 discount_percent = 6;
+}
+
+// ListProductsRequest asks for every offered product.
+message ListProductsRequest {
+  // ISO 3166-1 alpha-2, uppercase.
+  string viewer_country = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+}
+
+// ListProductsResponse holds every offered product ordered by name.
+message ListProductsResponse {
+  repeated Product products = 1;
 }

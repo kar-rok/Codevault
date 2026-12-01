@@ -66,6 +66,10 @@ var inputs = []input{
 		_, err := c.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: "minecraft-key-europe", ViewerCountry: p})
 		return err
 	}},
+	{"ListProducts.viewer_country", func(ctx context.Context, c catalogv1.CatalogServiceClient, p string) error {
+		_, err := c.ListProducts(ctx, &catalogv1.ListProductsRequest{ViewerCountry: p})
+		return err
+	}},
 	{"GetLanding.viewer_country", func(ctx context.Context, c catalogv1.CatalogServiceClient, p string) error {
 		_, err := c.GetLanding(ctx, &catalogv1.GetLandingRequest{ViewerCountry: p})
 		return err

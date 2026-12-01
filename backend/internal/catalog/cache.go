@@ -59,6 +59,12 @@ func (s *cachedStore) Brands(ctx context.Context) ([]db.ListBrandsRow, error) {
 	})
 }
 
+func (s *cachedStore) AllProducts(ctx context.Context) ([]db.ListAllProductsRow, error) {
+	return getOrLoad(ctx, s, "all-products", s.ttl.Default, func() ([]db.ListAllProductsRow, error) {
+		return s.inner.AllProducts(ctx)
+	})
+}
+
 func (s *cachedStore) Regions(ctx context.Context) ([]db.ListRegionsRow, error) {
 	return getOrLoad(ctx, s, "regions", s.ttl.Default, func() ([]db.ListRegionsRow, error) {
 		return s.inner.Regions(ctx)
