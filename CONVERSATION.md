@@ -317,3 +317,27 @@ Are you running the backend? → stop it. Then: all correct; approved squash, pu
 
 ## Claude
 Stopped my backend. Squashed fix/ISSUE-13, pushed, opened PR, watching CI.
+
+## User
+Yep (merge). Then: start product page like real site (/{lang}/{slug_id}); categories under /store/{category}; mirror Codevault product page with readable slugs.
+
+## Claude
+Merged PR #14, closed #13, deleted branch. Brainstormed product page: offers table (seller_id, seller_price), seller rating/refund_count/verified, product description + details; Recommended (verified + refund ≤2% > refund ≤2%, by rating, top 3) and Other offers (by price). Proposed approach A (rank in Go, migration 0002).
+
+## User
+Add Redis cache; do landing/categories first, then product pages with caching in mind.
+
+## Claude
+Split into two projects. Wrote cache design (cache-aside on raw rows, prices per request, sales filtered by request time, 50 ms Redis timeouts, fallback to Postgres).
+
+## User
+go (design approved) → plan approved, build native.
+
+## Claude
+Wrote plan; opened issue #15, branch feat/ISSUE-15; executing inline.
+
+## User
+"A comment in the sales cache could explain..."? → add it. Then: tested, looks good; squash, push, PR, merge.
+
+## Claude
+Built cache (5 tasks), final review found slow-Redis 5s hang → fixed (50ms bound, test). Added sales key comment. Squashed, PR, CI, merge.
