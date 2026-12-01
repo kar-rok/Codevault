@@ -1,13 +1,47 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import type { ProductView } from "@/lib/catalog/types";
 import { SearchInline, SearchOverlay, SearchProvider } from "./Search";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+
+const elden: ProductView = {
+	slug: "elden-ring-pc-steam-key-global",
+	name: "Elden Ring",
+	type: "digital_key",
+	platform: "steam",
+	imageUrl: null,
+	original: "€59.99",
+	final: "€29.99",
+	discountPercent: 50,
+	regionLabel: "Global",
+	compatible: true,
+};
+
+let results: ProductView[] = [];
+const fetchMock = vi.fn(async () => Response.json({ results }));
+
+beforeEach(() => {
+	results = [elden];
+	push.mockReset();
+	fetchMock.mockClear();
+	vi.stubGlobal("fetch", fetchMock);
+});
+
+afterEach(() => vi.unstubAllGlobals());
 
 // Inline field and overlay trigger are both mounted for these tests; in the
 // browser the measured slot width (`compact`) picks one.
 const ui = (compact?: boolean) => (
-	<SearchProvider labels={en.search} compact={compact}>
+	<SearchProvider
+		labels={en.search}
+		platforms={en.platforms}
+		lang="en"
+		compact={compact}
+	>
 		<SearchInline />
 		<SearchOverlay />
 	</SearchProvider>
@@ -16,6 +50,9 @@ const setup = () => render(ui());
 const openOverlay = () =>
 	userEvent.click(screen.getByRole("button", { name: en.search.open }));
 const dialog = () => screen.getByRole("dialog");
+const dropdown = () => within(screen.getByTestId("search-dropdown"));
+const inline = () =>
+	screen.getByRole("searchbox", { name: en.search.inlinePlaceholder });
 
 describe("Search", () => {
 	it("is closed by default", () => {
@@ -109,5 +146,79 @@ describe("Search", () => {
 			screen.getByRole("button", { name: en.search.clear }),
 		);
 		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("shows suggestions, not results, under 3 characters", async () => {
+		setup();
+		await userEvent.type(inline(), "el");
+		const dropdown = screen.getByTestId("search-dropdown");
+		expect(within(dropdown).getByText(en.search.trending)).toBeInTheDocument();
+		await new Promise((r) => setTimeout(r, 400));
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("shows live results with platform, price and product link", async () => {
+		setup();
+		await userEvent.type(inline(), "elden");
+		const link = await dropdown().findByRole("link", { name: /Elden Ring/ });
+		expect(link).toHaveAttribute("href", "/en/elden-ring-pc-steam-key-global");
+		expect(within(link).getByText(/Steam/)).toBeInTheDocument();
+		expect(within(link).getByText("€29.99")).toBeInTheDocument();
+		expect(fetchMock).toHaveBeenCalledTimes(1);
+	});
+
+	it("says when nothing matches", async () => {
+		results = [];
+		setup();
+		await userEvent.type(inline(), "zzzzqq");
+		expect(
+			await dropdown().findByText(en.search.noResults),
+		).toBeInTheDocument();
+	});
+
+	it("says when search fails", async () => {
+		fetchMock.mockImplementationOnce(async () =>
+			Response.json({ error: "x" }, { status: 502 }),
+		);
+		setup();
+		await userEvent.type(inline(), "elden");
+		expect(await dropdown().findByText(en.search.error)).toBeInTheDocument();
+	});
+
+	it("links to all results", async () => {
+		setup();
+		await userEvent.type(inline(), "elden ring");
+		expect(
+			await dropdown().findByRole("link", { name: en.search.seeAll }),
+		).toHaveAttribute("href", "/en/all?text=elden%20ring");
+	});
+
+	it("Enter opens the results page", async () => {
+		setup();
+		await userEvent.type(inline(), "  elden ring {Enter}");
+		expect(push).toHaveBeenCalledWith("/en/all?text=elden%20ring");
+		expect(screen.queryByTestId("search-dropdown")).toBeNull();
+	});
+
+	it("Enter in the overlay opens the results page", async () => {
+		render(ui(true));
+		await openOverlay();
+		await userEvent.type(within(dialog()).getByRole("searchbox"), "gta{Enter}");
+		expect(push).toHaveBeenCalledWith("/en/all?text=gta");
+	});
+
+	it("Enter on an empty field does nothing", async () => {
+		setup();
+		await userEvent.type(inline(), "   {Enter}");
+		expect(push).not.toHaveBeenCalled();
+	});
+
+	it("trending searches link to the results page", async () => {
+		setup();
+		await userEvent.click(inline());
+		expect(dropdown().getByRole("link", { name: "minecraft" })).toHaveAttribute(
+			"href",
+			"/en/all?text=minecraft",
+		);
 	});
 });

@@ -20,7 +20,11 @@ export function SiteHeader({ dict, lang }: SiteHeaderProps) {
 	const h = dict.header;
 	return (
 		<HeaderModeProvider>
-			<SearchProvider labels={dict.search}>
+			<SearchProvider
+				labels={dict.search}
+				platforms={dict.platforms}
+				lang={lang}
+			>
 				<header>
 					<div className="bg-surface">
 						<div className="flex items-center gap-(--header-gap) page-x py-(--header-py)">

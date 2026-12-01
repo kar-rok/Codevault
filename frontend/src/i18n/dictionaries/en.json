@@ -306,6 +306,10 @@
 		"recent": "Recent searches",
 		"removeRecent": "Remove from recent searches",
 		"trending": "Trending searches",
+		"loading": "Searching…",
+		"noResults": "No products found",
+		"error": "Search is unavailable right now",
+		"seeAll": "See all results",
 		"recentItems": ["Payday 3"],
 		"trendingItems": [
 			"grand theft auto vi",
