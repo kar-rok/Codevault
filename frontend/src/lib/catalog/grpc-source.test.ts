@@ -6,6 +6,7 @@ import {
 	GetLandingResponseSchema,
 	GetProductResponseSchema,
 	ListCategoryProductsResponseSchema,
+	ListProductsResponseSchema,
 	Platform,
 	ProductSchema,
 	ProductType,
@@ -29,6 +30,7 @@ function fakeClient(overrides: Partial<CatalogClient>): CatalogClient {
 	return {
 		getLanding: vi.fn(),
 		listCategoryProducts: vi.fn(),
+		listProducts: vi.fn(),
 		getProduct: vi.fn(),
 		...overrides,
 	} as CatalogClient;
@@ -207,5 +209,18 @@ describe("grpc catalog source", () => {
 		await expect(
 			createGrpcSource(fakeClient({ getProduct })).getProduct("missing", "LT"),
 		).resolves.toBeNull();
+	});
+
+	it("lists every product for the viewer", async () => {
+		const listProducts = vi
+			.fn()
+			.mockResolvedValue(
+				create(ListProductsResponseSchema, { products: [product] }),
+			);
+		const source = createGrpcSource(fakeClient({ listProducts }));
+		const all = await source.listProducts("LT");
+		expect(listProducts).toHaveBeenCalledWith({ viewerCountry: "LT" });
+		expect(all).toHaveLength(1);
+		expect(all[0]).toMatchObject({ slug: "abc123", platform: "psn" });
 	});
 });
