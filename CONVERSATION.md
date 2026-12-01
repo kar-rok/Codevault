@@ -413,3 +413,9 @@ Migration 0004 products.keywords text[] (default '{}'); seed keywords for every 
 
 ## Claude
 Fuse hits now cut at 0.4 worse than the best match (drops one-shared-word matches, keeps typos/keyword hits). Recent searches show as typed. Enter / picking a result or suggestion keeps the searched text in the field; Escape/backdrop/back still clear it.
+
+## User
+Clicking an item after a search should clear the search bar.
+
+## Claude
+Opening a product from the dropdown clears the field (query still saved to recent). Field also clears when the route leaves /{lang}/all (e.g. clicking a card on the results page).
