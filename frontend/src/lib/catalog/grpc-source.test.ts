@@ -4,15 +4,18 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { describe, expect, it, vi } from "vitest";
 import {
 	GetLandingResponseSchema,
+	GetProductResponseSchema,
 	ListCategoryProductsResponseSchema,
 	Platform,
 	ProductSchema,
+	ProductType,
 } from "@/gen/codevault/catalog/v1/catalog_service_pb";
 import { type CatalogClient, createGrpcSource } from "./grpc-source";
 
 const product = create(ProductSchema, {
-	slugId: "abc123",
+	slug: "abc123",
 	name: "Elden Ring",
+	type: ProductType.DIGITAL_KEY,
 	platform: Platform.PSN,
 	imageUrl: "",
 	originalCents: 1018,
@@ -26,6 +29,7 @@ function fakeClient(overrides: Partial<CatalogClient>): CatalogClient {
 	return {
 		getLanding: vi.fn(),
 		listCategoryProducts: vi.fn(),
+		getProduct: vi.fn(),
 		...overrides,
 	} as CatalogClient;
 }
@@ -49,8 +53,9 @@ describe("grpc catalog source", () => {
 			title: "Games",
 			products: [
 				{
-					slugId: "abc123",
+					slug: "abc123",
 					name: "Elden Ring",
+					type: "digital_key",
 					platform: "psn",
 					imageUrl: null,
 					original: "€10.18",
@@ -94,5 +99,110 @@ describe("grpc catalog source", () => {
 			.mockRejectedValue(new ConnectError("down", Code.Unavailable));
 		const source = createGrpcSource(fakeClient({ listCategoryProducts }));
 		await expect(source.getCategory("games", "LT")).rejects.toThrow("down");
+	});
+
+	it("maps a product page", async () => {
+		const getProduct = vi.fn().mockResolvedValue(
+			create(GetProductResponseSchema, {
+				product: {
+					card: product,
+					description: "Mock.",
+					languages: ["English"],
+					releaseDate: "2022-02-25",
+					publisher: "",
+					developers: ["Ironmoss"],
+					minSpecs: {
+						os: "Windows 10",
+						cpu: "i5",
+						gpu: "GTX 960",
+						ram: "8 GB",
+						storage: "60 GB",
+					},
+				},
+				recommended: [
+					{
+						sellerName: "PixelVault",
+						sellerRating: 9.8,
+						sellerVerified: true,
+						originalCents: 1018,
+						finalCents: 865,
+						discountPercent: 15,
+					},
+				],
+				others: [
+					{
+						sellerName: "BytePort",
+						sellerRating: 7,
+						sellerVerified: false,
+						originalCents: 1200,
+						finalCents: 1200,
+						discountPercent: 0,
+					},
+				],
+			}),
+		);
+		const view = await createGrpcSource(fakeClient({ getProduct })).getProduct(
+			"abc123",
+			"LT",
+		);
+		expect(getProduct).toHaveBeenCalledWith({
+			slug: "abc123",
+			viewerCountry: "LT",
+		});
+		expect(view?.product).toMatchObject({
+			slug: "abc123",
+			description: "Mock.",
+			languages: ["English"],
+			releaseDate: "2022-02-25",
+			publisher: null,
+			developers: ["Ironmoss"],
+			minSpecs: {
+				os: "Windows 10",
+				cpu: "i5",
+				gpu: "GTX 960",
+				ram: "8 GB",
+				storage: "60 GB",
+			},
+		});
+		expect(view?.recommended).toEqual([
+			{
+				sellerName: "PixelVault",
+				rating: "9.8",
+				verified: true,
+				original: "€10.18",
+				final: "€8.65",
+				discountPercent: 15,
+			},
+		]);
+		expect(view?.others[0]).toMatchObject({
+			sellerName: "BytePort",
+			rating: "7.0",
+			verified: false,
+			final: "€12.00",
+		});
+	});
+
+	it("maps missing details to null", async () => {
+		const getProduct = vi
+			.fn()
+			.mockResolvedValue(
+				create(GetProductResponseSchema, { product: { card: product } }),
+			);
+		const view = await createGrpcSource(fakeClient({ getProduct })).getProduct(
+			"abc123",
+			"LT",
+		);
+		expect(view?.product.releaseDate).toBeNull();
+		expect(view?.product.minSpecs).toBeNull();
+		expect(view?.recommended).toEqual([]);
+	});
+
+	it("returns null for an unknown product", async () => {
+		const getProduct = vi
+			.fn()
+			.mockRejectedValue(new ConnectError("nope", Code.NotFound));
+		await expect(
+			createGrpcSource(fakeClient({ getProduct })).getProduct("missing", "LT"),
+		).resolves.toBeNull();
 	});
 });

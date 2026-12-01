@@ -12,7 +12,13 @@ import (
 // CategoryPage is a category with its products, read together.
 type CategoryPage struct {
 	Category db.GetCategoryBySlugRow
-	Products []db.Product
+	Products []db.ListCategoryProductsRow
+}
+
+// ProductPage is a product with its offers and their sellers' stats.
+type ProductPage struct {
+	Product db.Product
+	Offers  []db.ListProductOffersRow
 }
 
 // Store is the catalog data the service reads. Implementations return raw
@@ -25,6 +31,8 @@ type Store interface {
 	// Sales returns global sales not ended at now, including future ones.
 	Sales(ctx context.Context, now time.Time) ([]db.ListUpcomingGlobalSalesRow, error)
 	Regions(ctx context.Context) ([]db.ListRegionsRow, error)
+	// ProductPage returns pgx.ErrNoRows when the product does not exist.
+	ProductPage(ctx context.Context, slug string) (ProductPage, error)
 }
 
 type pgStore struct{ q *db.Queries }
@@ -58,4 +66,16 @@ func (s pgStore) Sales(ctx context.Context, now time.Time) ([]db.ListUpcomingGlo
 
 func (s pgStore) Regions(ctx context.Context) ([]db.ListRegionsRow, error) {
 	return s.q.ListRegions(ctx)
+}
+
+func (s pgStore) ProductPage(ctx context.Context, slug string) (ProductPage, error) {
+	product, err := s.q.GetProductBySlug(ctx, slug)
+	if err != nil {
+		return ProductPage{}, err
+	}
+	offers, err := s.q.ListProductOffers(ctx, product.ID)
+	if err != nil {
+		return ProductPage{}, err
+	}
+	return ProductPage{Product: product, Offers: offers}, nil
 }

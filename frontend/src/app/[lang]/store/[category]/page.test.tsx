@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import { createMemorySource } from "@/lib/catalog/memory-source";
-import { categories, landing } from "../../../../test/catalog-fixtures";
+import { categories, landing } from "../../../../../test/catalog-fixtures";
 import CategoryPage from "./page";
 
 vi.mock("next/navigation", () => ({
@@ -29,7 +29,7 @@ beforeEach(() => {
 const params = (lang: string, category: string) =>
 	({
 		params: Promise.resolve({ lang, category }),
-	}) as PageProps<"/[lang]/[category]">;
+	}) as PageProps<"/[lang]/store/[category]">;
 
 describe("category page", () => {
 	it("renders the title and a card per product", async () => {

@@ -146,7 +146,8 @@
 		"addToCart": "Add to cart",
 		"viewOffers": "View offers",
 		"cashback": "Cashback: €0.00",
-		"incompatible": "Can't activate in your region"
+		"incompatible": "Can't activate in your region",
+		"from": "From"
 	},
 	"carousel": {
 		"prev": "Previous",
@@ -319,5 +320,72 @@
 			"roblox"
 		],
 		"inlinePlaceholder": "Search for games, top-ups and more"
+	},
+	"product": {
+		"incompatible": "Can't be activated in your country",
+		"recommended": "Recommended offers",
+		"others": "Other offers",
+		"noOffers": "No sellers offer this product right now.",
+		"verified": "Verified by Codevault",
+		"rating": "Seller rating",
+		"buy": "Buy now",
+		"description": "Description",
+		"details": "Product details",
+		"languages": "Languages",
+		"releaseDate": "Release date",
+		"publisher": "Publisher",
+		"developers": "Developers",
+		"minSpecs": "Minimum system requirements",
+		"specs": {
+			"os": "OS",
+			"cpu": "Processor",
+			"gpu": "Graphics",
+			"ram": "Memory",
+			"storage": "Storage"
+		},
+		"watchers": "1,284 people are watching this",
+		"wishlisted": "Wishlisted by 3,912",
+		"cashback": "Get 5% cashback with Codevault Wallet",
+		"trustpilot": "Trustpilot 4.6 · Excellent",
+		"scamadviser": "Scamadviser trust score 100/100",
+		"newsletter": {
+			"title": "Never miss a deal",
+			"body": "Get the best offers in your inbox.",
+			"placeholder": "Your email",
+			"submit": "Subscribe"
+		},
+		"featured": "Featured offer",
+		"moreOffers": "+{count} offers from {price}",
+		"facts": {
+			"label": "Product facts",
+			"compatible": "Can be activated in your country",
+			"activateOn": "Activate/redeem on {platform}",
+			"types": {
+				"digital_key": "Digital key",
+				"direct_top_up": "Direct top-up"
+			},
+			"typeNotes": {
+				"digital_key": "Instant delivery of a CD key",
+				"direct_top_up": "Credited straight to your account"
+			},
+			"refunds": {
+				"instant": "Instant refunds",
+				"none": "No refunds"
+			},
+			"refundNotes": {
+				"instant": "Get an instant refund for unviewed keys, under the vendor's terms.",
+				"none": "Top-ups are final once credited."
+			}
+		},
+		"worksOn": "Works on:",
+		"worksOnPlatforms": {
+			"steam": "Windows",
+			"psn": "PlayStation 5, PlayStation 4",
+			"xbox": "Xbox Series X|S, Xbox One",
+			"nintendo": "Nintendo Switch",
+			"ea": "Windows",
+			"ubisoft": "Windows",
+			"other": "All devices"
+		}
 	}
 }
