@@ -24,9 +24,9 @@ export function OfferSection({
 				{title}
 			</h2>
 			<ul className="flex flex-col gap-2">
-				{offers.map((offer, i) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: seller names aren't unique; the list is server-rendered and never reorders.
-					<li key={`${i}-${offer.sellerName}`}>
+				{offers.map((offer) => (
+					// Seller names are unique (sellers_name_key).
+					<li key={offer.sellerName}>
 						<OfferCard offer={offer} labels={labels} featured={featured} />
 					</li>
 				))}

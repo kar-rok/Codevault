@@ -1,12 +1,23 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import type { ProductPageView } from "@/lib/catalog";
 import { offer, productPage } from "../../../test/catalog-fixtures";
 import { ProductContent } from "./ProductContent";
 
 const renderPage = (page: ProductPageView = productPage()) =>
-	render(<ProductContent page={page} dict={en} />);
+	render(<ProductContent page={page} dict={en} lang="en" />);
+
+// UK key shown to a viewer in Lithuania.
+function restricted(): ProductPageView {
+	const page = productPage();
+	page.product.compatible = false;
+	page.product.regionLabel = "United Kingdom";
+	page.product.supportedCountries = ["GB", "IE"];
+	page.viewerCountry = "LT";
+	return page;
+}
 
 const section = (name: string) => screen.getByRole("region", { name });
 
@@ -32,7 +43,9 @@ describe("ProductContent", () => {
 		expect(
 			within(items[3]).getByText(en.product.facts.refunds.instant),
 		).toBeInTheDocument();
-		expect(screen.queryByText(en.product.incompatible)).toBeNull();
+		expect(
+			screen.queryByRole("button", { name: en.product.restrictions.link }),
+		).toBeNull();
 	});
 
 	it("says no refunds for direct top-ups", () => {
@@ -55,13 +68,51 @@ describe("ProductContent", () => {
 	});
 
 	it("warns when the product can't be activated, but still lists offers", () => {
-		const page = productPage();
-		page.product.compatible = false;
-		renderPage(page);
-		expect(screen.getByText(en.product.incompatible)).toBeInTheDocument();
+		renderPage(restricted());
+		const warning = screen.getByText(/Can't be activated in Lithuania/);
+		expect(warning.closest("[role=alert]")).toBeNull();
+		const find = screen.getByRole("link", {
+			name: en.product.restrictions.findOne,
+		});
+		expect(find).toHaveAttribute(
+			"href",
+			`/en/all?text=${encodeURIComponent("Elden Ring")}`,
+		);
 		expect(
 			within(section(en.product.recommended)).getAllByRole("article"),
 		).toHaveLength(2);
+	});
+
+	it("opens a region restrictions popup with a searchable country list", async () => {
+		const user = userEvent.setup();
+		renderPage(restricted());
+		await user.click(
+			screen.getByRole("button", { name: en.product.restrictions.link }),
+		);
+		const dialog = within(screen.getByRole("dialog"));
+		expect(
+			dialog.getByRole("heading", { name: /cannot be activated in Lithuania/ }),
+		).toBeInTheDocument();
+		expect(dialog.getByText("UNITED KINGDOM")).toBeInTheDocument();
+		expect(dialog.getByText("LITHUANIA")).toBeInTheDocument();
+		const list = within(
+			dialog.getByRole("list", { name: en.product.restrictions.allowed }),
+		);
+		expect(list.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+			"Ireland",
+			"United Kingdom",
+		]);
+		await user.type(
+			dialog.getByRole("searchbox", { name: en.product.restrictions.search }),
+			"king",
+		);
+		expect(list.getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+			"United Kingdom",
+		]);
+		await user.click(
+			dialog.getByRole("button", { name: en.product.restrictions.close }),
+		);
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("shows recommended offers with seller, rating, verified badge and price", () => {
@@ -72,7 +123,7 @@ describe("ProductContent", () => {
 		expect(cards).toHaveLength(2);
 		const first = within(cards[0]);
 		expect(first.getByText("PixelVault")).toBeInTheDocument();
-		expect(first.getByText("9.8")).toBeInTheDocument();
+		expect(first.getByText("9.80")).toBeInTheDocument();
 		expect(first.getByText(en.product.verified)).toBeInTheDocument();
 		expect(first.getByText("€8.65")).toBeInTheDocument();
 		expect(first.getByText("€10.18").tagName).toBe("S");
@@ -143,20 +194,6 @@ describe("ProductContent", () => {
 		]) {
 			expect(screen.getByText(text)).toBeInTheDocument();
 		}
-	});
-
-	it("renders offers from sellers sharing a name without key clashes", () => {
-		const errors = vi.spyOn(console, "error").mockImplementation(() => {});
-		renderPage(
-			productPage({
-				others: [offer({ sellerName: "Twin" }), offer({ sellerName: "Twin" })],
-			}),
-		);
-		expect(
-			within(section(en.product.others)).getAllByRole("article"),
-		).toHaveLength(2);
-		expect(errors).not.toHaveBeenCalled();
-		errors.mockRestore();
 	});
 
 	it("shows the featured offer on the side with buy and add to cart", () => {

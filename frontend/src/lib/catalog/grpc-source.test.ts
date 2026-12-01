@@ -111,6 +111,7 @@ describe("grpc catalog source", () => {
 					releaseDate: "2022-02-25",
 					publisher: "",
 					developers: ["Ironmoss"],
+					supportedCountries: ["GB", "IE"],
 					minSpecs: {
 						os: "Windows 10",
 						cpu: "i5",
@@ -122,7 +123,7 @@ describe("grpc catalog source", () => {
 				recommended: [
 					{
 						sellerName: "PixelVault",
-						sellerRating: 9.8,
+						sellerRating: 9.75,
 						sellerVerified: true,
 						originalCents: 1018,
 						finalCents: 865,
@@ -156,6 +157,7 @@ describe("grpc catalog source", () => {
 			releaseDate: "2022-02-25",
 			publisher: null,
 			developers: ["Ironmoss"],
+			supportedCountries: ["GB", "IE"],
 			minSpecs: {
 				os: "Windows 10",
 				cpu: "i5",
@@ -164,10 +166,11 @@ describe("grpc catalog source", () => {
 				storage: "60 GB",
 			},
 		});
+		expect(view?.viewerCountry).toBe("LT");
 		expect(view?.recommended).toEqual([
 			{
 				sellerName: "PixelVault",
-				rating: "9.8",
+				rating: "9.75",
 				verified: true,
 				original: "€10.18",
 				final: "€8.65",
@@ -176,7 +179,7 @@ describe("grpc catalog source", () => {
 		]);
 		expect(view?.others[0]).toMatchObject({
 			sellerName: "BytePort",
-			rating: "7.0",
+			rating: "7.00",
 			verified: false,
 			final: "€12.00",
 		});
