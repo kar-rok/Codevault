@@ -22,6 +22,7 @@ import { useHeaderMode } from "@/components/layout/HeaderMode";
 import type { Platform } from "@/lib/catalog/types";
 import { productHref, searchHref } from "@/lib/routes";
 import { MIN_QUERY } from "@/lib/search/limits";
+import { useRecentSearches } from "./useRecentSearches";
 import { type SearchResults, useSearchResults } from "./useSearchResults";
 
 type SearchLabels = {
@@ -37,7 +38,6 @@ type SearchLabels = {
 	noResults: string;
 	error: string;
 	seeAll: string;
-	recentItems: string[];
 	trendingItems: string[];
 };
 
@@ -50,6 +50,8 @@ type SearchState = {
 	recent: string[];
 	setQuery: (q: string) => void;
 	removeRecent: (item: string) => void;
+	/** Saves text (default: the typed query) to recent searches, then closes. */
+	pick: (text?: string) => void;
 	openSearch: (from?: HTMLElement | null) => void;
 	close: () => void;
 	/** One request shared by the inline dropdown and the overlay. */
@@ -92,7 +94,7 @@ export function SearchProvider({
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const live = useSearchResults(query, lang);
-	const [recent, setRecent] = useState(labels.recentItems);
+	const recent = useRecentSearches();
 	const opener = useRef<HTMLElement | null>(null);
 	const inlineInput = useRef<HTMLInputElement>(null);
 	const overlayInput = useRef<HTMLInputElement>(null);
@@ -126,6 +128,7 @@ export function SearchProvider({
 	function submit() {
 		const text = query.trim();
 		if (!text) return;
+		recent.add(text);
 		router.push(searchHref(lang, text));
 		close();
 	}
@@ -136,12 +139,16 @@ export function SearchProvider({
 		lang,
 		open,
 		query,
-		recent,
+		recent: recent.recent,
 		setQuery: (q) => {
 			setQuery(q);
 			setOpen(true);
 		},
-		removeRecent: (item) => setRecent((r) => r.filter((x) => x !== item)),
+		removeRecent: recent.remove,
+		pick: (text) => {
+			recent.add(text ?? query);
+			close();
+		},
 		openSearch: (from) => {
 			opener.current = from ?? null;
 			setOpen(true);
@@ -167,7 +174,7 @@ function Panel() {
 }
 
 function Results() {
-	const { labels, platforms, lang, query, close, live } = useSearch();
+	const { labels, platforms, lang, query, pick, live } = useSearch();
 	const { status, results } = live;
 	const message =
 		status === "error"
@@ -189,7 +196,7 @@ function Results() {
 						<li key={p.slug}>
 							<Link
 								href={productHref(lang, p.slug)}
-								onClick={close}
+								onClick={() => pick()}
 								className={`${row} hover:text-primary`}
 							>
 								<SearchIcon aria-hidden size={16} className="shrink-0" />
@@ -207,7 +214,7 @@ function Results() {
 			)}
 			<Link
 				href={searchHref(lang, query.trim())}
-				onClick={close}
+				onClick={() => pick()}
 				className="pt-3 text-sm font-bold text-primary underline"
 			>
 				{labels.seeAll}
@@ -217,7 +224,7 @@ function Results() {
 }
 
 function Suggestions() {
-	const { labels, lang, recent, removeRecent, close } = useSearch();
+	const { labels, lang, recent, removeRecent, pick } = useSearch();
 	return (
 		<div className="flex flex-col gap-5 px-4 py-4">
 			{recent.length > 0 && (
@@ -229,7 +236,7 @@ function Suggestions() {
 								<History aria-hidden size={16} className="shrink-0" />
 								<Link
 									href={searchHref(lang, item)}
-									onClick={close}
+									onClick={() => pick(item)}
 									className="flex-1 uppercase hover:text-primary"
 								>
 									{item}
@@ -255,7 +262,7 @@ function Suggestions() {
 							<TrendingUp aria-hidden size={16} className="shrink-0" />
 							<Link
 								href={searchHref(lang, item)}
-								onClick={close}
+								onClick={() => pick(item)}
 								className="flex-1 hover:text-primary"
 							>
 								{item}

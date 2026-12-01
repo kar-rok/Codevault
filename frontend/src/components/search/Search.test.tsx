@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import type { ProductView } from "@/lib/catalog/types";
 import { SearchInline, SearchOverlay, SearchProvider } from "./Search";
+import { RECENT_KEY } from "./useRecentSearches";
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
@@ -24,7 +25,10 @@ const elden: ProductView = {
 let results: ProductView[] = [];
 const fetchMock = vi.fn(async () => Response.json({ results }));
 
+const savedRecent = () => JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
+
 beforeEach(() => {
+	localStorage.setItem(RECENT_KEY, JSON.stringify(["Payday 3"]));
 	results = [elden];
 	push.mockReset();
 	fetchMock.mockClear();
@@ -220,5 +224,36 @@ describe("Search", () => {
 			"href",
 			"/en/all?text=minecraft",
 		);
+	});
+
+	it("shows no recent searches for a new visitor", async () => {
+		localStorage.clear();
+		render(ui(true));
+		await openOverlay();
+		expect(within(dialog()).queryByText(en.search.recent)).toBeNull();
+	});
+
+	it("remembers a search submitted with Enter", async () => {
+		setup();
+		await userEvent.type(inline(), "elden ring{Enter}");
+		expect(savedRecent()).toEqual(["elden ring", "Payday 3"]);
+	});
+
+	it("remembers the query when a result is picked", async () => {
+		setup();
+		await userEvent.type(inline(), "eldn");
+		await userEvent.click(
+			await dropdown().findByRole("link", { name: /Elden Ring/ }),
+		);
+		expect(savedRecent()).toEqual(["eldn", "Payday 3"]);
+	});
+
+	it("remembers the query when opening all results", async () => {
+		setup();
+		await userEvent.type(inline(), "elden");
+		await userEvent.click(
+			await dropdown().findByRole("link", { name: en.search.seeAll }),
+		);
+		expect(savedRecent()).toEqual(["elden", "Payday 3"]);
 	});
 });
