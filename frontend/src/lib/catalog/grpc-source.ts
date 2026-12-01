@@ -1,12 +1,20 @@
 import "server-only";
 import { Code, ConnectError } from "@connectrpc/connect";
 import {
+	type Offer,
 	Platform as PlatformPb,
 	type Product,
+	ProductType as ProductTypePb,
 } from "@/gen/codevault/catalog/v1/catalog_service_pb";
 import { catalogClient } from "@/lib/grpc/client";
 import { formatEur } from "./format";
-import type { CatalogSource, Platform, ProductView } from "./types";
+import type {
+	CatalogSource,
+	OfferView,
+	Platform,
+	ProductType,
+	ProductView,
+} from "./types";
 
 export type CatalogClient = ReturnType<typeof catalogClient>;
 
@@ -21,10 +29,17 @@ const platforms: Record<PlatformPb, Platform> = {
 	[PlatformPb.OTHER]: "other",
 };
 
+const productTypes: Record<ProductTypePb, ProductType> = {
+	[ProductTypePb.UNSPECIFIED]: "digital_key",
+	[ProductTypePb.DIGITAL_KEY]: "digital_key",
+	[ProductTypePb.DIRECT_TOP_UP]: "direct_top_up",
+};
+
 function toView(p: Product): ProductView {
 	return {
-		slugId: p.slugId,
+		slug: p.slug,
 		name: p.name,
+		type: productTypes[p.type] ?? "digital_key",
 		platform: platforms[p.platform] ?? "other",
 		imageUrl: p.imageUrl || null,
 		original: formatEur(p.originalCents),
@@ -33,6 +48,27 @@ function toView(p: Product): ProductView {
 		regionLabel: p.regionLabel,
 		compatible: p.compatible,
 	};
+}
+
+function toOffer(o: Offer): OfferView {
+	return {
+		sellerName: o.sellerName,
+		rating: o.sellerRating.toFixed(1),
+		verified: o.sellerVerified,
+		original: formatEur(o.originalCents),
+		final: formatEur(o.finalCents),
+		discountPercent: o.discountPercent,
+	};
+}
+
+// Turns NOT_FOUND into null; rethrows anything else.
+async function orNull<T>(load: () => Promise<T>): Promise<T | null> {
+	try {
+		return await load();
+	} catch (err) {
+		if (ConnectError.from(err).code === Code.NotFound) return null;
+		throw err;
+	}
 }
 
 // The only module that talks to the Go backend.
@@ -54,8 +90,8 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 				})),
 			};
 		},
-		async getCategory(slug, country) {
-			try {
+		getCategory(slug, country) {
+			return orNull(async () => {
 				const res = await c().listCategoryProducts({
 					slug,
 					viewerCountry: country,
@@ -65,10 +101,36 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 					title: res.category?.title ?? "",
 					products: res.products.map(toView),
 				};
-			} catch (err) {
-				if (ConnectError.from(err).code === Code.NotFound) return null;
-				throw err;
-			}
+			});
+		},
+		getProduct(slug, country) {
+			return orNull(async () => {
+				const res = await c().getProduct({ slug, viewerCountry: country });
+				const d = res.product;
+				const card = d?.card;
+				if (!d || !card) throw new Error(`product ${slug}: empty response`);
+				return {
+					product: {
+						...toView(card),
+						description: d.description,
+						languages: d.languages,
+						releaseDate: d.releaseDate || null,
+						publisher: d.publisher || null,
+						developers: d.developers,
+						minSpecs: d.minSpecs
+							? {
+									os: d.minSpecs.os,
+									cpu: d.minSpecs.cpu,
+									gpu: d.minSpecs.gpu,
+									ram: d.minSpecs.ram,
+									storage: d.minSpecs.storage,
+								}
+							: null,
+					},
+					recommended: res.recommended.map(toOffer),
+					others: res.others.map(toOffer),
+				};
+			});
 		},
 	};
 }

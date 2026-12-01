@@ -11,7 +11,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file codevault/catalog/v1/catalog_service.proto.
  */
 export const file_codevault_catalog_v1_catalog_service: GenFile = /*@__PURE__*/
-  fileDesc("CiZlbmViYS9jYXRhbG9nL3YxL2NhdGFsb2dfc2VydmljZS5wcm90bxIQZW5lYmEuY2F0YWxvZy52MSKHAgoHUHJvZHVjdBIPCgdzbHVnX2lkGAEgASgJEgwKBG5hbWUYAiABKAkSKwoEdHlwZRgDIAEoDjIdLmVuZWJhLmNhdGFsb2cudjEuUHJvZHVjdFR5cGUSLAoIcGxhdGZvcm0YBCABKA4yGi5lbmViYS5jYXRhbG9nLnYxLlBsYXRmb3JtEhEKCWltYWdlX3VybBgFIAEoCRIWCg5vcmlnaW5hbF9jZW50cxgGIAEoBRITCgtmaW5hbF9jZW50cxgHIAEoBRIYChBkaXNjb3VudF9wZXJjZW50GAggASgFEhQKDHJlZ2lvbl9sYWJlbBgJIAEoCRISCgpjb21wYXRpYmxlGAogASgIIlUKCkxhbmRpbmdSb3cSCwoDa2V5GAEgASgJEg0KBXRpdGxlGAIgASgJEisKCHByb2R1Y3RzGAMgAygLMhkuZW5lYmEuY2F0YWxvZy52MS5Qcm9kdWN0IjcKBUJyYW5kEgwKBHNsdWcYASABKAkSDQoFdGl0bGUYAiABKAkSEQoJaW1hZ2VfdXJsGAMgASgJIicKCENhdGVnb3J5EgwKBHNsdWcYASABKAkSDQoFdGl0bGUYAiABKAkiQQoRR2V0TGFuZGluZ1JlcXVlc3QSLAoOdmlld2VyX2NvdW50cnkYASABKAlCFLpIEcgBAXIMMgpeW0EtWl17Mn0kImkKEkdldExhbmRpbmdSZXNwb25zZRIqCgRyb3dzGAEgAygLMhwuZW5lYmEuY2F0YWxvZy52MS5MYW5kaW5nUm93EicKBmJyYW5kcxgCIAMoCzIXLmVuZWJhLmNhdGFsb2cudjEuQnJhbmQigQEKG0xpc3RDYXRlZ29yeVByb2R1Y3RzUmVxdWVzdBI0CgRzbHVnGAEgASgJQia6SCPIAQFyHhABGEAyGF5bYS16MC05XSsoLVthLXowLTldKykqJBIsCg52aWV3ZXJfY291bnRyeRgCIAEoCUIUukgRyAEBcgwyCl5bQS1aXXsyfSQieQocTGlzdENhdGVnb3J5UHJvZHVjdHNSZXNwb25zZRIsCghjYXRlZ29yeRgBIAEoCzIaLmVuZWJhLmNhdGFsb2cudjEuQ2F0ZWdvcnkSKwoIcHJvZHVjdHMYAiADKAsyGS5lbmViYS5jYXRhbG9nLnYxLlByb2R1Y3QqaQoLUHJvZHVjdFR5cGUSHAoYUFJPRFVDVF9UWVBFX1VOU1BFQ0lGSUVEEAASHAoYUFJPRFVDVF9UWVBFX0RJR0lUQUxfS0VZEAESHgoaUFJPRFVDVF9UWVBFX0RJUkVDVF9UT1BfVVAQAiqvAQoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5TUEVDSUZJRUQQABISCg5QTEFURk9STV9TVEVBTRABEhAKDFBMQVRGT1JNX1BTThACEhEKDVBMQVRGT1JNX1hCT1gQAxIVChFQTEFURk9STV9OSU5URU5ETxAEEg8KC1BMQVRGT1JNX0VBEAUSFAoQUExBVEZPUk1fVUJJU09GVBAGEhIKDlBMQVRGT1JNX09USEVSEAcy4AEKDkNhdGFsb2dTZXJ2aWNlElcKCkdldExhbmRpbmcSIy5lbmViYS5jYXRhbG9nLnYxLkdldExhbmRpbmdSZXF1ZXN0GiQuZW5lYmEuY2F0YWxvZy52MS5HZXRMYW5kaW5nUmVzcG9uc2USdQoUTGlzdENhdGVnb3J5UHJvZHVjdHMSLS5lbmViYS5jYXRhbG9nLnYxLkxpc3RDYXRlZ29yeVByb2R1Y3RzUmVxdWVzdBouLmVuZWJhLmNhdGFsb2cudjEuTGlzdENhdGVnb3J5UHJvZHVjdHNSZXNwb25zZULLAQoUY29tLmVuZWJhLmNhdGFsb2cudjFCE0NhdGFsb2dTZXJ2aWNlUHJvdG9QAVo8Z2l0aHViLmNvbS9Ucm9sL0VuZWJhL2JhY2tlbmQvZ2VuL2VuZWJhL2NhdGFsb2cvdjE7Y2F0YWxvZ3YxogIDRUNYqgIQRW5lYmEuQ2F0YWxvZy5WMcoCEEVuZWJhXENhdGFsb2dcVjHiAhxFbmViYVxDYXRhbG9nXFYxXEdQQk1ldGFkYXRh6gISRW5lYmE6OkNhdGFsb2c6OlYxYgZwcm90bzM", [file_buf_validate_validate]);
+  fileDesc("CiZlbmViYS9jYXRhbG9nL3YxL2NhdGFsb2dfc2VydmljZS5wcm90bxIQZW5lYmEuY2F0YWxvZy52MSKTAgoHUHJvZHVjdBIMCgRzbHVnGAsgASgJEgwKBG5hbWUYAiABKAkSKwoEdHlwZRgDIAEoDjIdLmVuZWJhLmNhdGFsb2cudjEuUHJvZHVjdFR5cGUSLAoIcGxhdGZvcm0YBCABKA4yGi5lbmViYS5jYXRhbG9nLnYxLlBsYXRmb3JtEhEKCWltYWdlX3VybBgFIAEoCRIWCg5vcmlnaW5hbF9jZW50cxgGIAEoBRITCgtmaW5hbF9jZW50cxgHIAEoBRIYChBkaXNjb3VudF9wZXJjZW50GAggASgFEhQKDHJlZ2lvbl9sYWJlbBgJIAEoCRISCgpjb21wYXRpYmxlGAogASgISgQIARACUgdzbHVnX2lkIlUKCkxhbmRpbmdSb3cSCwoDa2V5GAEgASgJEg0KBXRpdGxlGAIgASgJEisKCHByb2R1Y3RzGAMgAygLMhkuZW5lYmEuY2F0YWxvZy52MS5Qcm9kdWN0IjcKBUJyYW5kEgwKBHNsdWcYASABKAkSDQoFdGl0bGUYAiABKAkSEQoJaW1hZ2VfdXJsGAMgASgJIicKCENhdGVnb3J5EgwKBHNsdWcYASABKAkSDQoFdGl0bGUYAiABKAkiQQoRR2V0TGFuZGluZ1JlcXVlc3QSLAoOdmlld2VyX2NvdW50cnkYASABKAlCFLpIEcgBAXIMMgpeW0EtWl17Mn0kImkKEkdldExhbmRpbmdSZXNwb25zZRIqCgRyb3dzGAEgAygLMhwuZW5lYmEuY2F0YWxvZy52MS5MYW5kaW5nUm93EicKBmJyYW5kcxgCIAMoCzIXLmVuZWJhLmNhdGFsb2cudjEuQnJhbmQigQEKG0xpc3RDYXRlZ29yeVByb2R1Y3RzUmVxdWVzdBI0CgRzbHVnGAEgASgJQia6SCPIAQFyHhABGEAyGF5bYS16MC05XSsoLVthLXowLTldKykqJBIsCg52aWV3ZXJfY291bnRyeRgCIAEoCUIUukgRyAEBcgwyCl5bQS1aXXsyfSQieQocTGlzdENhdGVnb3J5UHJvZHVjdHNSZXNwb25zZRIsCghjYXRlZ29yeRgBIAEoCzIaLmVuZWJhLmNhdGFsb2cudjEuQ2F0ZWdvcnkSKwoIcHJvZHVjdHMYAiADKAsyGS5lbmViYS5jYXRhbG9nLnYxLlByb2R1Y3QieAoRR2V0UHJvZHVjdFJlcXVlc3QSNQoEc2x1ZxgBIAEoCUInukgkyAEBch8QARiAATIYXlthLXowLTldKygtW2EtejAtOV0rKSokEiwKDnZpZXdlcl9jb3VudHJ5GAIgASgJQhS6SBHIAQFyDDIKXltBLVpdezJ9JCKdAQoSR2V0UHJvZHVjdFJlc3BvbnNlEjAKB3Byb2R1Y3QYASABKAsyHy5lbmViYS5jYXRhbG9nLnYxLlByb2R1Y3REZXRhaWwSLAoLcmVjb21tZW5kZWQYAiADKAsyFy5lbmViYS5jYXRhbG9nLnYxLk9mZmVyEicKBm90aGVycxgDIAMoCzIXLmVuZWJhLmNhdGFsb2cudjEuT2ZmZXIi3wEKDVByb2R1Y3REZXRhaWwSJwoEY2FyZBgBIAEoCzIZLmVuZWJhLmNhdGFsb2cudjEuUHJvZHVjdBITCgtkZXNjcmlwdGlvbhgCIAEoCRIRCglsYW5ndWFnZXMYAyADKAkSFAoMcmVsZWFzZV9kYXRlGAQgASgJEhEKCXB1Ymxpc2hlchgFIAEoCRISCgpkZXZlbG9wZXJzGAYgAygJEjIKCW1pbl9zcGVjcxgHIAEoCzIaLmVuZWJhLmNhdGFsb2cudjEuTWluU3BlY3NIAIgBAUIMCgpfbWluX3NwZWNzIk4KCE1pblNwZWNzEgoKAm9zGAEgASgJEgsKA2NwdRgCIAEoCRILCgNncHUYAyABKAkSCwoDcmFtGAQgASgJEg8KB3N0b3JhZ2UYBSABKAkikwEKBU9mZmVyEhMKC3NlbGxlcl9uYW1lGAEgASgJEhUKDXNlbGxlcl9yYXRpbmcYAiABKAESFwoPc2VsbGVyX3ZlcmlmaWVkGAMgASgIEhYKDm9yaWdpbmFsX2NlbnRzGAQgASgFEhMKC2ZpbmFsX2NlbnRzGAUgASgFEhgKEGRpc2NvdW50X3BlcmNlbnQYBiABKAUqaQoLUHJvZHVjdFR5cGUSHAoYUFJPRFVDVF9UWVBFX1VOU1BFQ0lGSUVEEAASHAoYUFJPRFVDVF9UWVBFX0RJR0lUQUxfS0VZEAESHgoaUFJPRFVDVF9UWVBFX0RJUkVDVF9UT1BfVVAQAiqvAQoIUGxhdGZvcm0SGAoUUExBVEZPUk1fVU5TUEVDSUZJRUQQABISCg5QTEFURk9STV9TVEVBTRABEhAKDFBMQVRGT1JNX1BTThACEhEKDVBMQVRGT1JNX1hCT1gQAxIVChFQTEFURk9STV9OSU5URU5ETxAEEg8KC1BMQVRGT1JNX0VBEAUSFAoQUExBVEZPUk1fVUJJU09GVBAGEhIKDlBMQVRGT1JNX09USEVSEAcyuQIKDkNhdGFsb2dTZXJ2aWNlElcKCkdldExhbmRpbmcSIy5lbmViYS5jYXRhbG9nLnYxLkdldExhbmRpbmdSZXF1ZXN0GiQuZW5lYmEuY2F0YWxvZy52MS5HZXRMYW5kaW5nUmVzcG9uc2USdQoUTGlzdENhdGVnb3J5UHJvZHVjdHMSLS5lbmViYS5jYXRhbG9nLnYxLkxpc3RDYXRlZ29yeVByb2R1Y3RzUmVxdWVzdBouLmVuZWJhLmNhdGFsb2cudjEuTGlzdENhdGVnb3J5UHJvZHVjdHNSZXNwb25zZRJXCgpHZXRQcm9kdWN0EiMuZW5lYmEuY2F0YWxvZy52MS5HZXRQcm9kdWN0UmVxdWVzdBokLmVuZWJhLmNhdGFsb2cudjEuR2V0UHJvZHVjdFJlc3BvbnNlQssBChRjb20uZW5lYmEuY2F0YWxvZy52MUITQ2F0YWxvZ1NlcnZpY2VQcm90b1ABWjxnaXRodWIuY29tL1Ryb2wvRW5lYmEvYmFja2VuZC9nZW4vZW5lYmEvY2F0YWxvZy92MTtjYXRhbG9ndjGiAgNFQ1iqAhBFbmViYS5DYXRhbG9nLlYxygIQRW5lYmFcQ2F0YWxvZ1xWMeICHEVuZWJhXENhdGFsb2dcVjFcR1BCTWV0YWRhdGHqAhJFbmViYTo6Q2F0YWxvZzo6VjFiBnByb3RvMw", [file_buf_validate_validate]);
 
 /**
  * Product is a product card. Prices are EUR cents.
@@ -20,11 +20,11 @@ export const file_codevault_catalog_v1_catalog_service: GenFile = /*@__PURE__*/
  */
 export type Product = Message<"codevault.catalog.v1.Product"> & {
   /**
-   * Public product id.
+   * Public readable product id, e.g. "elden-ring-pc-steam-key-global".
    *
-   * @generated from field: string slug_id = 1;
+   * @generated from field: string slug = 11;
    */
-  slugId: string;
+  slug: string;
 
   /**
    * @generated from field: string name = 2;
@@ -269,6 +269,207 @@ export const ListCategoryProductsResponseSchema: GenMessage<ListCategoryProducts
   messageDesc(file_codevault_catalog_v1_catalog_service, 7);
 
 /**
+ * GetProductRequest selects a product by public slug.
+ *
+ * @generated from message codevault.catalog.v1.GetProductRequest
+ */
+export type GetProductRequest = Message<"codevault.catalog.v1.GetProductRequest"> & {
+  /**
+   * @generated from field: string slug = 1;
+   */
+  slug: string;
+
+  /**
+   * ISO 3166-1 alpha-2, uppercase.
+   *
+   * @generated from field: string viewer_country = 2;
+   */
+  viewerCountry: string;
+};
+
+/**
+ * Describes the message codevault.catalog.v1.GetProductRequest.
+ * Use `create(GetProductRequestSchema)` to create a new message.
+ */
+export const GetProductRequestSchema: GenMessage<GetProductRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_catalog_v1_catalog_service, 8);
+
+/**
+ * GetProductResponse is a product page. Offers are priced for this request.
+ *
+ * @generated from message codevault.catalog.v1.GetProductResponse
+ */
+export type GetProductResponse = Message<"codevault.catalog.v1.GetProductResponse"> & {
+  /**
+   * @generated from field: codevault.catalog.v1.ProductDetail product = 1;
+   */
+  product?: ProductDetail | undefined;
+
+  /**
+   * Up to 3 offers from low-refund sellers, verified first, by rating.
+   *
+   * @generated from field: repeated codevault.catalog.v1.Offer recommended = 2;
+   */
+  recommended: Offer[];
+
+  /**
+   * Every other offer, cheapest first.
+   *
+   * @generated from field: repeated codevault.catalog.v1.Offer others = 3;
+   */
+  others: Offer[];
+};
+
+/**
+ * Describes the message codevault.catalog.v1.GetProductResponse.
+ * Use `create(GetProductResponseSchema)` to create a new message.
+ */
+export const GetProductResponseSchema: GenMessage<GetProductResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_catalog_v1_catalog_service, 9);
+
+/**
+ * ProductDetail is a product card plus its page details.
+ *
+ * @generated from message codevault.catalog.v1.ProductDetail
+ */
+export type ProductDetail = Message<"codevault.catalog.v1.ProductDetail"> & {
+  /**
+   * Priced "from" the cheapest offer.
+   *
+   * @generated from field: codevault.catalog.v1.Product card = 1;
+   */
+  card?: Product | undefined;
+
+  /**
+   * @generated from field: string description = 2;
+   */
+  description: string;
+
+  /**
+   * @generated from field: repeated string languages = 3;
+   */
+  languages: string[];
+
+  /**
+   * ISO date (YYYY-MM-DD); empty when unknown.
+   *
+   * @generated from field: string release_date = 4;
+   */
+  releaseDate: string;
+
+  /**
+   * Empty when unknown.
+   *
+   * @generated from field: string publisher = 5;
+   */
+  publisher: string;
+
+  /**
+   * @generated from field: repeated string developers = 6;
+   */
+  developers: string[];
+
+  /**
+   * Unset when the product has no minimum specs (e.g. consoles, gift cards).
+   *
+   * @generated from field: optional codevault.catalog.v1.MinSpecs min_specs = 7;
+   */
+  minSpecs?: MinSpecs | undefined;
+};
+
+/**
+ * Describes the message codevault.catalog.v1.ProductDetail.
+ * Use `create(ProductDetailSchema)` to create a new message.
+ */
+export const ProductDetailSchema: GenMessage<ProductDetail> = /*@__PURE__*/
+  messageDesc(file_codevault_catalog_v1_catalog_service, 10);
+
+/**
+ * MinSpecs is the minimum system requirements.
+ *
+ * @generated from message codevault.catalog.v1.MinSpecs
+ */
+export type MinSpecs = Message<"codevault.catalog.v1.MinSpecs"> & {
+  /**
+   * @generated from field: string os = 1;
+   */
+  os: string;
+
+  /**
+   * @generated from field: string cpu = 2;
+   */
+  cpu: string;
+
+  /**
+   * @generated from field: string gpu = 3;
+   */
+  gpu: string;
+
+  /**
+   * @generated from field: string ram = 4;
+   */
+  ram: string;
+
+  /**
+   * @generated from field: string storage = 5;
+   */
+  storage: string;
+};
+
+/**
+ * Describes the message codevault.catalog.v1.MinSpecs.
+ * Use `create(MinSpecsSchema)` to create a new message.
+ */
+export const MinSpecsSchema: GenMessage<MinSpecs> = /*@__PURE__*/
+  messageDesc(file_codevault_catalog_v1_catalog_service, 11);
+
+/**
+ * Offer is one seller's offer. Prices are EUR cents.
+ *
+ * @generated from message codevault.catalog.v1.Offer
+ */
+export type Offer = Message<"codevault.catalog.v1.Offer"> & {
+  /**
+   * @generated from field: string seller_name = 1;
+   */
+  sellerName: string;
+
+  /**
+   * 0.00 to 10.00.
+   *
+   * @generated from field: double seller_rating = 2;
+   */
+  sellerRating: number;
+
+  /**
+   * @generated from field: bool seller_verified = 3;
+   */
+  sellerVerified: boolean;
+
+  /**
+   * @generated from field: int32 original_cents = 4;
+   */
+  originalCents: number;
+
+  /**
+   * @generated from field: int32 final_cents = 5;
+   */
+  finalCents: number;
+
+  /**
+   * @generated from field: int32 discount_percent = 6;
+   */
+  discountPercent: number;
+};
+
+/**
+ * Describes the message codevault.catalog.v1.Offer.
+ * Use `create(OfferSchema)` to create a new message.
+ */
+export const OfferSchema: GenMessage<Offer> = /*@__PURE__*/
+  messageDesc(file_codevault_catalog_v1_catalog_service, 12);
+
+/**
  * ProductType is how the product is delivered.
  *
  * @generated from enum codevault.catalog.v1.ProductType
@@ -374,6 +575,16 @@ export const CatalogService: GenService<{
     methodKind: "unary";
     input: typeof ListCategoryProductsRequestSchema;
     output: typeof ListCategoryProductsResponseSchema;
+  },
+  /**
+   * GetProduct returns a product page with its ranked offers. NOT_FOUND if the slug is unknown.
+   *
+   * @generated from rpc codevault.catalog.v1.CatalogService.GetProduct
+   */
+  getProduct: {
+    methodKind: "unary";
+    input: typeof GetProductRequestSchema;
+    output: typeof GetProductResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_codevault_catalog_v1_catalog_service, 0);

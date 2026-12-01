@@ -57,7 +57,7 @@ describe("landing page", () => {
 			.closest("section") as HTMLElement;
 		expect(within(section).getByRole("link", { name: "PSN" })).toHaveAttribute(
 			"href",
-			"/en/psn",
+			"/en/store/psn",
 		);
 		expect(within(section).queryByText(en.card.addToCart)).toBeNull();
 	});

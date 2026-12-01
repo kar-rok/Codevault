@@ -140,8 +140,8 @@ func (Platform) EnumDescriptor() ([]byte, []int) {
 // Product is a product card. Prices are EUR cents.
 type Product struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Public product id.
-	SlugId   string      `protobuf:"bytes,1,opt,name=slug_id,json=slugId,proto3" json:"slug_id,omitempty"`
+	// Public readable product id, e.g. "elden-ring-pc-steam-key-global".
+	Slug     string      `protobuf:"bytes,11,opt,name=slug,proto3" json:"slug,omitempty"`
 	Name     string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Type     ProductType `protobuf:"varint,3,opt,name=type,proto3,enum=codevault.catalog.v1.ProductType" json:"type,omitempty"`
 	Platform Platform    `protobuf:"varint,4,opt,name=platform,proto3,enum=codevault.catalog.v1.Platform" json:"platform,omitempty"`
@@ -190,9 +190,9 @@ func (*Product) Descriptor() ([]byte, []int) {
 	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *Product) GetSlugId() string {
+func (x *Product) GetSlug() string {
 	if x != nil {
-		return x.SlugId
+		return x.Slug
 	}
 	return ""
 }
@@ -642,13 +642,390 @@ func (x *ListCategoryProductsResponse) GetProducts() []*Product {
 	return nil
 }
 
+// GetProductRequest selects a product by public slug.
+type GetProductRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Slug  string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	// ISO 3166-1 alpha-2, uppercase.
+	ViewerCountry string `protobuf:"bytes,2,opt,name=viewer_country,json=viewerCountry,proto3" json:"viewer_country,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProductRequest) Reset() {
+	*x = GetProductRequest{}
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProductRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProductRequest) ProtoMessage() {}
+
+func (x *GetProductRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProductRequest.ProtoReflect.Descriptor instead.
+func (*GetProductRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetProductRequest) GetSlug() string {
+	if x != nil {
+		return x.Slug
+	}
+	return ""
+}
+
+func (x *GetProductRequest) GetViewerCountry() string {
+	if x != nil {
+		return x.ViewerCountry
+	}
+	return ""
+}
+
+// GetProductResponse is a product page. Offers are priced for this request.
+type GetProductResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Product *ProductDetail         `protobuf:"bytes,1,opt,name=product,proto3" json:"product,omitempty"`
+	// Up to 3 offers from low-refund sellers, verified first, by rating.
+	Recommended []*Offer `protobuf:"bytes,2,rep,name=recommended,proto3" json:"recommended,omitempty"`
+	// Every other offer, cheapest first.
+	Others        []*Offer `protobuf:"bytes,3,rep,name=others,proto3" json:"others,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetProductResponse) Reset() {
+	*x = GetProductResponse{}
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetProductResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetProductResponse) ProtoMessage() {}
+
+func (x *GetProductResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetProductResponse.ProtoReflect.Descriptor instead.
+func (*GetProductResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *GetProductResponse) GetProduct() *ProductDetail {
+	if x != nil {
+		return x.Product
+	}
+	return nil
+}
+
+func (x *GetProductResponse) GetRecommended() []*Offer {
+	if x != nil {
+		return x.Recommended
+	}
+	return nil
+}
+
+func (x *GetProductResponse) GetOthers() []*Offer {
+	if x != nil {
+		return x.Others
+	}
+	return nil
+}
+
+// ProductDetail is a product card plus its page details.
+type ProductDetail struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Priced "from" the cheapest offer.
+	Card        *Product `protobuf:"bytes,1,opt,name=card,proto3" json:"card,omitempty"`
+	Description string   `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	Languages   []string `protobuf:"bytes,3,rep,name=languages,proto3" json:"languages,omitempty"`
+	// ISO date (YYYY-MM-DD); empty when unknown.
+	ReleaseDate string `protobuf:"bytes,4,opt,name=release_date,json=releaseDate,proto3" json:"release_date,omitempty"`
+	// Empty when unknown.
+	Publisher  string   `protobuf:"bytes,5,opt,name=publisher,proto3" json:"publisher,omitempty"`
+	Developers []string `protobuf:"bytes,6,rep,name=developers,proto3" json:"developers,omitempty"`
+	// Unset when the product has no minimum specs (e.g. consoles, gift cards).
+	MinSpecs      *MinSpecs `protobuf:"bytes,7,opt,name=min_specs,json=minSpecs,proto3,oneof" json:"min_specs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProductDetail) Reset() {
+	*x = ProductDetail{}
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProductDetail) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProductDetail) ProtoMessage() {}
+
+func (x *ProductDetail) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProductDetail.ProtoReflect.Descriptor instead.
+func (*ProductDetail) Descriptor() ([]byte, []int) {
+	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ProductDetail) GetCard() *Product {
+	if x != nil {
+		return x.Card
+	}
+	return nil
+}
+
+func (x *ProductDetail) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ProductDetail) GetLanguages() []string {
+	if x != nil {
+		return x.Languages
+	}
+	return nil
+}
+
+func (x *ProductDetail) GetReleaseDate() string {
+	if x != nil {
+		return x.ReleaseDate
+	}
+	return ""
+}
+
+func (x *ProductDetail) GetPublisher() string {
+	if x != nil {
+		return x.Publisher
+	}
+	return ""
+}
+
+func (x *ProductDetail) GetDevelopers() []string {
+	if x != nil {
+		return x.Developers
+	}
+	return nil
+}
+
+func (x *ProductDetail) GetMinSpecs() *MinSpecs {
+	if x != nil {
+		return x.MinSpecs
+	}
+	return nil
+}
+
+// MinSpecs is the minimum system requirements.
+type MinSpecs struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Os            string                 `protobuf:"bytes,1,opt,name=os,proto3" json:"os,omitempty"`
+	Cpu           string                 `protobuf:"bytes,2,opt,name=cpu,proto3" json:"cpu,omitempty"`
+	Gpu           string                 `protobuf:"bytes,3,opt,name=gpu,proto3" json:"gpu,omitempty"`
+	Ram           string                 `protobuf:"bytes,4,opt,name=ram,proto3" json:"ram,omitempty"`
+	Storage       string                 `protobuf:"bytes,5,opt,name=storage,proto3" json:"storage,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MinSpecs) Reset() {
+	*x = MinSpecs{}
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MinSpecs) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MinSpecs) ProtoMessage() {}
+
+func (x *MinSpecs) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MinSpecs.ProtoReflect.Descriptor instead.
+func (*MinSpecs) Descriptor() ([]byte, []int) {
+	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *MinSpecs) GetOs() string {
+	if x != nil {
+		return x.Os
+	}
+	return ""
+}
+
+func (x *MinSpecs) GetCpu() string {
+	if x != nil {
+		return x.Cpu
+	}
+	return ""
+}
+
+func (x *MinSpecs) GetGpu() string {
+	if x != nil {
+		return x.Gpu
+	}
+	return ""
+}
+
+func (x *MinSpecs) GetRam() string {
+	if x != nil {
+		return x.Ram
+	}
+	return ""
+}
+
+func (x *MinSpecs) GetStorage() string {
+	if x != nil {
+		return x.Storage
+	}
+	return ""
+}
+
+// Offer is one seller's offer. Prices are EUR cents.
+type Offer struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	SellerName string                 `protobuf:"bytes,1,opt,name=seller_name,json=sellerName,proto3" json:"seller_name,omitempty"`
+	// 0.00 to 10.00.
+	SellerRating    float64 `protobuf:"fixed64,2,opt,name=seller_rating,json=sellerRating,proto3" json:"seller_rating,omitempty"`
+	SellerVerified  bool    `protobuf:"varint,3,opt,name=seller_verified,json=sellerVerified,proto3" json:"seller_verified,omitempty"`
+	OriginalCents   int32   `protobuf:"varint,4,opt,name=original_cents,json=originalCents,proto3" json:"original_cents,omitempty"`
+	FinalCents      int32   `protobuf:"varint,5,opt,name=final_cents,json=finalCents,proto3" json:"final_cents,omitempty"`
+	DiscountPercent int32   `protobuf:"varint,6,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *Offer) Reset() {
+	*x = Offer{}
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Offer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Offer) ProtoMessage() {}
+
+func (x *Offer) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_catalog_v1_catalog_service_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Offer.ProtoReflect.Descriptor instead.
+func (*Offer) Descriptor() ([]byte, []int) {
+	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *Offer) GetSellerName() string {
+	if x != nil {
+		return x.SellerName
+	}
+	return ""
+}
+
+func (x *Offer) GetSellerRating() float64 {
+	if x != nil {
+		return x.SellerRating
+	}
+	return 0
+}
+
+func (x *Offer) GetSellerVerified() bool {
+	if x != nil {
+		return x.SellerVerified
+	}
+	return false
+}
+
+func (x *Offer) GetOriginalCents() int32 {
+	if x != nil {
+		return x.OriginalCents
+	}
+	return 0
+}
+
+func (x *Offer) GetFinalCents() int32 {
+	if x != nil {
+		return x.FinalCents
+	}
+	return 0
+}
+
+func (x *Offer) GetDiscountPercent() int32 {
+	if x != nil {
+		return x.DiscountPercent
+	}
+	return 0
+}
+
 var File_codevault_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
-	"&codevault/catalog/v1/catalog_service.proto\x12\x10codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xf4\x02\n" +
-	"\aProduct\x12\x17\n" +
-	"\aslug_id\x18\x01 \x01(\tR\x06slugId\x12\x12\n" +
+	"&codevault/catalog/v1/catalog_service.proto\x12\x10codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xfe\x02\n" +
+	"\aProduct\x12\x12\n" +
+	"\x04slug\x18\v \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x1d.codevault.catalog.v1.ProductTypeR\x04type\x126\n" +
 	"\bplatform\x18\x04 \x01(\x0e2\x1a.codevault.catalog.v1.PlatformR\bplatform\x12\x1b\n" +
@@ -661,7 +1038,7 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
 	"compatible\x18\n" +
 	" \x01(\bR\n" +
-	"compatible\"k\n" +
+	"compatibleJ\x04\b\x01\x10\x02R\aslug_id\"k\n" +
 	"\n" +
 	"LandingRow\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -686,7 +1063,42 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"^[A-Z]{2}$R\rviewerCountry\"\x8d\x01\n" +
 	"\x1cListCategoryProductsResponse\x126\n" +
 	"\bcategory\x18\x01 \x01(\v2\x1a.codevault.catalog.v1.CategoryR\bcategory\x125\n" +
-	"\bproducts\x18\x02 \x03(\v2\x19.codevault.catalog.v1.ProductR\bproducts*i\n" +
+	"\bproducts\x18\x02 \x03(\v2\x19.codevault.catalog.v1.ProductR\bproducts\"\x8d\x01\n" +
+	"\x11GetProductRequest\x12;\n" +
+	"\x04slug\x18\x01 \x01(\tB'\xbaH$\xc8\x01\x01r\x1f\x10\x01\x18\x80\x012\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04slug\x12;\n" +
+	"\x0eviewer_country\x18\x02 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
+	"^[A-Z]{2}$R\rviewerCountry\"\xbb\x01\n" +
+	"\x12GetProductResponse\x129\n" +
+	"\aproduct\x18\x01 \x01(\v2\x1f.codevault.catalog.v1.ProductDetailR\aproduct\x129\n" +
+	"\vrecommended\x18\x02 \x03(\v2\x17.codevault.catalog.v1.OfferR\vrecommended\x12/\n" +
+	"\x06others\x18\x03 \x03(\v2\x17.codevault.catalog.v1.OfferR\x06others\"\xab\x02\n" +
+	"\rProductDetail\x12-\n" +
+	"\x04card\x18\x01 \x01(\v2\x19.codevault.catalog.v1.ProductR\x04card\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1c\n" +
+	"\tlanguages\x18\x03 \x03(\tR\tlanguages\x12!\n" +
+	"\frelease_date\x18\x04 \x01(\tR\vreleaseDate\x12\x1c\n" +
+	"\tpublisher\x18\x05 \x01(\tR\tpublisher\x12\x1e\n" +
+	"\n" +
+	"developers\x18\x06 \x03(\tR\n" +
+	"developers\x12<\n" +
+	"\tmin_specs\x18\a \x01(\v2\x1a.codevault.catalog.v1.MinSpecsH\x00R\bminSpecs\x88\x01\x01B\f\n" +
+	"\n" +
+	"_min_specs\"j\n" +
+	"\bMinSpecs\x12\x0e\n" +
+	"\x02os\x18\x01 \x01(\tR\x02os\x12\x10\n" +
+	"\x03cpu\x18\x02 \x01(\tR\x03cpu\x12\x10\n" +
+	"\x03gpu\x18\x03 \x01(\tR\x03gpu\x12\x10\n" +
+	"\x03ram\x18\x04 \x01(\tR\x03ram\x12\x18\n" +
+	"\astorage\x18\x05 \x01(\tR\astorage\"\xe9\x01\n" +
+	"\x05Offer\x12\x1f\n" +
+	"\vseller_name\x18\x01 \x01(\tR\n" +
+	"sellerName\x12#\n" +
+	"\rseller_rating\x18\x02 \x01(\x01R\fsellerRating\x12'\n" +
+	"\x0fseller_verified\x18\x03 \x01(\bR\x0esellerVerified\x12%\n" +
+	"\x0eoriginal_cents\x18\x04 \x01(\x05R\roriginalCents\x12\x1f\n" +
+	"\vfinal_cents\x18\x05 \x01(\x05R\n" +
+	"finalCents\x12)\n" +
+	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent*i\n" +
 	"\vProductType\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_DIGITAL_KEY\x10\x01\x12\x1e\n" +
@@ -699,11 +1111,13 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x11PLATFORM_NINTENDO\x10\x04\x12\x0f\n" +
 	"\vPLATFORM_EA\x10\x05\x12\x14\n" +
 	"\x10PLATFORM_UBISOFT\x10\x06\x12\x12\n" +
-	"\x0ePLATFORM_OTHER\x10\a2\xe0\x01\n" +
+	"\x0ePLATFORM_OTHER\x10\a2\xb9\x02\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\n" +
 	"GetLanding\x12#.codevault.catalog.v1.GetLandingRequest\x1a$.codevault.catalog.v1.GetLandingResponse\x12u\n" +
-	"\x14ListCategoryProducts\x12-.codevault.catalog.v1.ListCategoryProductsRequest\x1a..codevault.catalog.v1.ListCategoryProductsResponseB\xcb\x01\n" +
+	"\x14ListCategoryProducts\x12-.codevault.catalog.v1.ListCategoryProductsRequest\x1a..codevault.catalog.v1.ListCategoryProductsResponse\x12W\n" +
+	"\n" +
+	"GetProduct\x12#.codevault.catalog.v1.GetProductRequest\x1a$.codevault.catalog.v1.GetProductResponseB\xcb\x01\n" +
 	"\x14com.codevault.catalog.v1B\x13CatalogServiceProtoP\x01Z<github.com/Trol/Codevault/backend/gen/codevault/catalog/v1;catalogv1\xa2\x02\x03ECX\xaa\x02\x10Codevault.Catalog.V1\xca\x02\x10Codevault\\Catalog\\V1\xe2\x02\x1cCodevault\\Catalog\\V1\\GPBMetadata\xea\x02\x12Codevault::Catalog::V1b\x06proto3"
 
 var (
@@ -719,7 +1133,7 @@ func file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP() []byte {
 }
 
 var file_codevault_catalog_v1_catalog_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_codevault_catalog_v1_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_codevault_catalog_v1_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_codevault_catalog_v1_catalog_service_proto_goTypes = []any{
 	(ProductType)(0),                     // 0: codevault.catalog.v1.ProductType
 	(Platform)(0),                        // 1: codevault.catalog.v1.Platform
@@ -731,24 +1145,36 @@ var file_codevault_catalog_v1_catalog_service_proto_goTypes = []any{
 	(*GetLandingResponse)(nil),           // 7: codevault.catalog.v1.GetLandingResponse
 	(*ListCategoryProductsRequest)(nil),  // 8: codevault.catalog.v1.ListCategoryProductsRequest
 	(*ListCategoryProductsResponse)(nil), // 9: codevault.catalog.v1.ListCategoryProductsResponse
+	(*GetProductRequest)(nil),            // 10: codevault.catalog.v1.GetProductRequest
+	(*GetProductResponse)(nil),           // 11: codevault.catalog.v1.GetProductResponse
+	(*ProductDetail)(nil),                // 12: codevault.catalog.v1.ProductDetail
+	(*MinSpecs)(nil),                     // 13: codevault.catalog.v1.MinSpecs
+	(*Offer)(nil),                        // 14: codevault.catalog.v1.Offer
 }
 var file_codevault_catalog_v1_catalog_service_proto_depIdxs = []int32{
-	0, // 0: codevault.catalog.v1.Product.type:type_name -> codevault.catalog.v1.ProductType
-	1, // 1: codevault.catalog.v1.Product.platform:type_name -> codevault.catalog.v1.Platform
-	2, // 2: codevault.catalog.v1.LandingRow.products:type_name -> codevault.catalog.v1.Product
-	3, // 3: codevault.catalog.v1.GetLandingResponse.rows:type_name -> codevault.catalog.v1.LandingRow
-	4, // 4: codevault.catalog.v1.GetLandingResponse.brands:type_name -> codevault.catalog.v1.Brand
-	5, // 5: codevault.catalog.v1.ListCategoryProductsResponse.category:type_name -> codevault.catalog.v1.Category
-	2, // 6: codevault.catalog.v1.ListCategoryProductsResponse.products:type_name -> codevault.catalog.v1.Product
-	6, // 7: codevault.catalog.v1.CatalogService.GetLanding:input_type -> codevault.catalog.v1.GetLandingRequest
-	8, // 8: codevault.catalog.v1.CatalogService.ListCategoryProducts:input_type -> codevault.catalog.v1.ListCategoryProductsRequest
-	7, // 9: codevault.catalog.v1.CatalogService.GetLanding:output_type -> codevault.catalog.v1.GetLandingResponse
-	9, // 10: codevault.catalog.v1.CatalogService.ListCategoryProducts:output_type -> codevault.catalog.v1.ListCategoryProductsResponse
-	9, // [9:11] is the sub-list for method output_type
-	7, // [7:9] is the sub-list for method input_type
-	7, // [7:7] is the sub-list for extension type_name
-	7, // [7:7] is the sub-list for extension extendee
-	0, // [0:7] is the sub-list for field type_name
+	0,  // 0: codevault.catalog.v1.Product.type:type_name -> codevault.catalog.v1.ProductType
+	1,  // 1: codevault.catalog.v1.Product.platform:type_name -> codevault.catalog.v1.Platform
+	2,  // 2: codevault.catalog.v1.LandingRow.products:type_name -> codevault.catalog.v1.Product
+	3,  // 3: codevault.catalog.v1.GetLandingResponse.rows:type_name -> codevault.catalog.v1.LandingRow
+	4,  // 4: codevault.catalog.v1.GetLandingResponse.brands:type_name -> codevault.catalog.v1.Brand
+	5,  // 5: codevault.catalog.v1.ListCategoryProductsResponse.category:type_name -> codevault.catalog.v1.Category
+	2,  // 6: codevault.catalog.v1.ListCategoryProductsResponse.products:type_name -> codevault.catalog.v1.Product
+	12, // 7: codevault.catalog.v1.GetProductResponse.product:type_name -> codevault.catalog.v1.ProductDetail
+	14, // 8: codevault.catalog.v1.GetProductResponse.recommended:type_name -> codevault.catalog.v1.Offer
+	14, // 9: codevault.catalog.v1.GetProductResponse.others:type_name -> codevault.catalog.v1.Offer
+	2,  // 10: codevault.catalog.v1.ProductDetail.card:type_name -> codevault.catalog.v1.Product
+	13, // 11: codevault.catalog.v1.ProductDetail.min_specs:type_name -> codevault.catalog.v1.MinSpecs
+	6,  // 12: codevault.catalog.v1.CatalogService.GetLanding:input_type -> codevault.catalog.v1.GetLandingRequest
+	8,  // 13: codevault.catalog.v1.CatalogService.ListCategoryProducts:input_type -> codevault.catalog.v1.ListCategoryProductsRequest
+	10, // 14: codevault.catalog.v1.CatalogService.GetProduct:input_type -> codevault.catalog.v1.GetProductRequest
+	7,  // 15: codevault.catalog.v1.CatalogService.GetLanding:output_type -> codevault.catalog.v1.GetLandingResponse
+	9,  // 16: codevault.catalog.v1.CatalogService.ListCategoryProducts:output_type -> codevault.catalog.v1.ListCategoryProductsResponse
+	11, // 17: codevault.catalog.v1.CatalogService.GetProduct:output_type -> codevault.catalog.v1.GetProductResponse
+	15, // [15:18] is the sub-list for method output_type
+	12, // [12:15] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_codevault_catalog_v1_catalog_service_proto_init() }
@@ -756,13 +1182,14 @@ func file_codevault_catalog_v1_catalog_service_proto_init() {
 	if File_codevault_catalog_v1_catalog_service_proto != nil {
 		return
 	}
+	file_codevault_catalog_v1_catalog_service_proto_msgTypes[10].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_codevault_catalog_v1_catalog_service_proto_rawDesc), len(file_codevault_catalog_v1_catalog_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   8,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
