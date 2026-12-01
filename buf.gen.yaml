@@ -7,13 +7,13 @@ managed:
     - file_option: go_package_prefix
       value: github.com/Trol/Codevault/backend/gen
 plugins:
-  - remote: buf.build/protocolbuffers/go
+  - remote: buf.build/protocolbuffers/go:v1.36.12
     out: backend/gen
     opt: paths=source_relative
-  - remote: buf.build/grpc/go
+  - remote: buf.build/grpc/go:v1.6.2
     out: backend/gen
     opt: paths=source_relative
-  - remote: buf.build/bufbuild/es
+  - remote: buf.build/bufbuild/es:v2.17.0
     out: frontend/src/gen
     opt: target=ts
     include_imports: true

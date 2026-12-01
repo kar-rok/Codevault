@@ -5,16 +5,12 @@ import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import { isCategorySlug } from "@/i18n/reserved-slugs";
 import { getCatalog, viewerCountry } from "@/lib/catalog";
 
-// Catalog data is per-request (live prices), so this renders at request time
-// and builds never need the backend. The [lang] layout shell is prerendered,
-// so a notFound() here streams the not-found UI with noindex (status 200).
-export const instant = false;
-
 export default async function CategoryPage({
 	params,
 }: PageProps<"/[lang]/[category]">) {
 	const { lang, category: slug } = await params;
 	if (!hasLocale(lang) || !isCategorySlug(slug)) notFound();
+	// Live prices: render per request, so builds never need the backend.
 	await connection();
 	const [dict, category] = await Promise.all([
 		getDictionary(lang),
