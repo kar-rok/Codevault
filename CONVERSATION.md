@@ -401,3 +401,9 @@ Issue #19, branch feat/ISSUE-19. Proto ProductDetail.supported_countries; migrat
 
 ## Claude
 Issue #21, branch feat/ISSUE-21. Backend ListProducts RPC (cached catalog:v2:all-products). Next.js /api/search (Fuse, ≤6, 400 >100 chars, 502 backend down). /{lang}/all results page; `all` reserved; find-one link uses searchHref. Header: one debounced (300 ms) request shared by inline+overlay, stale aborted/ignored, Enter/See all → /all. Recent searches: useRecentSearches (localStorage, max 5, dedupe to top, storage errors tolerated). Final review pending.
+
+## User
+Products need keywords (GTA -> grand theft auto) for more search hits. Schema change approved; needs migration.
+
+## Claude
+Migration 0004 products.keywords text[] (default '{}'); seed keywords for every product (mock). Proto Product.keywords (ListProducts only). Fuse: name 0.6, keywords 0.25, platform 0.1, region 0.05. Keywords not sent to the browser.
