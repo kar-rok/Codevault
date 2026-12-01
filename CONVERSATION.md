@@ -287,3 +287,33 @@ scope that for the next action; everything looks correct (items, prices, regions
 
 ## Claude
 Noted product page as next task. Asked to squash/push/PR.
+
+## User
+Yep (squash, push, PR, wait CI). Then: merge.
+
+## Claude
+Squashed, PR #12, CI green, merged, closed #11, deleted branch.
+
+## User
+Review those small issues; status codes important.
+
+## Claude
+Spiked: PPR (cacheComponents) commits 200 before notFound/errors. Proposed disabling cacheComponents + partialPrefetching, plus fixes for review minors (dup check, gapped order, VIEWER_COUNTRY, pin buf plugins; CI-build item already resolved).
+
+## User
+approved
+
+## Claude
+Issue #13, branch fix/ISSUE-13. Disabled cacheComponents; added scripts/check-status.sh (CI step): reserved/invalid → 404, backend down → 500. Verified with backend up: /en, /en/games 200; unknown category 404. VIEWER_COUNTRY trimmed/uppercased/validated (tests). Backend tests: unique cheap-games products, recommended row follows gapped positions. Pinned buf plugins (go v1.36.12, grpc v1.6.2, es v2.17.0; regen no diff).
+
+## User
+empty-test-category and missing category showed NJS error screen (connect error); nope-cat white screen; wants styled error page.
+
+## Claude
+Connect error: my status check's `fuser -k 50051` had killed the user's backend; restarted. White screen: Next 16 sends an empty error shell for any notFound()/error thrown before streaming and renders the boundary client-side (confirmed with a static root layout too; global-not-found only covers unmatched URLs). Verified in headless Chromium: 404 and 500 pages render with header/footer. Added StatusView, styled [lang]/error.tsx (retry + home), error dict keys, unit test.
+
+## User
+Are you running the backend? → stop it. Then: all correct; approved squash, push, PR.
+
+## Claude
+Stopped my backend. Squashed fix/ISSUE-13, pushed, opened PR, watching CI.

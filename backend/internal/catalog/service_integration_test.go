@@ -35,6 +35,15 @@ func TestCatalogService(t *testing.T) {
 		if !slices.Equal(keys, want) {
 			t.Errorf("row keys = %v, want %v", keys, want)
 		}
+		// Seed positions are gapped (10, 20, ...); row follows them.
+		var rec []string
+		for _, p := range resp.GetRows()[0].GetProducts() {
+			rec = append(rec, p.GetSlugId())
+		}
+		wantRec := []string{"29326ml64l", "g2tjf8cz2k", "a7edcmpb3u", "2m7os5af3r", "09fquo6sbe", "gzgsyebann", "8xemm4qla4", "8clorw876k", "zof0yi23ma", "y96v3unghn", "ivwf4e0b5a", "yyaeffhq0v"}
+		if !slices.Equal(rec, wantRec) {
+			t.Errorf("recommended order = %v, want %v", rec, wantRec)
+		}
 		if len(resp.GetBrands()) == 0 {
 			t.Fatal("no brands")
 		}
@@ -95,6 +104,13 @@ func TestCatalogService(t *testing.T) {
 		}
 		if len(resp.GetProducts()) != 8 {
 			t.Errorf("cheap-games has %d products, want 8", len(resp.GetProducts()))
+		}
+		seen := map[string]bool{}
+		for _, p := range resp.GetProducts() {
+			if seen[p.GetSlugId()] {
+				t.Errorf("duplicate product %s", p.GetSlugId())
+			}
+			seen[p.GetSlugId()] = true
 		}
 	})
 

@@ -1,19 +1,17 @@
 import Link from "next/link";
+import { StatusView } from "@/components/layout/StatusView";
 import { buttonClasses } from "@/components/ui/Button";
 import { getDictionary } from "@/i18n/dictionaries";
 
-// not-found receives no params; `en` is the only locale.
+// Not-found UI inside the [lang] layout (client navigations). `en` is the
+// only locale; not-found receives no params.
 export default async function NotFound() {
 	const dict = await getDictionary("en");
 	return (
-		<main className="flex w-full flex-1 flex-col items-center justify-center gap-4 page-x py-24 text-center">
-			<h1 className="text-2xl font-extrabold md:text-4xl">
-				{dict.notFound.title}
-			</h1>
-			<p className="text-muted">{dict.notFound.body}</p>
+		<StatusView title={dict.notFound.title} body={dict.notFound.body}>
 			<Link href="/en" className={buttonClasses("primary")}>
 				{dict.notFound.cta}
 			</Link>
-		</main>
+		</StatusView>
 	);
 }

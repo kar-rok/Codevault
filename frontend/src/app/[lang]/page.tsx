@@ -31,12 +31,9 @@ type Section = { key: string; title: string; slug: string } & (
 	| { kind: "brand"; brands: BrandView[] }
 );
 
-// Catalog data is per-request (live prices); render at request time so a
-// missing category is a real 404 and builds never need the backend.
-export const instant = false;
-
 export default async function Home({ params }: PageProps<"/[lang]">) {
 	const { lang } = await params;
+	// Live prices: render per request, so builds never need the backend.
 	await connection();
 	if (!hasLocale(lang)) notFound();
 	const [dict, catalog] = await Promise.all([
