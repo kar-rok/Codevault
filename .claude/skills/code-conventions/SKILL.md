@@ -38,6 +38,10 @@ func HandleOrder(w http.ResponseWriter, r *http.Request) {
 }
 ```
 
+## Go semantics
+
+Follow Effective Go. Before writing or reviewing Go code, read `references/go.md` (naming, errors, receivers, interfaces, concurrency). Run `gofmt` and `go vet` on changes.
+
 ## React: theme-based components
 
 Every visual element comes from a shared theme so the whole site looks unified.
@@ -48,3 +52,9 @@ Every visual element comes from a shared theme so the whole site looks unified.
 - New visual need → extend the theme or add a variant to the primitive, then use it. Don't fork styles locally.
 - Follow whatever theming mechanism the repo already uses (CSS variables, styled-components ThemeProvider, Tailwind config, etc.); check before introducing one.
 - Why: one change to a token or primitive updates the entire site consistently.
+
+## React tooling
+
+- **Biome** for linting and formatting (`biome check --write`). No ESLint/Prettier — one tool, one config (`biome.json`). Fix lint errors rather than suppressing; if a suppression is truly needed, use `// biome-ignore <rule>: <reason>`.
+- **Vitest** for tests (`vitest run`). Co-locate tests as `Component.test.tsx` next to the source. Test behavior through rendered output (React Testing Library), not implementation details.
+- Run Biome and Vitest before handing work off for testing.
