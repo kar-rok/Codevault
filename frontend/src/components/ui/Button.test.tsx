@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { Button } from "./Button";
+import { Button, buttonClasses } from "./Button";
 
 describe("Button", () => {
 	it("renders children", () => {
@@ -14,9 +14,13 @@ describe("Button", () => {
 		expect(screen.getByRole("button")).toHaveClass("bg-primary");
 	});
 
-	it("applies secondary variant", () => {
-		render(<Button variant="secondary">Save</Button>);
-		expect(screen.getByRole("button")).toHaveClass("bg-secondary");
+	it("applies outline variant", () => {
+		render(<Button variant="outline">Save</Button>);
+		expect(screen.getByRole("button")).toHaveClass("border", "border-white");
+	});
+
+	it("buttonClasses matches Button", () => {
+		expect(buttonClasses("outline", "md")).toContain("border-white");
 	});
 
 	it("defaults type to button", () => {

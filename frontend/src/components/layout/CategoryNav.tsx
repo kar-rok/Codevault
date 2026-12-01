@@ -1,0 +1,27 @@
+import { Menu } from "lucide-react";
+import Link from "next/link";
+
+type CategoryNavProps = {
+	nav: { label: string; slug: string }[];
+	lang: string;
+};
+
+export function CategoryNav({ nav, lang }: CategoryNavProps) {
+	return (
+		<nav className="block bg-nav compact:hidden auto-sm:hidden">
+			<ul className="scrollbar-none flex gap-6 overflow-x-auto page-x py-3.5 text-base whitespace-nowrap text-muted-2">
+				{nav.map((item, i) => (
+					<li key={item.slug}>
+						<Link
+							href={`/${lang}/${item.slug}`}
+							className="flex items-center gap-2 hover:text-foreground"
+						>
+							{i === 0 && <Menu aria-hidden size={16} />}
+							{item.label}
+						</Link>
+					</li>
+				))}
+			</ul>
+		</nav>
+	);
+}
