@@ -14,13 +14,14 @@ import (
 )
 
 // keyPrefix is bumped whenever a cached value's shape changes.
-const keyPrefix = "catalog:v1:"
+const keyPrefix = "catalog:v2:"
 
 // CacheTTL configures cachedStore lifetimes and the per-call Redis timeout.
 type CacheTTL struct {
 	Default time.Duration // landing items, brands, categories, regions
 	Missing time.Duration // marker for a category that does not exist
 	Sales   time.Duration // bounds how fast a newly added sale appears
+	Product time.Duration // product page: product + offers
 	Timeout time.Duration // per Redis get or set
 }
 
@@ -29,6 +30,7 @@ var DefaultCacheTTL = CacheTTL{
 	Default: 10 * time.Minute,
 	Missing: 30 * time.Second,
 	Sales:   60 * time.Second,
+	Product: 60 * time.Second,
 	Timeout: 50 * time.Millisecond,
 }
 
@@ -98,6 +100,33 @@ func (s *cachedStore) CategoryPage(ctx context.Context, slug string) (CategoryPa
 		return CategoryPage{}, err
 	}
 	s.set(ctx, key, cachedCategory{Page: page}, s.ttl.Default)
+	return page, nil
+}
+
+// cachedProduct records a missing product too, like cachedCategory.
+type cachedProduct struct {
+	Missing bool        `json:"missing,omitempty"`
+	Page    ProductPage `json:"page"`
+}
+
+func (s *cachedStore) ProductPage(ctx context.Context, slug string) (ProductPage, error) {
+	key := keyPrefix + "product:" + slug
+	var c cachedProduct
+	if s.get(ctx, key, &c) {
+		if c.Missing {
+			return ProductPage{}, pgx.ErrNoRows
+		}
+		return c.Page, nil
+	}
+	page, err := s.inner.ProductPage(ctx, slug)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		s.set(ctx, key, cachedProduct{Missing: true}, s.ttl.Missing)
+		return ProductPage{}, err
+	case err != nil:
+		return ProductPage{}, err
+	}
+	s.set(ctx, key, cachedProduct{Page: page}, s.ttl.Product)
 	return page, nil
 }
 

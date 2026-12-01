@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
+import { categoryHref } from "@/lib/routes";
 
 type MobileMenuProps = {
 	labels: {
@@ -96,7 +97,7 @@ export function MobileMenu({ labels, nav, lang }: MobileMenuProps) {
 							{nav.map((item) => (
 								<Link
 									key={item.slug}
-									href={`/${lang}/${item.slug}`}
+									href={categoryHref(lang, item.slug)}
 									onClick={close}
 									className="border-b border-surface-2 py-3 text-muted-2"
 								>

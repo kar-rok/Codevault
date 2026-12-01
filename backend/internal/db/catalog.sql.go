@@ -17,6 +17,7 @@ SELECT (SELECT count(*) FROM sellers) AS sellers,
        (SELECT count(*) FROM categories) AS categories,
        (SELECT count(*) FROM regions) AS regions,
        (SELECT count(*) FROM products) AS products,
+       (SELECT count(*) FROM offers) AS offers,
        (SELECT count(*) FROM product_categories) AS product_categories,
        (SELECT count(*) FROM collections) AS collections,
        (SELECT count(*) FROM collection_items) AS collection_items,
@@ -29,6 +30,7 @@ type CountAllTablesRow struct {
 	Categories        int64
 	Regions           int64
 	Products          int64
+	Offers            int64
 	ProductCategories int64
 	Collections       int64
 	CollectionItems   int64
@@ -44,6 +46,7 @@ func (q *Queries) CountAllTables(ctx context.Context) (CountAllTablesRow, error)
 		&i.Categories,
 		&i.Regions,
 		&i.Products,
+		&i.Offers,
 		&i.ProductCategories,
 		&i.Collections,
 		&i.CollectionItems,
@@ -67,6 +70,33 @@ func (q *Queries) GetCategoryBySlug(ctx context.Context, slug string) (GetCatego
 	row := q.db.QueryRow(ctx, getCategoryBySlug, slug)
 	var i GetCategoryBySlugRow
 	err := row.Scan(&i.ID, &i.Slug, &i.Title)
+	return i, err
+}
+
+const getProductBySlug = `-- name: GetProductBySlug :one
+SELECT _id, slug, name, type, platform, image_url, supported_countries,
+       description, languages, release_date, publisher, developers, min_specs
+FROM products WHERE slug = $1
+`
+
+func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, error) {
+	row := q.db.QueryRow(ctx, getProductBySlug, slug)
+	var i Product
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Type,
+		&i.Platform,
+		&i.ImageUrl,
+		&i.SupportedCountries,
+		&i.Description,
+		&i.Languages,
+		&i.ReleaseDate,
+		&i.Publisher,
+		&i.Developers,
+		&i.MinSpecs,
+	)
 	return i, err
 }
 
@@ -103,32 +133,49 @@ func (q *Queries) ListBrands(ctx context.Context) ([]ListBrandsRow, error) {
 }
 
 const listCategoryProducts = `-- name: ListCategoryProducts :many
-SELECT p._id, p.slug_id, p.name, p.type, p.platform, p.image_url, p.price_cents, p.supported_countries, p.seller_id
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
 FROM products p
 JOIN product_categories pc ON pc.product_id = p._id
+JOIN offers o ON o.product_id = p._id
 WHERE pc.category_id = $1
-ORDER BY p.name COLLATE "C", p.slug_id
+GROUP BY p._id
+ORDER BY p.name COLLATE "C", p.slug
 `
 
-func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID) ([]Product, error) {
+type ListCategoryProductsRow struct {
+	ID                 uuid.UUID
+	Slug               string
+	Name               string
+	Type               ProductType
+	Platform           Platform
+	ImageUrl           pgtype.Text
+	SupportedCountries []string
+	OfferSellerIds     []uuid.UUID
+	OfferPrices        []int32
+}
+
+// Products with at least one offer; offer arrays are parallel (seller, price).
+func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID) ([]ListCategoryProductsRow, error) {
 	rows, err := q.db.Query(ctx, listCategoryProducts, categoryID)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var items []Product
+	var items []ListCategoryProductsRow
 	for rows.Next() {
-		var i Product
+		var i ListCategoryProductsRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.SlugID,
+			&i.Slug,
 			&i.Name,
 			&i.Type,
 			&i.Platform,
 			&i.ImageUrl,
-			&i.PriceCents,
 			&i.SupportedCountries,
-			&i.SellerID,
+			&i.OfferSellerIds,
+			&i.OfferPrices,
 		); err != nil {
 			return nil, err
 		}
@@ -142,10 +189,14 @@ func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID
 
 const listCollectionProducts = `-- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
-       p._id, p.slug_id, p.name, p.type, p.platform, p.image_url, p.price_cents, p.supported_countries, p.seller_id
+       p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
 FROM collection_items ci
 JOIN collections c ON c._id = ci.collection_id
 JOIN products p ON p._id = ci.product_id
+JOIN offers o ON o.product_id = p._id
+GROUP BY c._id, ci.position, p._id
 ORDER BY c.key, ci.position
 `
 
@@ -154,14 +205,14 @@ type ListCollectionProductsRow struct {
 	CollectionTitle    string
 	Position           int32
 	ID                 uuid.UUID
-	SlugID             string
+	Slug               string
 	Name               string
 	Type               ProductType
 	Platform           Platform
 	ImageUrl           pgtype.Text
-	PriceCents         int32
 	SupportedCountries []string
-	SellerID           uuid.UUID
+	OfferSellerIds     []uuid.UUID
+	OfferPrices        []int32
 }
 
 func (q *Queries) ListCollectionProducts(ctx context.Context) ([]ListCollectionProductsRow, error) {
@@ -178,14 +229,61 @@ func (q *Queries) ListCollectionProducts(ctx context.Context) ([]ListCollectionP
 			&i.CollectionTitle,
 			&i.Position,
 			&i.ID,
-			&i.SlugID,
+			&i.Slug,
 			&i.Name,
 			&i.Type,
 			&i.Platform,
 			&i.ImageUrl,
-			&i.PriceCents,
 			&i.SupportedCountries,
+			&i.OfferSellerIds,
+			&i.OfferPrices,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listProductOffers = `-- name: ListProductOffers :many
+SELECT o.seller_id, o.price_cents, s.name AS seller_name, s.rating::float8 AS seller_rating,
+       s.verified, s.refund_count, s.purchase_count
+FROM offers o
+JOIN sellers s ON s._id = o.seller_id
+WHERE o.product_id = $1
+ORDER BY o.price_cents, s.name
+`
+
+type ListProductOffersRow struct {
+	SellerID      uuid.UUID
+	PriceCents    int32
+	SellerName    string
+	SellerRating  float64
+	Verified      bool
+	RefundCount   int32
+	PurchaseCount int32
+}
+
+func (q *Queries) ListProductOffers(ctx context.Context, productID uuid.UUID) ([]ListProductOffersRow, error) {
+	rows, err := q.db.Query(ctx, listProductOffers, productID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListProductOffersRow
+	for rows.Next() {
+		var i ListProductOffersRow
+		if err := rows.Scan(
 			&i.SellerID,
+			&i.PriceCents,
+			&i.SellerName,
+			&i.SellerRating,
+			&i.Verified,
+			&i.RefundCount,
+			&i.PurchaseCount,
 		); err != nil {
 			return nil, err
 		}

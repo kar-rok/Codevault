@@ -3,6 +3,7 @@ import { Carousel } from "@/components/carousel/Carousel";
 import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { BrandView, ProductView } from "@/lib/catalog/types";
+import { productHref } from "@/lib/routes";
 import { BrandTile } from "./BrandTile";
 import { ProductCard } from "./ProductCard";
 import { SectionBand } from "./SectionBand";
@@ -39,10 +40,11 @@ export function ProductRow(props: ProductRowProps) {
 						))
 					: props.products.map((product) => (
 							<ProductCard
-								key={product.slugId}
+								key={product.slug}
 								product={product}
 								labels={dict.card}
 								platformLabel={dict.platforms[product.platform]}
+								href={productHref(lang, product.slug)}
 							/>
 						))}
 			</Carousel>

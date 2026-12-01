@@ -4,10 +4,11 @@ import { ProductCard } from "@/components/landing/ProductCard";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import { isCategorySlug } from "@/i18n/reserved-slugs";
 import { getCatalog, viewerCountry } from "@/lib/catalog";
+import { productHref } from "@/lib/routes";
 
 export default async function CategoryPage({
 	params,
-}: PageProps<"/[lang]/[category]">) {
+}: PageProps<"/[lang]/store/[category]">) {
 	const { lang, category: slug } = await params;
 	if (!hasLocale(lang) || !isCategorySlug(slug)) notFound();
 	// Live prices: render per request, so builds never need the backend.
@@ -29,11 +30,12 @@ export default async function CategoryPage({
 				) : (
 					<ul className="grid grid-cols-2 gap-5 md:grid-cols-3 lg:grid-cols-4 desk:grid-cols-5">
 						{category.products.map((product) => (
-							<li key={product.slugId}>
+							<li key={product.slug}>
 								<ProductCard
 									product={product}
 									labels={dict.card}
 									platformLabel={dict.platforms[product.platform]}
+									href={productHref(lang, product.slug)}
 								/>
 							</li>
 						))}

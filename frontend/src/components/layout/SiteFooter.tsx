@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { categoryHref } from "@/lib/routes";
 
 type SiteFooterProps = { dict: Dictionary; lang: string };
 
@@ -16,7 +17,7 @@ export function SiteFooter({ dict, lang }: SiteFooterProps) {
 							{col.links.map((link) => (
 								<li key={link.slug}>
 									<Link
-										href={`/${lang}/${link.slug}`}
+										href={categoryHref(lang, link.slug)}
 										className="hover:text-foreground"
 									>
 										{link.label}

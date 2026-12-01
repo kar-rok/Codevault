@@ -1,5 +1,6 @@
 import { Menu } from "lucide-react";
 import Link from "next/link";
+import { categoryHref } from "@/lib/routes";
 
 type CategoryNavProps = {
 	nav: { label: string; slug: string }[];
@@ -13,7 +14,7 @@ export function CategoryNav({ nav, lang }: CategoryNavProps) {
 				{nav.map((item, i) => (
 					<li key={item.slug}>
 						<Link
-							href={`/${lang}/${item.slug}`}
+							href={categoryHref(lang, item.slug)}
 							className="flex items-center gap-2 hover:text-foreground"
 						>
 							{i === 0 && <Menu aria-hidden size={16} />}

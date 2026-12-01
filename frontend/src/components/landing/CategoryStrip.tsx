@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Carousel } from "@/components/carousel/Carousel";
+import { categoryHref } from "@/lib/routes";
 
 const icons: LucideIcon[] = [
 	Gamepad2,
@@ -39,7 +40,7 @@ export function CategoryStrip({ items, lang, labels }: CategoryStripProps) {
 				return (
 					<Link
 						key={item.slug}
-						href={`/${lang}/${item.slug}`}
+						href={categoryHref(lang, item.slug)}
 						className="flex flex-col items-center gap-2 py-1 text-center text-xs text-muted-2 hover:text-foreground"
 					>
 						<span className="flex size-12 items-center justify-center">
