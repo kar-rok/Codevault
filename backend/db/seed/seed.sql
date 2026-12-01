@@ -1,0 +1,228 @@
+-- Mock catalog data: stand-in for the CMS. Idempotent: truncates, then inserts.
+-- Regenerate deliberately; every schema change must update this file.
+BEGIN;
+TRUNCATE sale_products, sales, collection_items, collections, product_categories, products, regions, categories, sellers CASCADE;
+
+INSERT INTO sellers (name) VALUES ('PixelVault'), ('KeyHarbor'), ('GameNest');
+
+INSERT INTO categories (slug, title, image_url) VALUES
+  ('games', 'Games', NULL),
+  ('gaming-ecards', 'Gaming eCards', NULL),
+  ('egift-cards', 'eGift Cards', NULL),
+  ('e-money', 'E-money', NULL),
+  ('steam', 'Steam', NULL),
+  ('steam-gift-cards', 'Steam Gift Cards', '/placeholder/brands/steam.png'),
+  ('psn', 'PSN', '/placeholder/brands/psn.png'),
+  ('xbox', 'Xbox', '/placeholder/brands/xbox.png'),
+  ('fifa', 'FIFA', NULL),
+  ('fortnite', 'Fortnite', NULL),
+  ('amazon', 'Amazon', '/placeholder/brands/amazon.png'),
+  ('apple', 'Apple', '/placeholder/brands/apple.png'),
+  ('mobile-games', 'Mobile Games', NULL),
+  ('spotify', 'Spotify', '/placeholder/brands/spotify.png'),
+  ('netflix', 'Netflix', '/placeholder/brands/netflix.png'),
+  ('nintendo', 'Nintendo', '/placeholder/brands/nintendo.png'),
+  ('dlcs', 'DLCs', NULL),
+  ('pre-orders', 'Pre-orders', NULL),
+  ('cheap-games', 'Cheap Games', NULL),
+  ('software', 'Software', NULL),
+  ('gta', 'GTA', NULL),
+  ('empty-test-category', 'Empty Test Category', NULL);
+
+INSERT INTO regions (key, name, countries) VALUES ('EUROPE', 'Europe', ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE']);
+
+INSERT INTO products (slug_id, name, type, platform, image_url, price_cents, supported_countries, seller_id) VALUES
+  ('29326ml64l', 'Elden Ring', 'digital_key', 'steam', '/placeholder/products/29326ml64l.png', 999, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('g2tjf8cz2k', 'Cyberpunk 2077', 'digital_key', 'steam', '/placeholder/products/g2tjf8cz2k.png', 1730, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('a7edcmpb3u', 'Hollow Knight', 'digital_key', 'steam', '/placeholder/products/a7edcmpb3u.png', 2461, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('2m7os5af3r', 'Stardew Valley', 'digital_key', 'steam', '/placeholder/products/2m7os5af3r.png', 3192, ARRAY['LT','LV','EE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('09fquo6sbe', 'Red Dead Redemption 2', 'digital_key', 'steam', '/placeholder/products/09fquo6sbe.png', 3923, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('gzgsyebann', 'The Witcher 3', 'digital_key', 'steam', '/placeholder/products/gzgsyebann.png', 4654, ARRAY['US','CA'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('d4yz0emrvf', 'Hades', 'digital_key', 'steam', '/placeholder/products/d4yz0emrvf.png', 5385, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('tva0hipgad', 'Celeste', 'digital_key', 'nintendo', '/placeholder/products/tva0hipgad.png', 1116, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('35l9m26mi0', 'Baldur''s Gate 3', 'digital_key', 'steam', '/placeholder/products/35l9m26mi0.png', 1847, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('yhz0nartbn', 'Starfield', 'digital_key', 'xbox', '/placeholder/products/yhz0nartbn.png', 2578, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('lzgcjn2qav', 'FIFA 26', 'digital_key', 'ea', '/placeholder/products/lzgcjn2qav.png', 3309, ARRAY['LT','LV','EE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('syeefnpaxx', 'Fortnite V-Bucks 1000', 'digital_key', 'other', '/placeholder/products/syeefnpaxx.png', 4040, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('3i4iyljtop', 'GTA V Premium', 'digital_key', 'steam', '/placeholder/products/3i4iyljtop.png', 4771, ARRAY['US','CA'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('mk9my4f0dg', 'Minecraft', 'digital_key', 'other', '/placeholder/products/mk9my4f0dg.png', 5502, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('gc6qpzq05s', 'Terraria', 'digital_key', 'steam', '/placeholder/products/gc6qpzq05s.png', 1233, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('7leio49ern', 'Sea of Thieves', 'digital_key', 'xbox', '/placeholder/products/7leio49ern.png', 1964, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('nber02pdcl', 'Forza Horizon 5', 'digital_key', 'xbox', '/placeholder/products/nber02pdcl.png', 2695, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('sx7ifxi2v7', 'Mario Kart 8 Deluxe', 'digital_key', 'nintendo', '/placeholder/products/sx7ifxi2v7.png', 3426, ARRAY['LT','LV','EE'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('icb4wtcbe4', 'Zelda: Tears of the Kingdom', 'digital_key', 'nintendo', '/placeholder/products/icb4wtcbe4.png', 4157, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('etuiee28xc', 'Dark Souls III', 'digital_key', 'steam', '/placeholder/products/etuiee28xc.png', 4888, ARRAY['US','CA'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('ivwf4e0b5a', 'Sekiro', 'digital_key', 'steam', '/placeholder/products/ivwf4e0b5a.png', 5619, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('yyaeffhq0v', 'Doom Eternal', 'digital_key', 'steam', '/placeholder/products/yyaeffhq0v.png', 1350, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('y3238f76bt', 'Portal 2', 'digital_key', 'steam', '/placeholder/products/y3238f76bt.png', 2081, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('f4boh55qax', 'Half-Life: Alyx', 'digital_key', 'steam', '/placeholder/products/f4boh55qax.png', 2812, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('tjm7kv25pu', 'Ghost of Tsushima', 'digital_key', 'psn', '/placeholder/products/tjm7kv25pu.png', 3543, ARRAY['LT','LV','EE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('zqm1mnyoun', 'God of War', 'digital_key', 'psn', '/placeholder/products/zqm1mnyoun.png', 4274, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('ii5wcerkh2', 'Spider-Man 2', 'digital_key', 'psn', '/placeholder/products/ii5wcerkh2.png', 5005, ARRAY['US','CA'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('4rn0y75u2u', 'Halo Infinite', 'digital_key', 'xbox', '/placeholder/products/4rn0y75u2u.png', 5736, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('ecrcrwtbiz', 'Gears 5', 'digital_key', 'xbox', '/placeholder/products/ecrcrwtbiz.png', 1467, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('3mbrpjdh2g', 'Assassin''s Creed Mirage', 'digital_key', 'ubisoft', '/placeholder/products/3mbrpjdh2g.png', 2198, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('8xemm4qla4', 'Steam Gift Card 10 EUR', 'digital_key', 'steam', '/placeholder/products/8xemm4qla4.png', 1000, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('8clorw876k', 'Steam Gift Card 20 EUR', 'digital_key', 'steam', '/placeholder/products/8clorw876k.png', 2000, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('zof0yi23ma', 'Steam Gift Card 50 EUR', 'digital_key', 'steam', '/placeholder/products/zof0yi23ma.png', 5000, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('y96v3unghn', 'PSN Card 20 EUR', 'digital_key', 'psn', '/placeholder/products/y96v3unghn.png', 2000, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('pyft8uqbw6', 'PSN Card 50 EUR', 'digital_key', 'psn', '/placeholder/products/pyft8uqbw6.png', 5000, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('fc2v90r5bn', 'Xbox Gift Card 25 EUR', 'digital_key', 'xbox', '/placeholder/products/fc2v90r5bn.png', 2500, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('e1cl8vi4j7', 'Xbox Game Pass Ultimate 1 Month', 'direct_top_up', 'xbox', '/placeholder/products/e1cl8vi4j7.png', 1599, '{}', (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('725fo279s9', 'Nintendo eShop 25 EUR', 'digital_key', 'nintendo', '/placeholder/products/725fo279s9.png', 2500, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('k769qtyntj', 'Amazon Gift Card 25 EUR', 'digital_key', 'other', '/placeholder/products/k769qtyntj.png', 2500, '{}', (SELECT _id FROM sellers WHERE name = 'GameNest')),
+  ('87r5m08h6a', 'Apple Gift Card 25 EUR', 'digital_key', 'other', '/placeholder/products/87r5m08h6a.png', 2500, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'PixelVault')),
+  ('yb8c7z8h5f', 'Spotify Premium 3 Months', 'direct_top_up', 'other', '/placeholder/products/yb8c7z8h5f.png', 2997, '{}', (SELECT _id FROM sellers WHERE name = 'KeyHarbor')),
+  ('ke830zrp45', 'Netflix Gift Card 25 EUR', 'digital_key', 'other', '/placeholder/products/ke830zrp45.png', 2500, ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], (SELECT _id FROM sellers WHERE name = 'GameNest'));
+
+INSERT INTO product_categories (product_id, category_id)
+SELECT p._id, c._id FROM (VALUES
+  ('29326ml64l', 'games'),
+  ('29326ml64l', 'cheap-games'),
+  ('g2tjf8cz2k', 'games'),
+  ('a7edcmpb3u', 'games'),
+  ('2m7os5af3r', 'games'),
+  ('09fquo6sbe', 'games'),
+  ('09fquo6sbe', 'cheap-games'),
+  ('gzgsyebann', 'games'),
+  ('d4yz0emrvf', 'games'),
+  ('tva0hipgad', 'games'),
+  ('35l9m26mi0', 'games'),
+  ('35l9m26mi0', 'cheap-games'),
+  ('yhz0nartbn', 'games'),
+  ('lzgcjn2qav', 'games'),
+  ('syeefnpaxx', 'games'),
+  ('3i4iyljtop', 'games'),
+  ('3i4iyljtop', 'cheap-games'),
+  ('mk9my4f0dg', 'games'),
+  ('gc6qpzq05s', 'games'),
+  ('7leio49ern', 'games'),
+  ('nber02pdcl', 'games'),
+  ('nber02pdcl', 'cheap-games'),
+  ('sx7ifxi2v7', 'games'),
+  ('icb4wtcbe4', 'games'),
+  ('etuiee28xc', 'games'),
+  ('ivwf4e0b5a', 'games'),
+  ('ivwf4e0b5a', 'cheap-games'),
+  ('yyaeffhq0v', 'games'),
+  ('y3238f76bt', 'games'),
+  ('f4boh55qax', 'games'),
+  ('tjm7kv25pu', 'games'),
+  ('tjm7kv25pu', 'cheap-games'),
+  ('zqm1mnyoun', 'games'),
+  ('ii5wcerkh2', 'games'),
+  ('4rn0y75u2u', 'games'),
+  ('ecrcrwtbiz', 'games'),
+  ('ecrcrwtbiz', 'cheap-games'),
+  ('3mbrpjdh2g', 'games'),
+  ('8xemm4qla4', 'steam-gift-cards'),
+  ('8xemm4qla4', 'egift-cards'),
+  ('8xemm4qla4', 'gaming-ecards'),
+  ('8clorw876k', 'steam-gift-cards'),
+  ('8clorw876k', 'egift-cards'),
+  ('8clorw876k', 'gaming-ecards'),
+  ('zof0yi23ma', 'steam-gift-cards'),
+  ('zof0yi23ma', 'egift-cards'),
+  ('zof0yi23ma', 'gaming-ecards'),
+  ('y96v3unghn', 'psn'),
+  ('y96v3unghn', 'egift-cards'),
+  ('y96v3unghn', 'gaming-ecards'),
+  ('pyft8uqbw6', 'psn'),
+  ('pyft8uqbw6', 'egift-cards'),
+  ('pyft8uqbw6', 'gaming-ecards'),
+  ('fc2v90r5bn', 'xbox'),
+  ('fc2v90r5bn', 'egift-cards'),
+  ('fc2v90r5bn', 'gaming-ecards'),
+  ('e1cl8vi4j7', 'xbox'),
+  ('e1cl8vi4j7', 'egift-cards'),
+  ('e1cl8vi4j7', 'gaming-ecards'),
+  ('725fo279s9', 'nintendo'),
+  ('725fo279s9', 'egift-cards'),
+  ('725fo279s9', 'gaming-ecards'),
+  ('k769qtyntj', 'amazon'),
+  ('k769qtyntj', 'egift-cards'),
+  ('k769qtyntj', 'gaming-ecards'),
+  ('87r5m08h6a', 'apple'),
+  ('87r5m08h6a', 'egift-cards'),
+  ('87r5m08h6a', 'gaming-ecards'),
+  ('yb8c7z8h5f', 'spotify'),
+  ('yb8c7z8h5f', 'egift-cards'),
+  ('yb8c7z8h5f', 'gaming-ecards'),
+  ('ke830zrp45', 'netflix'),
+  ('ke830zrp45', 'egift-cards'),
+  ('ke830zrp45', 'gaming-ecards')
+) AS v(slug_id, slug)
+JOIN products p ON p.slug_id = v.slug_id
+JOIN categories c ON c.slug = v.slug;
+
+INSERT INTO collections (key, title) VALUES ('recommended', 'Recommended for you'), ('top-games', 'Top games'), ('best-selling-gift-cards', 'Best selling gift cards'), ('upcoming', 'Upcoming games');
+
+INSERT INTO collection_items (collection_id, product_id, position)
+SELECT c._id, p._id, v.position FROM (VALUES
+  ('recommended', '29326ml64l', 10),
+  ('recommended', 'g2tjf8cz2k', 20),
+  ('recommended', 'a7edcmpb3u', 30),
+  ('recommended', '2m7os5af3r', 40),
+  ('recommended', '09fquo6sbe', 50),
+  ('recommended', 'gzgsyebann', 60),
+  ('recommended', '8xemm4qla4', 70),
+  ('recommended', '8clorw876k', 80),
+  ('recommended', 'zof0yi23ma', 90),
+  ('recommended', 'y96v3unghn', 100),
+  ('recommended', 'ivwf4e0b5a', 110),
+  ('recommended', 'yyaeffhq0v', 120),
+  ('top-games', 'd4yz0emrvf', 10),
+  ('top-games', 'tva0hipgad', 20),
+  ('top-games', '35l9m26mi0', 30),
+  ('top-games', 'yhz0nartbn', 40),
+  ('top-games', 'lzgcjn2qav', 50),
+  ('top-games', 'syeefnpaxx', 60),
+  ('top-games', '3i4iyljtop', 70),
+  ('top-games', 'mk9my4f0dg', 80),
+  ('top-games', 'gc6qpzq05s', 90),
+  ('top-games', '7leio49ern', 100),
+  ('top-games', 'nber02pdcl', 110),
+  ('top-games', 'sx7ifxi2v7', 120),
+  ('best-selling-gift-cards', '8xemm4qla4', 10),
+  ('best-selling-gift-cards', '8clorw876k', 20),
+  ('best-selling-gift-cards', 'zof0yi23ma', 30),
+  ('best-selling-gift-cards', 'y96v3unghn', 40),
+  ('best-selling-gift-cards', 'pyft8uqbw6', 50),
+  ('best-selling-gift-cards', 'fc2v90r5bn', 60),
+  ('best-selling-gift-cards', 'e1cl8vi4j7', 70),
+  ('best-selling-gift-cards', '725fo279s9', 80),
+  ('best-selling-gift-cards', 'k769qtyntj', 90),
+  ('best-selling-gift-cards', '87r5m08h6a', 100),
+  ('best-selling-gift-cards', 'yb8c7z8h5f', 110),
+  ('best-selling-gift-cards', 'ke830zrp45', 120),
+  ('upcoming', 'icb4wtcbe4', 10),
+  ('upcoming', 'etuiee28xc', 20),
+  ('upcoming', 'ivwf4e0b5a', 30),
+  ('upcoming', 'yyaeffhq0v', 40),
+  ('upcoming', 'y3238f76bt', 50),
+  ('upcoming', 'f4boh55qax', 60),
+  ('upcoming', 'tjm7kv25pu', 70),
+  ('upcoming', 'zqm1mnyoun', 80),
+  ('upcoming', 'ii5wcerkh2', 90),
+  ('upcoming', '4rn0y75u2u', 100),
+  ('upcoming', 'ecrcrwtbiz', 110),
+  ('upcoming', '3mbrpjdh2g', 120)
+) AS v(key, slug_id, position)
+JOIN collections c ON c.key = v.key
+JOIN products p ON p.slug_id = v.slug_id;
+
+-- Sales. Windows are relative to now() so the seed stays "live".
+INSERT INTO sales (kind, discount_kind, discount_value, seller_id, starts_at, ends_at) VALUES
+  ('global', 'percent', 15, (SELECT _id FROM sellers WHERE name = 'PixelVault'), now() - interval '30 days', now() + interval '365 days'),
+  ('global', 'amount_off', 300, NULL, now() - interval '30 days', now() + interval '365 days'),
+  ('global', 'percent', 90, NULL, now() - interval '60 days', now() - interval '1 day');
+INSERT INTO sale_products (sale_id, product_id)
+SELECT s._id, p._id FROM sales s, products p
+WHERE s.kind = 'global' AND s.discount_kind = 'amount_off'
+  AND p.slug_id IN ('g2tjf8cz2k', '09fquo6sbe', '8xemm4qla4');
+INSERT INTO sales (kind, code, discount_kind, discount_value, min_purchase_cents, starts_at, ends_at) VALUES
+  ('code', 'WELCOME10', 'percent', 10, 2000, now() - interval '30 days', now() + interval '365 days');
+INSERT INTO sales (kind, user_id, discount_kind, discount_value, starts_at, ends_at) VALUES
+  ('personal', '00000000-0000-4000-8000-000000000001', 'amount_off', 500, now() - interval '30 days', now() + interval '365 days');
+
+COMMIT;

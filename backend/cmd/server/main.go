@@ -2,12 +2,19 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/Trol/Eneba/backend/internal/catalog"
+	"github.com/Trol/Eneba/backend/internal/db"
 	"github.com/Trol/Eneba/backend/internal/random"
 	"github.com/Trol/Eneba/backend/internal/server"
 )
@@ -21,7 +28,20 @@ func main() {
 }
 
 func run() error {
-	srv, err := server.New(random.Uniform, server.Options{Reflection: isDevelopment()})
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		return errors.New("DATABASE_URL is not set")
+	}
+	pool, err := pgxpool.New(context.Background(), dsn)
+	if err != nil {
+		return fmt.Errorf("connect database: %w", err)
+	}
+	defer pool.Close()
+
+	srv, err := server.New(random.Uniform, server.Options{
+		Reflection: isDevelopment(),
+		Catalog:    catalog.NewService(db.New(pool), time.Now),
+	})
 	if err != nil {
 		return err
 	}
