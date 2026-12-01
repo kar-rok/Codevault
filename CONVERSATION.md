@@ -395,3 +395,9 @@ Restore the incompatible warning like Eneba's (country name, region restrictions
 
 ## Claude
 Issue #19, branch feat/ISSUE-19. Proto ProductDetail.supported_countries; migration 0003 sellers_name_key; offers keyed by seller name. Popup = native <dialog> (RegionRestrictions); country names via Intl.DisplayNames; TODO(search) on the find link. Ratings toFixed(2).
+
+## User
+#19 merged. Next: search with Fuse (note Elasticsearch considered, rejected for a mock project). Results as you type, from 3 chars, rate-limited. Approach A (Fuse on Next.js server). Recent searches in localStorage. Design approved; plan approved, go.
+
+## Claude
+Issue #21, branch feat/ISSUE-21. Backend ListProducts RPC (cached catalog:v2:all-products). Next.js /api/search (Fuse, ≤6, 400 >100 chars, 502 backend down). /{lang}/all results page; `all` reserved; find-one link uses searchHref. Header: one debounced (300 ms) request shared by inline+overlay, stale aborted/ignored, Enter/See all → /all. Recent searches: useRecentSearches (localStorage, max 5, dedupe to top, storage errors tolerated). Final review pending.

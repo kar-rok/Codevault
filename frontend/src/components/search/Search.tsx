@@ -15,6 +15,7 @@ import {
 	type RefObject,
 	use,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from "react";
@@ -186,11 +187,14 @@ function Results() {
 					: null;
 	return (
 		<div className="flex flex-col px-4 py-4">
-			{message ? (
-				<p role="status" className="py-2.5 text-sm text-muted-2">
-					{message}
-				</p>
-			) : (
+			{/* Always mounted so screen readers announce changes. */}
+			<p
+				role="status"
+				className={message ? "py-2.5 text-sm text-muted-2" : "sr-only"}
+			>
+				{message}
+			</p>
+			{!message && (
 				<ul>
 					{results.map((p) => (
 						<li key={p.slug}>
@@ -344,6 +348,7 @@ function InlineField() {
 		submit,
 		inlineInput,
 	} = useSearch();
+	const panelId = useId();
 	return (
 		<div className={`relative ${open ? "z-50" : ""}`}>
 			{open && (
@@ -367,6 +372,10 @@ function InlineField() {
 				<input
 					ref={inlineInput}
 					type="search"
+					role="combobox"
+					aria-expanded={open}
+					aria-controls={panelId}
+					aria-autocomplete="list"
 					aria-label={labels.inlinePlaceholder}
 					placeholder={labels.inlinePlaceholder}
 					value={query}
@@ -380,6 +389,7 @@ function InlineField() {
 			</label>
 			{open && (
 				<div
+					id={panelId}
 					data-testid="search-dropdown"
 					className="absolute inset-x-0 top-full max-h-[70vh] overflow-y-auto bg-surface-2 shadow-xl shadow-shadow"
 				>

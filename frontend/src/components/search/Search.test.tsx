@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
@@ -56,7 +62,7 @@ const openOverlay = () =>
 const dialog = () => screen.getByRole("dialog");
 const dropdown = () => within(screen.getByTestId("search-dropdown"));
 const inline = () =>
-	screen.getByRole("searchbox", { name: en.search.inlinePlaceholder });
+	screen.getByRole("combobox", { name: en.search.inlinePlaceholder });
 
 describe("Search", () => {
 	it("is closed by default", () => {
@@ -68,7 +74,7 @@ describe("Search", () => {
 	it("focusing the inline field opens dropdown and dimmed backdrop", async () => {
 		setup();
 		await userEvent.click(
-			screen.getByRole("searchbox", { name: en.search.inlinePlaceholder }),
+			screen.getByRole("combobox", { name: en.search.inlinePlaceholder }),
 		);
 		const dropdown = screen.getByTestId("search-dropdown");
 		expect(within(dropdown).getByText(en.search.trending)).toBeInTheDocument();
@@ -77,13 +83,13 @@ describe("Search", () => {
 
 	it("compact hides the inline field; wide hides the icon", () => {
 		const { rerender } = render(ui(true));
-		expect(screen.queryByRole("searchbox")).toBeNull();
+		expect(screen.queryByRole("combobox")).toBeNull();
 		expect(
 			screen.getByRole("button", { name: en.search.open }),
 		).toBeInTheDocument();
 		rerender(ui(false));
 		expect(
-			screen.getByRole("searchbox", { name: en.search.inlinePlaceholder }),
+			screen.getByRole("combobox", { name: en.search.inlinePlaceholder }),
 		).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: en.search.open })).toBeNull();
 	});
@@ -91,7 +97,7 @@ describe("Search", () => {
 	it("keeps search open and query when switching to compact", async () => {
 		const { rerender } = render(ui(false));
 		await userEvent.type(
-			screen.getByRole("searchbox", { name: en.search.inlinePlaceholder }),
+			screen.getByRole("combobox", { name: en.search.inlinePlaceholder }),
 			"gta",
 		);
 		rerender(ui(true));
@@ -101,7 +107,7 @@ describe("Search", () => {
 	it("backdrop click closes", async () => {
 		setup();
 		await userEvent.click(
-			screen.getByRole("searchbox", { name: en.search.inlinePlaceholder }),
+			screen.getByRole("combobox", { name: en.search.inlinePlaceholder }),
 		);
 		await userEvent.click(screen.getByTestId("search-backdrop"));
 		expect(screen.queryByTestId("search-dropdown")).toBeNull();
@@ -255,5 +261,22 @@ describe("Search", () => {
 			await dropdown().findByRole("link", { name: en.search.seeAll }),
 		);
 		expect(savedRecent()).toEqual(["elden", "Payday 3"]);
+	});
+
+	it("exposes the field as a combobox with a live status", async () => {
+		setup();
+		const box = screen.getByRole("combobox", {
+			name: en.search.inlinePlaceholder,
+		});
+		expect(box).toHaveAttribute("aria-expanded", "false");
+		await userEvent.type(box, "zzzzqq");
+		expect(box).toHaveAttribute("aria-expanded", "true");
+		const panel = document.getElementById(
+			box.getAttribute("aria-controls") ?? "",
+		);
+		expect(panel).not.toBeNull();
+		const status = within(panel as HTMLElement).getByRole("status");
+		results = [];
+		await waitFor(() => expect(status).toHaveTextContent(en.search.noResults));
 	});
 });
