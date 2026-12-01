@@ -2,13 +2,14 @@
 
 // Package sqli is the SQL-injection e2e suite: every database-facing input is
 // fed hostile payloads through the real gRPC server against a real Postgres.
-// New inputs: add an entry to inputs.
+// It runs with and without the Redis cache. New inputs: add an entry to inputs.
 package sqli_test
 
 import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -16,6 +17,7 @@ import (
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	"github.com/Trol/Codevault/backend/internal/db"
 	"github.com/Trol/Codevault/backend/internal/testdb"
+	"github.com/Trol/Codevault/backend/internal/testredis"
 )
 
 var payloads = []string{
@@ -35,6 +37,11 @@ var payloads = []string{
 	strings.Repeat("a'", 200),
 	"LT' OR '1'='1",
 	"L'",
+	// Slugs also become Redis keys in the cached service.
+	"games*",
+	"games\r\nFLUSHALL",
+	"games:v2",
+	"../games",
 }
 
 type input struct {
@@ -60,18 +67,28 @@ var inputs = []input{
 func TestSQLInjection(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.Pool(t, testdb.Start(t))
-	client := testdb.CatalogClient(t, pool)
+	rdb := testredis.Start(t)
+	clients := map[string]catalogv1.CatalogServiceClient{
+		"plain":  testdb.CatalogClient(t, pool),
+		"cached": testdb.CachedCatalogClient(t, pool, rdb, time.Now),
+	}
 	q := db.New(pool)
 
 	before, err := q.CountAllTables(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, in := range inputs {
-		for _, p := range payloads {
-			err := in.call(ctx, client, p)
-			if code := status.Code(err); code != codes.InvalidArgument && code != codes.NotFound {
-				t.Errorf("%s %q: code = %v, want InvalidArgument or NotFound", in.name, p, code)
+	// Control: a valid request fills the cache, so the key check below means something.
+	if _, err := clients["cached"].ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"}); err != nil {
+		t.Fatal(err)
+	}
+	for name, client := range clients {
+		for _, in := range inputs {
+			for _, p := range payloads {
+				err := in.call(ctx, client, p)
+				if code := status.Code(err); code != codes.InvalidArgument && code != codes.NotFound {
+					t.Errorf("%s %s %q: code = %v, want InvalidArgument or NotFound", name, in.name, p, code)
+				}
 			}
 		}
 	}
@@ -81,5 +98,19 @@ func TestSQLInjection(t *testing.T) {
 	}
 	if before != after {
 		t.Errorf("row counts changed: before %+v after %+v", before, after)
+	}
+	// Only well-formed slugs may reach the cache; it must still hold data.
+	time.Sleep(100 * time.Millisecond) // cache writes are asynchronous
+	keys, err := rdb.Keys(ctx, "*").Result()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(keys) == 0 {
+		t.Error("cached client wrote no keys; suite did not exercise the cache")
+	}
+	for _, k := range keys {
+		if !strings.HasPrefix(k, "catalog:v1:") || strings.ContainsAny(strings.TrimPrefix(k, "catalog:v1:category:"), "*\r\n'.%/") {
+			t.Errorf("unexpected redis key %q", k)
+		}
 	}
 }

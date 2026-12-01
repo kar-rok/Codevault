@@ -70,49 +70,6 @@ func (q *Queries) GetCategoryBySlug(ctx context.Context, slug string) (GetCatego
 	return i, err
 }
 
-const listActiveGlobalSales = `-- name: ListActiveGlobalSales :many
-SELECT s._id, s.seller_id, s.discount_kind, s.discount_value,
-       COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
-FROM sales s
-LEFT JOIN sale_products sp ON sp.sale_id = s._id
-WHERE s.kind = 'global' AND s.starts_at <= $1::timestamptz AND s.ends_at > $1::timestamptz
-GROUP BY s._id
-`
-
-type ListActiveGlobalSalesRow struct {
-	ID            uuid.UUID
-	SellerID      uuid.NullUUID
-	DiscountKind  DiscountKind
-	DiscountValue int32
-	ProductIds    []uuid.UUID
-}
-
-func (q *Queries) ListActiveGlobalSales(ctx context.Context, now pgtype.Timestamptz) ([]ListActiveGlobalSalesRow, error) {
-	rows, err := q.db.Query(ctx, listActiveGlobalSales, now)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListActiveGlobalSalesRow
-	for rows.Next() {
-		var i ListActiveGlobalSalesRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.SellerID,
-			&i.DiscountKind,
-			&i.DiscountValue,
-			&i.ProductIds,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listBrands = `-- name: ListBrands :many
 SELECT slug, title, image_url::text AS image_url FROM categories
 WHERE image_url IS NOT NULL
@@ -260,6 +217,54 @@ func (q *Queries) ListRegions(ctx context.Context) ([]ListRegionsRow, error) {
 	for rows.Next() {
 		var i ListRegionsRow
 		if err := rows.Scan(&i.Key, &i.Name, &i.Countries); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUpcomingGlobalSales = `-- name: ListUpcomingGlobalSales :many
+SELECT s._id, s.seller_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
+       COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
+FROM sales s
+LEFT JOIN sale_products sp ON sp.sale_id = s._id
+WHERE s.kind = 'global' AND s.ends_at > $1::timestamptz
+GROUP BY s._id
+`
+
+type ListUpcomingGlobalSalesRow struct {
+	ID            uuid.UUID
+	SellerID      uuid.NullUUID
+	DiscountKind  DiscountKind
+	DiscountValue int32
+	StartsAt      pgtype.Timestamptz
+	EndsAt        pgtype.Timestamptz
+	ProductIds    []uuid.UUID
+}
+
+// Global sales not yet ended; the caller filters by starts_at so cached rows stay correct.
+func (q *Queries) ListUpcomingGlobalSales(ctx context.Context, now pgtype.Timestamptz) ([]ListUpcomingGlobalSalesRow, error) {
+	rows, err := q.db.Query(ctx, listUpcomingGlobalSales, now)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUpcomingGlobalSalesRow
+	for rows.Next() {
+		var i ListUpcomingGlobalSalesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SellerID,
+			&i.DiscountKind,
+			&i.DiscountValue,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.ProductIds,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

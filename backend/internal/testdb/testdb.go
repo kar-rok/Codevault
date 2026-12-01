@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	_ "github.com/jackc/pgx/v5/stdlib" // goose needs database/sql
 	"github.com/pressly/goose/v3"
+	"github.com/redis/go-redis/v9"
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -97,7 +98,25 @@ func Pool(t *testing.T, dsn string) *pgxpool.Pool {
 // CatalogClient serves the real gRPC server (with validation) over bufconn.
 func CatalogClient(t *testing.T, pool *pgxpool.Pool) catalogv1.CatalogServiceClient {
 	t.Helper()
-	svc := catalog.NewService(db.New(pool), time.Now)
+	return CatalogClientAt(t, pool, time.Now)
+}
+
+// CatalogClientAt is CatalogClient with an injected clock.
+func CatalogClientAt(t *testing.T, pool *pgxpool.Pool, now func() time.Time) catalogv1.CatalogServiceClient {
+	t.Helper()
+	return Serve(t, catalog.NewService(catalog.NewPGStore(db.New(pool)), now))
+}
+
+// CachedCatalogClient is CatalogClientAt with the Redis cache in front.
+func CachedCatalogClient(t *testing.T, pool *pgxpool.Pool, rdb *redis.Client, now func() time.Time) catalogv1.CatalogServiceClient {
+	t.Helper()
+	store := catalog.NewCachedStore(catalog.NewPGStore(db.New(pool)), rdb, catalog.DefaultCacheTTL)
+	return Serve(t, catalog.NewService(store, now))
+}
+
+// Serve runs svc behind the real gRPC server over bufconn and returns a client.
+func Serve(t *testing.T, svc *catalog.Service) catalogv1.CatalogServiceClient {
+	t.Helper()
 	srv, err := server.New(random.Uniform, server.Options{Catalog: svc})
 	if err != nil {
 		t.Fatalf("server: %v", err)
