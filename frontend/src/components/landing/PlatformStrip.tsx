@@ -1,12 +1,14 @@
 import { Gamepad2 } from "lucide-react";
-import type { Platform } from "@/lib/mock/landing";
+import type { Platform } from "@/lib/catalog/types";
 
 const tints: Record<Platform, string> = {
 	steam: "bg-tint-steam",
-	steamGift: "bg-tint-steam",
 	psn: "bg-tint-psn",
 	xbox: "bg-tint-xbox",
 	nintendo: "bg-tint-nintendo",
+	ea: "bg-tint-ea",
+	ubisoft: "bg-tint-ubisoft",
+	other: "bg-tint-other",
 };
 
 type PlatformStripProps = { platform: Platform; label: string };
