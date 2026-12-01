@@ -7,3 +7,7 @@ export function categoryHref(lang: string, slug: string): string {
 export function productHref(lang: string, slug: string): string {
 	return `/${lang}/${slug}`;
 }
+
+export function searchHref(lang: string, text: string): string {
+	return `/${lang}/all?text=${encodeURIComponent(text)}`;
+}

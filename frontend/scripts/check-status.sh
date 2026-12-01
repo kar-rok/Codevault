@@ -36,4 +36,7 @@ expect 404 /en/store/NOT_A_SLUG
 expect 404 /en/store/games/extra
 expect 500 /en/store/games
 expect 500 /en/elden-ring-pc-steam-key-global
+expect 200 /en/all
+expect 200 "/en/all?text=el"
+expect 500 "/en/all?text=elden"
 exit "$fail"

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { categoryHref, productHref } from "./routes";
+import { categoryHref, productHref, searchHref } from "./routes";
 
 describe("routes", () => {
 	it("puts categories under /store", () => {
@@ -10,5 +10,9 @@ describe("routes", () => {
 		expect(productHref("en", "elden-ring-pc-steam-key-global")).toBe(
 			"/en/elden-ring-pc-steam-key-global",
 		);
+	});
+
+	it("puts search under /all with encoded text", () => {
+		expect(searchHref("en", "a b&c")).toBe("/en/all?text=a%20b%26c");
 	});
 });
