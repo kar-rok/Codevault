@@ -39,6 +39,8 @@ const products = [
 	product("Hollow Knight", "nintendo"),
 	product("PSN Card 20 EUR", "psn"),
 	product("GTA V Premium", "steam", ["grand theft auto", "gta 5", "rockstar"]),
+	product("Spotify Premium 3 Months", "other", ["music", "subscription"]),
+	product("Red Dead Redemption 2", "steam", ["rdr2", "rockstar"]),
 ];
 
 const names = (r: ProductView[]) => r.map((p) => p.name);
@@ -84,6 +86,15 @@ describe("searchProducts", () => {
 		);
 		expect(names(searchProducts(products, "rockstr", labels))).toContain(
 			"GTA V Premium",
+		);
+	});
+
+	it("drops weak matches sharing one word with the query", () => {
+		expect(names(searchProducts(products, "GTA V Premium", labels))).toEqual([
+			"GTA V Premium",
+		]);
+		expect(names(searchProducts(products, "elden", labels))).not.toContain(
+			"Red Dead Redemption 2",
 		);
 	});
 });

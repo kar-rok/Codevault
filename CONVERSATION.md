@@ -407,3 +407,9 @@ Products need keywords (GTA -> grand theft auto) for more search hits. Schema ch
 
 ## Claude
 Migration 0004 products.keywords text[] (default '{}'); seed keywords for every product (mock). Proto Product.keywords (ListProducts only). Fuse: name 0.6, keywords 0.25, platform 0.1, region 0.05. Keywords not sent to the browser.
+
+## User
+"Find one for your country" (GTA V Premium) also listed Spotify Premium 3 Months; recent searches shown upper case; search bar clears after a search.
+
+## Claude
+Fuse hits now cut at 0.4 worse than the best match (drops one-shared-word matches, keeps typos/keyword hits). Recent searches show as typed. Enter / picking a result or suggestion keeps the searched text in the field; Escape/backdrop/back still clear it.
