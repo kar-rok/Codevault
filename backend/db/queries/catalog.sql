@@ -21,12 +21,13 @@ SELECT slug, title, image_url::text AS image_url FROM categories
 WHERE image_url IS NOT NULL
 ORDER BY title COLLATE "C", slug;
 
--- name: ListActiveGlobalSales :many
-SELECT s._id, s.seller_id, s.discount_kind, s.discount_value,
+-- name: ListUpcomingGlobalSales :many
+-- Global sales not yet ended; the caller filters by starts_at so cached rows stay correct.
+SELECT s._id, s.seller_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
        COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
 FROM sales s
 LEFT JOIN sale_products sp ON sp.sale_id = s._id
-WHERE s.kind = 'global' AND s.starts_at <= sqlc.arg(now)::timestamptz AND s.ends_at > sqlc.arg(now)::timestamptz
+WHERE s.kind = 'global' AND s.ends_at > sqlc.arg(now)::timestamptz
 GROUP BY s._id;
 
 -- name: ListRegions :many

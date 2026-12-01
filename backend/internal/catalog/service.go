@@ -19,16 +19,16 @@ import (
 // landingOrder is the fixed display order of landing rows.
 var landingOrder = []string{"recommended", "top-games", "best-selling-gift-cards", "upcoming"}
 
-// Service implements catalogv1.CatalogServiceServer over sqlc queries.
+// Service implements catalogv1.CatalogServiceServer over a Store.
 type Service struct {
 	catalogv1.UnimplementedCatalogServiceServer
-	q   *db.Queries
-	now func() time.Time
+	store Store
+	now   func() time.Time
 }
 
 // NewService returns a catalog service. now is injectable for tests.
-func NewService(q *db.Queries, now func() time.Time) *Service {
-	return &Service{q: q, now: now}
+func NewService(store Store, now func() time.Time) *Service {
+	return &Service{store: store, now: now}
 }
 
 // GetLanding returns curated rows in landingOrder and brands by title.
@@ -37,7 +37,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 	if err != nil {
 		return nil, err
 	}
-	items, err := s.q.ListCollectionProducts(ctx)
+	items, err := s.store.LandingItems(ctx)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -58,7 +58,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 			resp.Rows = append(resp.Rows, row)
 		}
 	}
-	brands, err := s.q.ListBrands(ctx)
+	brands, err := s.store.Brands(ctx)
 	if err != nil {
 		return nil, internal(err)
 	}
@@ -70,7 +70,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 
 // ListCategoryProducts returns a category's products ordered by name.
 func (s *Service) ListCategoryProducts(ctx context.Context, req *catalogv1.ListCategoryProductsRequest) (*catalogv1.ListCategoryProductsResponse, error) {
-	cat, err := s.q.GetCategoryBySlug(ctx, req.GetSlug())
+	page, err := s.store.CategoryPage(ctx, req.GetSlug())
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, status.Error(codes.NotFound, "category not found")
 	}
@@ -81,14 +81,10 @@ func (s *Service) ListCategoryProducts(ctx context.Context, req *catalogv1.ListC
 	if err != nil {
 		return nil, err
 	}
-	items, err := s.q.ListCategoryProducts(ctx, cat.ID)
-	if err != nil {
-		return nil, internal(err)
-	}
 	resp := &catalogv1.ListCategoryProductsResponse{
-		Category: &catalogv1.Category{Slug: cat.Slug, Title: cat.Title},
+		Category: &catalogv1.Category{Slug: page.Category.Slug, Title: page.Category.Title},
 	}
-	for _, it := range items {
+	for _, it := range page.Products {
 		resp.Products = append(resp.Products, pricer.product(productFields{
 			it.ID, it.SlugID, it.Name, it.Type, it.Platform, it.ImageUrl, it.PriceCents, it.SupportedCountries, it.SellerID,
 		}))
@@ -104,16 +100,20 @@ type pricer struct {
 }
 
 func (s *Service) pricer(ctx context.Context, country string) (*pricer, error) {
-	saleRows, err := s.q.ListActiveGlobalSales(ctx, pgtype.Timestamptz{Time: s.now(), Valid: true})
+	now := s.now()
+	saleRows, err := s.store.Sales(ctx, now)
 	if err != nil {
 		return nil, internal(err)
 	}
-	regionRows, err := s.q.ListRegions(ctx)
+	regionRows, err := s.store.Regions(ctx)
 	if err != nil {
 		return nil, internal(err)
 	}
 	p := &pricer{country: country}
 	for _, r := range saleRows {
+		if r.StartsAt.Time.After(now) || !r.EndsAt.Time.After(now) {
+			continue
+		}
 		sale := Sale{Kind: Percent, Value: r.DiscountValue, ProductIDs: r.ProductIds}
 		if r.DiscountKind == db.DiscountKindAmountOff {
 			sale.Kind = AmountOff
