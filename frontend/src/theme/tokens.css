@@ -1,29 +1,70 @@
+/* Codevault palette. Dark only: Codevault has no light mode. */
 :root {
-	--background: #ffffff;
-	--foreground: #171717;
-	--primary: #4f46e5;
-	--primary-foreground: #ffffff;
-	--secondary: #e5e7eb;
-	--secondary-foreground: #111827;
+	--bg-1: #4618ac;
+	--bg-2: #311178;
+	--surface: #4618ac;
+	--nav: #341281;
+	--surface-2: #5a2bc9;
+	--card: #1f0a4d;
+	--footer: #130630;
+	--primary: #fad318;
+	--primary-foreground: #1f0a4d;
+	--foreground: #ffffff;
+	--success: #23c299;
+	--danger: #d32252;
+	--muted: #b3aac9;
+	--muted-2: #dcd8e6;
+	--pay-bar: #ffffff;
+	--tint-steam: rgba(120, 130, 150, 0.45);
+	--tint-psn: rgba(60, 130, 230, 0.45);
+	--tint-xbox: rgba(60, 180, 60, 0.45);
+	--tint-nintendo: rgba(255, 80, 90, 0.45);
+	--header-line: #000000;
+	--arrow-bg: rgba(255, 255, 255, 0.4);
+	--arrow-fg: #000000;
+	--backdrop: rgba(0, 0, 0, 0.55);
+	--shadow: rgba(0, 0, 0, 0.4);
+
+	/* Layout: content capped at --container and centred from 80rem up
+	   (Codevault ~1130px); fluid with 8px edges below. --gutter is the side
+	   padding used by `page-x`; header mobile mode overrides it. */
+	--container: 70.625rem;
+	--gutter: 0.5rem;
 }
 
-@media (prefers-color-scheme: dark) {
+@media (width >= 80rem) {
 	:root {
-		--background: #0a0a0a;
-		--foreground: #ededed;
-		--secondary: #27272a;
-		--secondary-foreground: #f4f4f5;
+		--gutter: calc((100% - var(--container)) / 2);
 	}
 }
 
 @theme inline {
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
+	--color-bg-1: var(--bg-1);
+	--color-bg-2: var(--bg-2);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-nav: var(--nav);
+	--color-card: var(--card);
+	--color-footer: var(--footer);
 	--color-primary: var(--primary);
 	--color-primary-foreground: var(--primary-foreground);
-	--color-secondary: var(--secondary);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--radius-control: 0.5rem;
-	--font-sans: var(--font-geist-sans);
-	--font-mono: var(--font-geist-mono);
+	--color-foreground: var(--foreground);
+	--color-success: var(--success);
+	--color-danger: var(--danger);
+	--color-muted: var(--muted);
+	--color-muted-2: var(--muted-2);
+	--color-pay-bar: var(--pay-bar);
+	--color-tint-steam: var(--tint-steam);
+	--color-tint-psn: var(--tint-psn);
+	--color-tint-xbox: var(--tint-xbox);
+	--color-tint-nintendo: var(--tint-nintendo);
+	--color-header-line: var(--header-line);
+	--color-arrow-bg: var(--arrow-bg);
+	--color-arrow-fg: var(--arrow-fg);
+	--color-backdrop: var(--backdrop);
+	--color-shadow: var(--shadow);
+	--radius-control: 0.25rem;
+	--font-sans: var(--font-metropolis), system-ui, sans-serif;
+	--font-mono: var(--font-metropolis), system-ui, sans-serif;
+	--breakpoint-desk: 75rem;
 }
