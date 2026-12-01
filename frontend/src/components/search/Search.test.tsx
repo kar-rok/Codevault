@@ -279,4 +279,35 @@ describe("Search", () => {
 		results = [];
 		await waitFor(() => expect(status).toHaveTextContent(en.search.noResults));
 	});
+
+	it("shows recent searches as typed", async () => {
+		render(ui(true));
+		await openOverlay();
+		expect(
+			within(dialog()).getByRole("link", { name: "Payday 3" }),
+		).not.toHaveClass("uppercase");
+	});
+
+	it("keeps the searched text in the field after Enter", async () => {
+		setup();
+		await userEvent.type(inline(), " elden ring {Enter}");
+		expect(screen.queryByTestId("search-dropdown")).toBeNull();
+		expect(inline()).toHaveValue("elden ring");
+	});
+
+	it("keeps the searched text after picking a result", async () => {
+		setup();
+		await userEvent.type(inline(), "eldn");
+		await userEvent.click(
+			await dropdown().findByRole("link", { name: /Elden Ring/ }),
+		);
+		expect(inline()).toHaveValue("eldn");
+	});
+
+	it("puts a picked suggestion in the field", async () => {
+		setup();
+		await userEvent.click(inline());
+		await userEvent.click(dropdown().getByRole("link", { name: "minecraft" }));
+		expect(inline()).toHaveValue("minecraft");
+	});
 });

@@ -5,6 +5,9 @@ import { MIN_QUERY } from "./limits";
 
 export { MAX_QUERY, MIN_QUERY } from "./limits";
 
+/** How much worse (Fuse score, 0 = exact) than the best hit a result may be. */
+const MAX_GAP = 0.4;
+
 // Fuzzy match on name (mostly), platform and region, so typos still find
 // the product. Kept behind this function so a search service could replace it.
 export function searchProducts(
@@ -28,8 +31,14 @@ export function searchProducts(
 		],
 		threshold: 0.4,
 		ignoreLocation: true,
+		includeScore: true,
 	});
-	return fuse
-		.search(query, limit === undefined ? undefined : { limit })
+	// Fuse's per-key threshold still lets a product through on one shared word
+	// ("premium"), so drop hits far worse than the best one.
+	const hits = fuse.search(query);
+	const best = hits[0]?.score ?? 0;
+	return hits
+		.filter((r) => (r.score ?? 1) - best <= MAX_GAP)
+		.slice(0, limit)
 		.map((r) => r.item);
 }

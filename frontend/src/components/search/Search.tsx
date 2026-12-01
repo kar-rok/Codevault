@@ -118,9 +118,10 @@ export function SearchProvider({
 		};
 	});
 
-	function close() {
+	// After a search the field keeps what was searched; dismissing clears it.
+	function close(keep = "") {
 		setOpen(false);
-		setQuery("");
+		setQuery(keep);
 		inlineInput.current?.blur();
 		opener.current?.focus();
 		opener.current = null;
@@ -131,7 +132,7 @@ export function SearchProvider({
 		if (!text) return;
 		recent.add(text);
 		router.push(searchHref(lang, text));
-		close();
+		close(text);
 	}
 
 	const value: SearchState = {
@@ -147,8 +148,9 @@ export function SearchProvider({
 		},
 		removeRecent: recent.remove,
 		pick: (text) => {
-			recent.add(text ?? query);
-			close();
+			const picked = (text ?? query).trim();
+			recent.add(picked);
+			close(picked);
 		},
 		openSearch: (from) => {
 			opener.current = from ?? null;
@@ -241,7 +243,7 @@ function Suggestions() {
 								<Link
 									href={searchHref(lang, item)}
 									onClick={() => pick(item)}
-									className="flex-1 uppercase hover:text-primary"
+									className="flex-1 hover:text-primary"
 								>
 									{item}
 								</Link>
@@ -357,7 +359,7 @@ function InlineField() {
 					tabIndex={-1}
 					aria-hidden="true"
 					data-testid="search-backdrop"
-					onClick={close}
+					onClick={() => close()}
 					className="fixed inset-0 cursor-default bg-backdrop"
 				/>
 			)}
@@ -435,7 +437,7 @@ export function SearchOverlay() {
 						<button
 							type="button"
 							aria-label={labels.back}
-							onClick={close}
+							onClick={() => close()}
 							className="flex size-10 shrink-0 items-center justify-center text-muted-2"
 						>
 							<ArrowLeft aria-hidden size={20} />
