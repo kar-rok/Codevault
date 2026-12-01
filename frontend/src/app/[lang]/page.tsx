@@ -13,6 +13,7 @@ import {
 	type ProductView,
 	viewerCountry,
 } from "@/lib/catalog";
+import { categoryHref } from "@/lib/routes";
 
 // Collection key → dictionary title and "Show all" target. Unknown keys
 // (new CMS rows) fall back to the DB title and /{lang}/{key}.
@@ -79,7 +80,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 					key={key}
 					{...section}
 					tone={i % 2 === 0 ? 1 : 2}
-					showAllHref={`/${lang}/${slug}`}
+					showAllHref={categoryHref(lang, slug)}
 					dict={dict}
 					lang={lang}
 				/>

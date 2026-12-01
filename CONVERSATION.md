@@ -341,3 +341,51 @@ Wrote plan; opened issue #15, branch feat/ISSUE-15; executing inline.
 
 ## Claude
 Built cache (5 tasks), final review found slow-Redis 5s hang → fixed (50ms bound, test). Added sales key comment. Squashed, PR, CI, merge.
+
+## User
+project two → picked A, product data cached in Redis 60s → slug rename approved → plan approved, native.
+
+## Claude
+Designed product page (offers table, seller stats, product details, ranking in Go, /store routes, readable slugs, cache v2 with 60s product TTL). Builder check: viewer country is display-only warning; old URLs 404. Wrote plan; issue #17, branch feat/ISSUE-17.
+
+## User
+Offers above description; right side featured offer with buy now + add to cart (mirror Eneba screenshot).
+
+## Claude
+Moved Recommended/Other offers under hero; right column: Trustpilot, featured offer (top recommended, else cheapest other) with Buy now + cart button and "+N offers from €x", Scamadviser, newsletter. Tests first; verified headless.
+
+## User
+Make right column smaller, ~25%.
+
+## Claude
+Right column now minmax(18rem, 27%); newsletter input/button stacked to fit.
+
+## User
+Next to the cover: 2x2 grid Region | Platform, Type of content | Refunds; fine print "Works on: platforms".
+
+## Claude
+Added ProductFacts grid (region + compatibility, platform, type, refunds) and "Works on" line. Product type now mapped to the frontend; refunds and works-on copy are mock (keys refund, top-ups do not; works-on from platform in dict).
+
+## User
+Make items on the rest of the pages clickable (thought it was in scope). Then: remove title underline on hover.
+
+## Claude
+Product cards (landing rows, category pages) now fully clickable: stretched title link over the panel, cover links too (hidden from screen readers, not focusable), View offers is a link; Add to cart stays a button above the overlay. Removed hover underline.
+
+## User
+Platform text on cards should be clickable too.
+
+## Claude
+Platform strip made click-through (pointer-events-none) so clicks reach the cover link.
+
+## User
+Area below View offers is not clickable.
+
+## Claude
+Actions area made click-through; only Add to cart and View offers keep pointer events, so padding/gaps open the product.
+
+## User
+Everything works; squash, push, PR, merge.
+
+## Claude
+Squashed feat/ISSUE-17, PR, CI, merge.

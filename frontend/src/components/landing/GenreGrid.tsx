@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { categoryHref } from "@/lib/routes";
 
 const icons: LucideIcon[] = [
 	Zap,
@@ -46,7 +47,7 @@ export function GenreGrid({ genres, lang, loadMore }: GenreGridProps) {
 					return (
 						<li key={genre.slug}>
 							<Link
-								href={`/${lang}/${genre.slug}`}
+								href={categoryHref(lang, genre.slug)}
 								className="flex flex-col items-center gap-1 rounded bg-bg-2 px-1.5 py-2.5 text-center shadow-md shadow-shadow transition-colors hover:bg-white/5"
 							>
 								<span className="text-[10px] text-muted-2">{genre.count}</span>

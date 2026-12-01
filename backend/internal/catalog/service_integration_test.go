@@ -41,9 +41,9 @@ func TestCatalogService(t *testing.T) {
 		// Seed positions are gapped (10, 20, ...); row follows them.
 		var rec []string
 		for _, p := range resp.GetRows()[0].GetProducts() {
-			rec = append(rec, p.GetSlugId())
+			rec = append(rec, p.GetSlug())
 		}
-		wantRec := []string{"29326ml64l", "g2tjf8cz2k", "a7edcmpb3u", "2m7os5af3r", "09fquo6sbe", "gzgsyebann", "8xemm4qla4", "8clorw876k", "zof0yi23ma", "y96v3unghn", "ivwf4e0b5a", "yyaeffhq0v"}
+		wantRec := []string{"elden-ring-pc-steam-key-global", "cyberpunk-2077-pc-steam-key-europe", "hollow-knight-pc-steam-key-global", "stardew-valley-pc-steam-key-baltics", "red-dead-redemption-2-pc-steam-key-global", "the-witcher-3-pc-steam-key-north-america", "steam-gift-card-10-eur-pc-steam-key-global", "steam-gift-card-20-eur-pc-steam-key-europe", "steam-gift-card-50-eur-pc-steam-key-global", "psn-card-20-eur-psn-key-europe", "sekiro-pc-steam-key-europe", "doom-eternal-pc-steam-key-global"}
 		if !slices.Equal(rec, wantRec) {
 			t.Errorf("recommended order = %v, want %v", rec, wantRec)
 		}
@@ -69,10 +69,10 @@ func TestCatalogService(t *testing.T) {
 		}
 		seen := map[string]bool{}
 		for i, p := range products {
-			if seen[p.GetSlugId()] {
-				t.Errorf("duplicate %s", p.GetSlugId())
+			if seen[p.GetSlug()] {
+				t.Errorf("duplicate %s", p.GetSlug())
 			}
-			seen[p.GetSlugId()] = true
+			seen[p.GetSlug()] = true
 			if i > 0 && products[i-1].GetName() > p.GetName() {
 				t.Errorf("not sorted at %d", i)
 			}
@@ -110,10 +110,10 @@ func TestCatalogService(t *testing.T) {
 		}
 		seen := map[string]bool{}
 		for _, p := range resp.GetProducts() {
-			if seen[p.GetSlugId()] {
-				t.Errorf("duplicate product %s", p.GetSlugId())
+			if seen[p.GetSlug()] {
+				t.Errorf("duplicate product %s", p.GetSlug())
 			}
-			seen[p.GetSlugId()] = true
+			seen[p.GetSlug()] = true
 		}
 	})
 
@@ -124,6 +124,30 @@ func TestCatalogService(t *testing.T) {
 		}
 		if len(resp.GetProducts()) != 0 {
 			t.Errorf("got %d products", len(resp.GetProducts()))
+		}
+	})
+
+	t.Run("card price is cheapest offer", func(t *testing.T) {
+		resp, err := client.ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		mc := find(resp.GetProducts(), "Minecraft") // offers 5502 .. 8913
+		if mc == nil {
+			t.Fatal("Minecraft missing")
+		}
+		if mc.GetOriginalCents() != 5502 || mc.GetFinalCents() != 5502 {
+			t.Errorf("Minecraft price = %d/%d, want 5502/5502", mc.GetOriginalCents(), mc.GetFinalCents())
+		}
+	})
+
+	t.Run("product without offers is hidden", func(t *testing.T) {
+		resp, err := client.ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "empty-test-category", ViewerCountry: "LT"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if n := len(resp.GetProducts()); n != 0 {
+			t.Errorf("got %d products, want 0 (offerless product hidden)", n)
 		}
 	})
 
@@ -192,14 +216,14 @@ func TestSaleWindow(t *testing.T) {
 			INSERT INTO sales (kind, discount_kind, discount_value, starts_at, ends_at)
 			VALUES ('global', 'percent', 50, $2, $3) RETURNING _id)
 		INSERT INTO sale_products (sale_id, product_id)
-		SELECT s._id, p._id FROM s, products p WHERE p.slug_id = $1`,
-		target.GetSlugId(), base.Add(time.Hour), base.Add(2*time.Hour))
+		SELECT s._id, p._id FROM s, products p WHERE p.slug = $1`,
+		target.GetSlug(), base.Add(time.Hour), base.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
 	discount := func() int32 {
 		for _, p := range list() {
-			if p.GetSlugId() == target.GetSlugId() {
+			if p.GetSlug() == target.GetSlug() {
 				return p.GetDiscountPercent()
 			}
 		}
@@ -241,7 +265,7 @@ func TestCatalogServiceCached(t *testing.T) {
 	var target string
 	for _, p := range first.GetProducts() {
 		if p.GetDiscountPercent() == 0 {
-			target = p.GetSlugId()
+			target = p.GetSlug()
 			break
 		}
 	}
@@ -250,7 +274,7 @@ func TestCatalogServiceCached(t *testing.T) {
 			INSERT INTO sales (kind, discount_kind, discount_value, starts_at, ends_at)
 			VALUES ('global', 'percent', 50, $2, $3) RETURNING _id)
 		INSERT INTO sale_products (sale_id, product_id)
-		SELECT s._id, p._id FROM s, products p WHERE p.slug_id = $1`,
+		SELECT s._id, p._id FROM s, products p WHERE p.slug = $1`,
 		target, base.Add(-time.Hour), base.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
@@ -279,14 +303,38 @@ func TestCatalogServiceCached(t *testing.T) {
 			if !proto.Equal(pg, cg) {
 				t.Error("games differs")
 			}
-			waitKey(t, rdb, "catalog:v1:category:games")
-			waitKey(t, rdb, "catalog:v1:landing-items")
+			waitKey(t, rdb, "catalog:v2:category:games")
+			waitKey(t, rdb, "catalog:v2:landing-items")
+		}
+	})
+
+	t.Run("product page same with and without cache", func(t *testing.T) {
+		// Elden Ring has min_specs (jsonb), the riskiest field to round-trip.
+		for _, slug := range []string{"minecraft-key-europe", "elden-ring-pc-steam-key-global"} {
+			req := &catalogv1.GetProductRequest{Slug: slug, ViewerCountry: "LT"}
+			for range 2 {
+				pl, err := plain.GetProduct(ctx, req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				cl, err := cached.GetProduct(ctx, req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if !proto.Equal(pl, cl) {
+					t.Errorf("product differs:\n%v\n%v", pl, cl)
+				}
+				if cl.GetProduct().GetMinSpecs() == nil && slug != "minecraft-key-europe" {
+					t.Errorf("%s: min specs lost through cache", slug)
+				}
+				waitKey(t, rdb, "catalog:v2:product:"+slug)
+			}
 		}
 	})
 
 	t.Run("warm cache serves without postgres", func(t *testing.T) {
 		for _, k := range []string{"landing-items", "brands", "sales", "regions", "category:games"} {
-			waitKey(t, rdb, "catalog:v1:"+k)
+			waitKey(t, rdb, "catalog:v2:"+k)
 		}
 		cachedPool.Close()
 		if _, err := cached.GetLanding(ctx, landing); err != nil {
@@ -312,9 +360,91 @@ func TestCatalogServiceCached(t *testing.T) {
 
 func discountOf(products []*catalogv1.Product, slugID string) int32 {
 	for _, p := range products {
-		if p.GetSlugId() == slugID {
+		if p.GetSlug() == slugID {
 			return p.GetDiscountPercent()
 		}
 	}
 	return -1
+}
+
+func TestGetProduct(t *testing.T) {
+	ctx := context.Background()
+	client := testdb.CatalogClient(t, testdb.Pool(t, testdb.Start(t)))
+	get := func(slug string) (*catalogv1.GetProductResponse, error) {
+		return client.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: slug, ViewerCountry: "LT"})
+	}
+	sellers := func(offers []*catalogv1.Offer) []string {
+		out := []string{}
+		for _, o := range offers {
+			out = append(out, o.GetSellerName())
+		}
+		return out
+	}
+
+	t.Run("ranked offers", func(t *testing.T) {
+		resp, err := get("minecraft-key-europe")
+		if err != nil {
+			t.Fatal(err)
+		}
+		// Verified + low refund by rating; KeyHarbor (3%), BytePort (6.7%) and
+		// QuestKeys (no purchases) are not low refund.
+		if got, want := sellers(resp.GetRecommended()), []string{"PixelVault", "NovaCodes", "LootDock"}; !slices.Equal(got, want) {
+			t.Errorf("recommended = %v, want %v", got, want)
+		}
+		if got, want := sellers(resp.GetOthers()), []string{"KeyHarbor", "ArcadeLane", "GameNest", "BytePort", "QuestKeys"}; !slices.Equal(got, want) {
+			t.Errorf("others = %v, want %v", got, want)
+		}
+		pv := resp.GetRecommended()[0] // PixelVault 15% seller sale
+		if pv.GetOriginalCents() != 6987 || pv.GetFinalCents() != 5939 || !pv.GetSellerVerified() || pv.GetSellerRating() != 9.8 {
+			t.Errorf("PixelVault offer = %+v", pv)
+		}
+		card := resp.GetProduct().GetCard()
+		if card.GetSlug() != "minecraft-key-europe" || card.GetFinalCents() != 5502 {
+			t.Errorf("card = %+v", card)
+		}
+		if resp.GetProduct().GetMinSpecs() != nil {
+			t.Error("Minecraft (other platform) should have no min specs")
+		}
+	})
+
+	t.Run("details", func(t *testing.T) {
+		resp, err := get("elden-ring-pc-steam-key-global")
+		if err != nil {
+			t.Fatal(err)
+		}
+		d := resp.GetProduct()
+		if d.GetDescription() == "" || len(d.GetLanguages()) == 0 || len(d.GetDevelopers()) == 0 || d.GetPublisher() == "" {
+			t.Errorf("details missing: %+v", d)
+		}
+		if len(d.GetReleaseDate()) != len("2006-01-02") {
+			t.Errorf("release date = %q", d.GetReleaseDate())
+		}
+		if d.GetMinSpecs().GetOs() == "" || d.GetMinSpecs().GetRam() == "" {
+			t.Errorf("min specs = %+v", d.GetMinSpecs())
+		}
+	})
+
+	t.Run("offerless product has empty lists", func(t *testing.T) {
+		resp, err := get("offerless-test-game-pc-steam-key-global")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(resp.GetRecommended())+len(resp.GetOthers()) != 0 {
+			t.Error("want no offers")
+		}
+		if resp.GetProduct().GetReleaseDate() != "" || resp.GetProduct().GetPublisher() != "" {
+			t.Error("unknown details should be empty")
+		}
+	})
+
+	t.Run("unknown and invalid", func(t *testing.T) {
+		if _, err := get("no-such-product"); status.Code(err) != codes.NotFound {
+			t.Errorf("unknown: %v, want NotFound", status.Code(err))
+		}
+		for _, slug := range []string{"", "Elden", "a--b", strings.Repeat("a", 129)} {
+			if _, err := get(slug); status.Code(err) != codes.InvalidArgument {
+				t.Errorf("%q: %v, want InvalidArgument", slug, status.Code(err))
+			}
+		}
+	})
 }

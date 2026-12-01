@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	CatalogService_GetLanding_FullMethodName           = "/eneba.catalog.v1.CatalogService/GetLanding"
 	CatalogService_ListCategoryProducts_FullMethodName = "/eneba.catalog.v1.CatalogService/ListCategoryProducts"
+	CatalogService_GetProduct_FullMethodName           = "/eneba.catalog.v1.CatalogService/GetProduct"
 )
 
 // CatalogServiceClient is the client API for CatalogService service.
@@ -33,6 +34,8 @@ type CatalogServiceClient interface {
 	GetLanding(ctx context.Context, in *GetLandingRequest, opts ...grpc.CallOption) (*GetLandingResponse, error)
 	// ListCategoryProducts returns a category and its products. NOT_FOUND if the slug is unknown.
 	ListCategoryProducts(ctx context.Context, in *ListCategoryProductsRequest, opts ...grpc.CallOption) (*ListCategoryProductsResponse, error)
+	// GetProduct returns a product page with its ranked offers. NOT_FOUND if the slug is unknown.
+	GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*GetProductResponse, error)
 }
 
 type catalogServiceClient struct {
@@ -63,6 +66,16 @@ func (c *catalogServiceClient) ListCategoryProducts(ctx context.Context, in *Lis
 	return out, nil
 }
 
+func (c *catalogServiceClient) GetProduct(ctx context.Context, in *GetProductRequest, opts ...grpc.CallOption) (*GetProductResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProductResponse)
+	err := c.cc.Invoke(ctx, CatalogService_GetProduct_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CatalogServiceServer is the server API for CatalogService service.
 // All implementations must embed UnimplementedCatalogServiceServer
 // for forward compatibility.
@@ -73,6 +86,8 @@ type CatalogServiceServer interface {
 	GetLanding(context.Context, *GetLandingRequest) (*GetLandingResponse, error)
 	// ListCategoryProducts returns a category and its products. NOT_FOUND if the slug is unknown.
 	ListCategoryProducts(context.Context, *ListCategoryProductsRequest) (*ListCategoryProductsResponse, error)
+	// GetProduct returns a product page with its ranked offers. NOT_FOUND if the slug is unknown.
+	GetProduct(context.Context, *GetProductRequest) (*GetProductResponse, error)
 	mustEmbedUnimplementedCatalogServiceServer()
 }
 
@@ -88,6 +103,9 @@ func (UnimplementedCatalogServiceServer) GetLanding(context.Context, *GetLanding
 }
 func (UnimplementedCatalogServiceServer) ListCategoryProducts(context.Context, *ListCategoryProductsRequest) (*ListCategoryProductsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListCategoryProducts not implemented")
+}
+func (UnimplementedCatalogServiceServer) GetProduct(context.Context, *GetProductRequest) (*GetProductResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProduct not implemented")
 }
 func (UnimplementedCatalogServiceServer) mustEmbedUnimplementedCatalogServiceServer() {}
 func (UnimplementedCatalogServiceServer) testEmbeddedByValue()                        {}
@@ -146,6 +164,24 @@ func _CatalogService_ListCategoryProducts_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CatalogService_GetProduct_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProductRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CatalogServiceServer).GetProduct(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CatalogService_GetProduct_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CatalogServiceServer).GetProduct(ctx, req.(*GetProductRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CatalogService_ServiceDesc is the grpc.ServiceDesc for CatalogService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -160,6 +196,10 @@ var CatalogService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListCategoryProducts",
 			Handler:    _CatalogService_ListCategoryProducts_Handler,
+		},
+		{
+			MethodName: "GetProduct",
+			Handler:    _CatalogService_GetProduct_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

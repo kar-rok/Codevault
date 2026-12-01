@@ -247,16 +247,27 @@ type CollectionItem struct {
 	Position     int32
 }
 
+type Offer struct {
+	ID         uuid.UUID
+	ProductID  uuid.UUID
+	SellerID   uuid.UUID
+	PriceCents int32
+}
+
 type Product struct {
 	ID                 uuid.UUID
-	SlugID             string
+	Slug               string
 	Name               string
 	Type               ProductType
 	Platform           Platform
 	ImageUrl           pgtype.Text
-	PriceCents         int32
 	SupportedCountries []string
-	SellerID           uuid.UUID
+	Description        string
+	Languages          []string
+	ReleaseDate        pgtype.Date
+	Publisher          pgtype.Text
+	Developers         []string
+	MinSpecs           []byte
 }
 
 type ProductCategory struct {
@@ -290,6 +301,10 @@ type SaleProduct struct {
 }
 
 type Seller struct {
-	ID   uuid.UUID
-	Name string
+	ID            uuid.UUID
+	Name          string
+	Rating        pgtype.Numeric
+	RefundCount   int32
+	PurchaseCount int32
+	Verified      bool
 }

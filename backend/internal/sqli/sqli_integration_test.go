@@ -58,6 +58,14 @@ var inputs = []input{
 		_, err := c.ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: p})
 		return err
 	}},
+	{"GetProduct.slug", func(ctx context.Context, c catalogv1.CatalogServiceClient, p string) error {
+		_, err := c.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: p, ViewerCountry: "LT"})
+		return err
+	}},
+	{"GetProduct.viewer_country", func(ctx context.Context, c catalogv1.CatalogServiceClient, p string) error {
+		_, err := c.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: "minecraft-key-europe", ViewerCountry: p})
+		return err
+	}},
 	{"GetLanding.viewer_country", func(ctx context.Context, c catalogv1.CatalogServiceClient, p string) error {
 		_, err := c.GetLanding(ctx, &catalogv1.GetLandingRequest{ViewerCountry: p})
 		return err
@@ -109,7 +117,7 @@ func TestSQLInjection(t *testing.T) {
 		t.Error("cached client wrote no keys; suite did not exercise the cache")
 	}
 	for _, k := range keys {
-		if !strings.HasPrefix(k, "catalog:v1:") || strings.ContainsAny(strings.TrimPrefix(k, "catalog:v1:category:"), "*\r\n'.%/") {
+		if !strings.HasPrefix(k, "catalog:v2:") || strings.ContainsAny(strings.TrimPrefix(strings.TrimPrefix(k, "catalog:v2:category:"), "catalog:v2:product:"), "*\r\n'.%/") {
 			t.Errorf("unexpected redis key %q", k)
 		}
 	}

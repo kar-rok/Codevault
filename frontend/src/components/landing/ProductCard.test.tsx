@@ -10,6 +10,7 @@ const renderCard = (overrides = {}) =>
 			product={product(overrides)}
 			labels={en.card}
 			platformLabel="Steam"
+			href="/en/elden-ring-pc-steam-key-global"
 		/>,
 	);
 
@@ -46,7 +47,7 @@ describe("ProductCard", () => {
 			screen.getByRole("button", { name: en.card.addToCart }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: en.card.viewOffers }),
+			screen.getByRole("link", { name: en.card.viewOffers }),
 		).toBeInTheDocument();
 		for (const el of container.querySelectorAll("[data-skeleton]")) {
 			expect(el).toHaveAttribute("aria-hidden", "true");
@@ -66,5 +67,60 @@ describe("ProductCard", () => {
 			.parentElement as HTMLElement;
 		expect(actions.className).toContain("can-hover:opacity-0");
 		expect(actions.className).toContain("can-hover:group-hover:opacity-100");
+	});
+
+	it("links the title to the product page", () => {
+		renderCard();
+		expect(screen.getByRole("link", { name: "Elden Ring" })).toHaveAttribute(
+			"href",
+			"/en/elden-ring-pc-steam-key-global",
+		);
+	});
+
+	it("labels the price as the cheapest offer", () => {
+		renderCard();
+		expect(screen.getByText(en.card.from)).toBeInTheDocument();
+	});
+
+	it("links View offers to the product page and keeps Add to cart a button", () => {
+		renderCard();
+		expect(
+			screen.getByRole("link", { name: en.card.viewOffers }),
+		).toHaveAttribute("href", "/en/elden-ring-pc-steam-key-global");
+		expect(
+			screen.getByRole("button", { name: en.card.addToCart }),
+		).toBeInTheDocument();
+	});
+
+	it("makes the whole card a click target via the title link", () => {
+		renderCard();
+		const title = screen.getByRole("link", { name: "Elden Ring" });
+		expect(title.className).toContain("before:absolute");
+		expect(title.className).toContain("before:inset-0");
+		// The cover sits outside the panel, so it links on its own (hidden
+		// from assistive tech: the title link already announces it).
+		const cover = screen
+			.getByRole("article")
+			.querySelector('a[aria-hidden="true"]');
+		expect(cover).toHaveAttribute("href", "/en/elden-ring-pc-steam-key-global");
+		expect(cover).toHaveAttribute("tabindex", "-1");
+	});
+
+	it("lets clicks on the platform strip reach the cover link", () => {
+		renderCard();
+		expect(
+			screen.getByText("Steam").closest("[data-platform-strip]"),
+		).toHaveClass("pointer-events-none");
+	});
+
+	it("lets clicks around the actions reach the card link", () => {
+		renderCard();
+		const actions = screen
+			.getByRole("button", { name: en.card.addToCart })
+			.closest("[data-actions]");
+		expect(actions).toHaveClass("pointer-events-none");
+		for (const el of actions?.children ?? []) {
+			expect(el).toHaveClass("pointer-events-auto");
+		}
 	});
 });

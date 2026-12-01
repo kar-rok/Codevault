@@ -29,6 +29,11 @@ expect() {
 expect 404 /en/login
 expect 404 /en/a/b
 expect 404 /en/NOT_A_SLUG
+expect 404 /en/elden-ring/extra
 expect 500 /en
-expect 500 /en/games
+expect 404 /en/store
+expect 404 /en/store/NOT_A_SLUG
+expect 404 /en/store/games/extra
+expect 500 /en/store/games
+expect 500 /en/elden-ring-pc-steam-key-global
 exit "$fail"

@@ -23,7 +23,7 @@ describe("MobileMenu", () => {
 		expect(dialog).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Software" })).toHaveAttribute(
 			"href",
-			"/en/software",
+			"/en/store/software",
 		);
 		expect(
 			screen.getByRole("link", { name: en.header.login }),

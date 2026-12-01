@@ -7,9 +7,12 @@ export type Platform =
 	| "ubisoft"
 	| "other";
 
+export type ProductType = "digital_key" | "direct_top_up";
+
 export type ProductView = {
-	slugId: string;
+	slug: string;
 	name: string;
+	type: ProductType;
 	platform: Platform;
 	imageUrl: string | null;
 	/** Formatted, e.g. "€10.18". */
@@ -34,10 +37,48 @@ export type CategoryView = {
 	products: ProductView[];
 };
 
+export type MinSpecsView = {
+	os: string;
+	cpu: string;
+	gpu: string;
+	ram: string;
+	storage: string;
+};
+
+export type ProductDetailView = ProductView & {
+	description: string;
+	languages: string[];
+	/** ISO date, null when unknown. */
+	releaseDate: string | null;
+	publisher: string | null;
+	developers: string[];
+	minSpecs: MinSpecsView | null;
+};
+
+export type OfferView = {
+	sellerName: string;
+	/** One decimal, e.g. "9.8". */
+	rating: string;
+	verified: boolean;
+	original: string;
+	final: string;
+	discountPercent: number;
+};
+
+export type ProductPageView = {
+	product: ProductDetailView;
+	/** Up to 3, ranked by the backend. */
+	recommended: OfferView[];
+	/** Cheapest first. */
+	others: OfferView[];
+};
+
 // Pages depend on this, never on the transport, so the backend can be
 // swapped without touching callers.
 export interface CatalogSource {
 	getLanding(country: string): Promise<LandingView>;
 	/** null when the category doesn't exist. */
 	getCategory(slug: string, country: string): Promise<CategoryView | null>;
+	/** null when the product doesn't exist. */
+	getProduct(slug: string, country: string): Promise<ProductPageView | null>;
 }
