@@ -1028,6 +1028,97 @@ func (x *Offer) GetDiscountPercent() int32 {
 	return 0
 }
 
+// ListProductsRequest asks for every offered product.
+type ListProductsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ISO 3166-1 alpha-2, uppercase.
+	ViewerCountry string `protobuf:"bytes,1,opt,name=viewer_country,json=viewerCountry,proto3" json:"viewer_country,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProductsRequest) Reset() {
+	*x = ListProductsRequest{}
+	mi := &file_eneba_catalog_v1_catalog_service_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProductsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProductsRequest) ProtoMessage() {}
+
+func (x *ListProductsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_eneba_catalog_v1_catalog_service_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProductsRequest.ProtoReflect.Descriptor instead.
+func (*ListProductsRequest) Descriptor() ([]byte, []int) {
+	return file_eneba_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ListProductsRequest) GetViewerCountry() string {
+	if x != nil {
+		return x.ViewerCountry
+	}
+	return ""
+}
+
+// ListProductsResponse holds every offered product ordered by name.
+type ListProductsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Products      []*Product             `protobuf:"bytes,1,rep,name=products,proto3" json:"products,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListProductsResponse) Reset() {
+	*x = ListProductsResponse{}
+	mi := &file_eneba_catalog_v1_catalog_service_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListProductsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListProductsResponse) ProtoMessage() {}
+
+func (x *ListProductsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_eneba_catalog_v1_catalog_service_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListProductsResponse.ProtoReflect.Descriptor instead.
+func (*ListProductsResponse) Descriptor() ([]byte, []int) {
+	return file_eneba_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ListProductsResponse) GetProducts() []*Product {
+	if x != nil {
+		return x.Products
+	}
+	return nil
+}
+
 var File_eneba_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_eneba_catalog_v1_catalog_service_proto_rawDesc = "" +
@@ -1108,7 +1199,12 @@ const file_eneba_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x0eoriginal_cents\x18\x04 \x01(\x05R\roriginalCents\x12\x1f\n" +
 	"\vfinal_cents\x18\x05 \x01(\x05R\n" +
 	"finalCents\x12)\n" +
-	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent*i\n" +
+	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent\"R\n" +
+	"\x13ListProductsRequest\x12;\n" +
+	"\x0eviewer_country\x18\x01 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
+	"^[A-Z]{2}$R\rviewerCountry\"M\n" +
+	"\x14ListProductsResponse\x125\n" +
+	"\bproducts\x18\x01 \x03(\v2\x19.eneba.catalog.v1.ProductR\bproducts*i\n" +
 	"\vProductType\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_DIGITAL_KEY\x10\x01\x12\x1e\n" +
@@ -1121,13 +1217,14 @@ const file_eneba_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x11PLATFORM_NINTENDO\x10\x04\x12\x0f\n" +
 	"\vPLATFORM_EA\x10\x05\x12\x14\n" +
 	"\x10PLATFORM_UBISOFT\x10\x06\x12\x12\n" +
-	"\x0ePLATFORM_OTHER\x10\a2\xb9\x02\n" +
+	"\x0ePLATFORM_OTHER\x10\a2\x98\x03\n" +
 	"\x0eCatalogService\x12W\n" +
 	"\n" +
 	"GetLanding\x12#.eneba.catalog.v1.GetLandingRequest\x1a$.eneba.catalog.v1.GetLandingResponse\x12u\n" +
 	"\x14ListCategoryProducts\x12-.eneba.catalog.v1.ListCategoryProductsRequest\x1a..eneba.catalog.v1.ListCategoryProductsResponse\x12W\n" +
 	"\n" +
-	"GetProduct\x12#.eneba.catalog.v1.GetProductRequest\x1a$.eneba.catalog.v1.GetProductResponseB\xcb\x01\n" +
+	"GetProduct\x12#.eneba.catalog.v1.GetProductRequest\x1a$.eneba.catalog.v1.GetProductResponse\x12]\n" +
+	"\fListProducts\x12%.eneba.catalog.v1.ListProductsRequest\x1a&.eneba.catalog.v1.ListProductsResponseB\xcb\x01\n" +
 	"\x14com.eneba.catalog.v1B\x13CatalogServiceProtoP\x01Z<github.com/Trol/Eneba/backend/gen/eneba/catalog/v1;catalogv1\xa2\x02\x03ECX\xaa\x02\x10Eneba.Catalog.V1\xca\x02\x10Eneba\\Catalog\\V1\xe2\x02\x1cEneba\\Catalog\\V1\\GPBMetadata\xea\x02\x12Eneba::Catalog::V1b\x06proto3"
 
 var (
@@ -1143,7 +1240,7 @@ func file_eneba_catalog_v1_catalog_service_proto_rawDescGZIP() []byte {
 }
 
 var file_eneba_catalog_v1_catalog_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_eneba_catalog_v1_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_eneba_catalog_v1_catalog_service_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_eneba_catalog_v1_catalog_service_proto_goTypes = []any{
 	(ProductType)(0),                     // 0: eneba.catalog.v1.ProductType
 	(Platform)(0),                        // 1: eneba.catalog.v1.Platform
@@ -1160,6 +1257,8 @@ var file_eneba_catalog_v1_catalog_service_proto_goTypes = []any{
 	(*ProductDetail)(nil),                // 12: eneba.catalog.v1.ProductDetail
 	(*MinSpecs)(nil),                     // 13: eneba.catalog.v1.MinSpecs
 	(*Offer)(nil),                        // 14: eneba.catalog.v1.Offer
+	(*ListProductsRequest)(nil),          // 15: eneba.catalog.v1.ListProductsRequest
+	(*ListProductsResponse)(nil),         // 16: eneba.catalog.v1.ListProductsResponse
 }
 var file_eneba_catalog_v1_catalog_service_proto_depIdxs = []int32{
 	0,  // 0: eneba.catalog.v1.Product.type:type_name -> eneba.catalog.v1.ProductType
@@ -1174,17 +1273,20 @@ var file_eneba_catalog_v1_catalog_service_proto_depIdxs = []int32{
 	14, // 9: eneba.catalog.v1.GetProductResponse.others:type_name -> eneba.catalog.v1.Offer
 	2,  // 10: eneba.catalog.v1.ProductDetail.card:type_name -> eneba.catalog.v1.Product
 	13, // 11: eneba.catalog.v1.ProductDetail.min_specs:type_name -> eneba.catalog.v1.MinSpecs
-	6,  // 12: eneba.catalog.v1.CatalogService.GetLanding:input_type -> eneba.catalog.v1.GetLandingRequest
-	8,  // 13: eneba.catalog.v1.CatalogService.ListCategoryProducts:input_type -> eneba.catalog.v1.ListCategoryProductsRequest
-	10, // 14: eneba.catalog.v1.CatalogService.GetProduct:input_type -> eneba.catalog.v1.GetProductRequest
-	7,  // 15: eneba.catalog.v1.CatalogService.GetLanding:output_type -> eneba.catalog.v1.GetLandingResponse
-	9,  // 16: eneba.catalog.v1.CatalogService.ListCategoryProducts:output_type -> eneba.catalog.v1.ListCategoryProductsResponse
-	11, // 17: eneba.catalog.v1.CatalogService.GetProduct:output_type -> eneba.catalog.v1.GetProductResponse
-	15, // [15:18] is the sub-list for method output_type
-	12, // [12:15] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	2,  // 12: eneba.catalog.v1.ListProductsResponse.products:type_name -> eneba.catalog.v1.Product
+	6,  // 13: eneba.catalog.v1.CatalogService.GetLanding:input_type -> eneba.catalog.v1.GetLandingRequest
+	8,  // 14: eneba.catalog.v1.CatalogService.ListCategoryProducts:input_type -> eneba.catalog.v1.ListCategoryProductsRequest
+	10, // 15: eneba.catalog.v1.CatalogService.GetProduct:input_type -> eneba.catalog.v1.GetProductRequest
+	15, // 16: eneba.catalog.v1.CatalogService.ListProducts:input_type -> eneba.catalog.v1.ListProductsRequest
+	7,  // 17: eneba.catalog.v1.CatalogService.GetLanding:output_type -> eneba.catalog.v1.GetLandingResponse
+	9,  // 18: eneba.catalog.v1.CatalogService.ListCategoryProducts:output_type -> eneba.catalog.v1.ListCategoryProductsResponse
+	11, // 19: eneba.catalog.v1.CatalogService.GetProduct:output_type -> eneba.catalog.v1.GetProductResponse
+	16, // 20: eneba.catalog.v1.CatalogService.ListProducts:output_type -> eneba.catalog.v1.ListProductsResponse
+	17, // [17:21] is the sub-list for method output_type
+	13, // [13:17] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_eneba_catalog_v1_catalog_service_proto_init() }
@@ -1199,7 +1301,7 @@ func file_eneba_catalog_v1_catalog_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_eneba_catalog_v1_catalog_service_proto_rawDesc), len(file_eneba_catalog_v1_catalog_service_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   13,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
