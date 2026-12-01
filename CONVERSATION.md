@@ -104,3 +104,144 @@ Issue #7, branch feat/ISSUE-7. Design doc + plan. Built proto contract (buf), Go
 
 ## User
 Write the plan; native execution.
+
+## Claude
+Built, reviewed, fixed (connection reuse, dev-only reflection, RPC timeout). Squashed, PR #8 merged into dev, issue #7 closed.
+
+## User
+Design exploration of eneba.com: homepage/search → product → add to cart / buy now → cart → checkout. UML diagram, design choices, icons (Material Symbols? verify).
+
+## Claude
+Inspected live HTML/CSS/JS + "How to buy" article. Wrote docs/research/eneba-purchase-flow.md: Mermaid activity + sequence diagrams, UX/visual choices. Icons not Material Symbols: inline custom SVGs + some Heroicons-style + Font Awesome.
+
+## User
+Add sign-up/login + account: email-only login (note OAuth Google/Facebook/etc.), track bought products + "claimed" (key opened → no refund). Screenshots: password-login-going-away popup, profile menu, overview, balance, orders, keys library, tickets, MFA, connected apps, change password, personal info. Resend for email, out of scope.
+
+## Claude
+Extended docs/research/eneba-purchase-flow.md: scope table, auth activity diagram, account IA notes, class diagram (User/Session/LoginToken/Order/Key), key state diagram (UNREVEALED→REVEALED irreversible, refund only unrevealed). Flagged: Eneba going passwordless Dec 7 2026 — email-only = password or magic link?
+
+## User
+Post-payment screenshot: "Get your product" → Cloudflare Turnstile → loading → key. Email-only = magic link; use Resend now.
+
+## Claude
+Doc updated: post-payment Turnstile gate section + flow nodes; reveal endpoint verifies Turnstile server-side before setting revealedAt. Resend in scope for magic links; login = magic link only, no passwords.
+
+## User
+Authentication should also be verified via Turnstile.
+
+## Claude
+Auth diagram: Turnstile check before account lookup/Resend send; rules added (siteverify server-side, same response for existing/new email, single-use token, no recheck on link click).
+
+## User
+Make the landing page without real content (empty figures), Next.js localization, EN only; everything else 404. Was this superpowers brainstormed?
+
+## Claude
+Redid via brainstorming + visual companion. 22 mockup iterations: alternating bands, tall header, centered 7-item category carousel, product rows (Recommended, Top games, eGift brand tiles, gift cards, Upcoming) with green-border cards, platform strip, region green/red, cashback, hover slide-up revealing Add to cart / View offers, translucent hover-only row arrows, genre grid, white payment bar, darkest footer.
+
+## User
+Responsive on all platforms with manual testing; Lucide icons (B); scroll-snap carousels (A); placeholder logo (C). Go — native execution.
+
+## Claude
+Spec + plan written (docs/superpowers/specs, docs/superpowers/plans). Built on feat/ISSUE-9: Eneba tokens + Metropolis (Unlicense; no mono cut → tabular-nums), Button primary/outline, /[lang] routing + proxy (/ → /en), styled 404 for all other paths, scroll-snap Carousel + client CarouselControls, ProductCard with hover slide, header/mobile drawer/footer. Random-number UI removed. 31 tests, lint, build green; headless check 320–1440px: no horizontal overflow.
+
+## User
+Categories tiles: bright colour, dark hover, drop shadow, ~70% smaller. Navbar Log in / Register: plain text, no background; Log in has a person icon; "|" separator.
+
+## Claude
+Genre tiles: bg surface-2 → hover card, shadow, compact (8 cols desktop, smaller icon/text). Header auth: User icon + "Log in | Register" as bold text links.
+
+## User
+Margins ~15% growing with resolution, always centred. When search doesn't fit, make it an icon next to the cart opening a full-screen search (screenshot: back arrow, input, X, Recent searches, Trending searches).
+
+## Claude
+`page-x` gutter utility (max(1rem, 15vw − 2rem)) replaces the 1200px container everywhere. Inline search only ≥1200px; below, a search icon opens SearchOverlay (client): focused input, X clears then closes, Esc/back close and return focus, removable recents, trending list (placeholders in dict). 38 tests, lint, build green; no overflow 320–1920px.
+
+## User
+Inline search (when it fits): focus → dark field with white border, suggestions dropdown below, page dimmed (screenshots). Resizing across the breakpoint should keep it open as full screen (or inverse) instead of needing another click.
+
+## Claude
+Search refactored into SearchProvider + SearchInline + SearchOverlay (components/search) sharing open/query/recents; CSS shows dropdown+dim backdrop ≥1200px, full-screen overlay below. matchMedia listener refocuses the visible input on resize. Verified headless: type at 1440 → shrink to 800 keeps overlay open with text + focus → widen back to dropdown. 41 tests, lint, build green.
+
+## User
+Search bar should shrink until about "top-ups", then turn into an icon.
+
+## Claude
+Search slot is now a flex-1 spacer measured with ResizeObserver against a hidden "Search for games, top-ups" probe (+ icon/padding); too narrow → compact (icon + full-screen overlay), else inline field. Replaces fixed 1200px breakpoint. Verified: inline down to ~1000px wide, icon below, no overflow at 390.
+
+## User
+Category carousel: fit more items, remove outlines; carousel arrows disappear when resized small. When search overflows, switch the whole header to mobile. < / > not centered in the circle.
+
+## Claude
+Category strip items fixed 5.5rem wide (≈10 per view at 1440), no icon outlines, bigger thin icons. Arrows now shown on any pointer device regardless of width (only hidden on touch). Header layout is driven by SearchProvider data-compact (measured): search no longer fits "Search for games, top-ups" → mobile header (icon search, cart, hamburger, no category nav); hysteresis prevents flip-flop; md breakpoint used before first measure. Chevrons 22px, block, nudged 1px toward their direction for optical centering.
+
+## User
+Categories items share the section background; hover less tinted.
+
+## Claude
+Genre tiles bg = section bg-2 (shadow keeps them distinct); hover = white/5 overlay.
+
+## User
+Search bar doesn't appear at all. At odd resolutions some cards show Add to cart sticking out.
+
+## Claude
+Search: `hidden` + `wide:block` had equal specificity (:where variants); dev CSS ordered them so hidden won. Switched to "base visible + hide-only variants" (compact:hidden, new auto-sm:hidden) everywhere in the header. Cards: row stretches cards to the tallest, extra height exposed the clipped actions; actions now opacity-0 until hover/focus on pointer devices. Verified on dev server 700–1440px: search visible when wide, no card buttons showing.
+
+## User
+In "mobile mode" the navbar becomes smaller.
+
+## Claude
+Header row padding/gap now come from CSS vars set by data-compact (desktop 1.25rem, mobile mode/auto<md 0.75rem): 88px tall desktop, 64px in mobile mode at any width.
+
+## User
+Search bar now wrongly padded (screenshot: no gap/padding around it).
+
+## Claude
+Dev server didn't emit the plain [data-compact] var rules from globals.css, so --header-py/gap were empty. Vars now set on the SearchProvider element itself: md-breakpoint classes before measuring, inline style once compact is known. Verified dev and prod: 88px desktop / 64px mobile mode with padding.
+
+## User
+Let the search bar shrink ~20% more before switching to mobile mode.
+
+## Claude
+Fit threshold now 80% of the probe width: inline search shrinks to ~209px, mobile mode kicks in at ~860px (was ~950px).
+
+## User
+Mobile mode navbar tighter (~12px), menu button on the left, keep search / cart / account buttons.
+
+## Claude
+Header row side padding now a var: 12px in mobile mode, page gutters on desktop. Mobile order: ☰ menu, logo … search, cart, account (User icon → /en/login). Desktop unchanged.
+
+## User
+Lower header top/bottom padding ~15% — then: actually 35–40%.
+
+## Claude
+Header vertical padding cut ~37%: desktop 20→12.5px (row 88→~73px), mobile mode 12→7.5px (64→~55px).
+
+## User
+Screenshots of real Eneba at 1240px and 932px (mobile mode) for comparison. Then: mobile-mode navbar should move with the page (sticky) and have a black bottom line.
+
+## Claude
+Sampled reference colours: header/odd bands #4618ac, even bands #311178, nav bar #341281, cards #1f0a4d — tokens updated. Gutters now Eneba-style: content capped at 75rem, min 1.5rem. Hero full-bleed (wide banner + 3 promo tiles, no Shop now). Search field white-outlined, transparent. Logo/titles bigger, nav text larger, card gap 20px (5 per row desktop, ~204px fixed on tablet), strip arrows plain chevrons, wishlist kept in mobile mode. Mobile-mode header is sticky with 1px black line (provider moved outside <header> so sticky works).
+
+## User
+Screenshots of real Eneba at ~1215px and 2000px showing how much space elements take.
+
+## Claude
+Measured: content capped at ~1130px centred above 1280px, fluid with 8px edges below; hero capped at ~1810px wide, ~362px tall; cards 5 per row (210px at 2000, 224px at 1215). page-x and header gutters updated; hero centred with max width. Verified: 2000px → content x=435, card 210, hero 96/1808×362; 1215px → x=8, card 224.
+
+## User
+Looking good. Is this design a language abstracted within Next.js itself, or made for this page specifically?
+
+## Claude
+Mostly reusable: tokens (tokens.css → Tailwind theme), Button variants, page-x/can-hover/compact variants, Carousel, SectionBand, ProductCard, header/footer in [lang]/layout. Page-specific: landing sections + mock data. Next.js itself provides no design system. Weak spots: 1130px cap duplicated (page-x + header vars), a few raw hex values, header mode tied to search measurement.
+
+## User
+Do the cleanup now.
+
+## Claude
+Single source for layout width: --container/--gutter in tokens.css, page-x uses --gutter, header row uses page-x (no duplicate 1130px/1280px). Mobile mode extracted to HeaderModeProvider + header-mode CSS utility (spacing, 12px gutter, sticky, line); search just calls setCompact. Raw colours → tokens (header-line, arrow-bg/fg, backdrop, shadow). 46 tests, lint, build green; re-measured 2000/1215/932/390px, sticky and padding: identical to before.
+
+## User
+Set up .gitignore for stuff like the untracked root files too.
+
+## Claude
+Root .gitignore now covers .superpowers/, .mcp.json, local Claude settings, node_modules/.next/dist/coverage anywhere, stray root package.json/lock (shadcn MCP install), .env* (except .env.example), Go build output, OS/editor junk. Verified no tracked file is ignored.
