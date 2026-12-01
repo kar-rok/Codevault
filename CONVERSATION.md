@@ -95,3 +95,12 @@ Works fine; squash, push, PR, merge.
 
 ## Claude
 Squashed, merged PR, closed issue #5.
+
+## User
+Make the Go backend (gRPC SSA <-> Go, protobufs, proto package top dir, v1, request/response) + first SSA integration: random number on button click. gRPC in REST-kind way; picked pure gRPC (1). Import buf's protobuf skill.
+
+## Claude
+Issue #7, branch feat/ISSUE-7. Design doc + plan. Built proto contract (buf), Go grpc-go server with protovalidate, health, reflection; Next.js Server Action via ConnectRPC gRPC transport; RandomNumberButton. New grpc-protobuf skill; monorepo-workflow switched to gRPC.
+
+## User
+Write the plan; native execution.
