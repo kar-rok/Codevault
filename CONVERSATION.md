@@ -239,3 +239,9 @@ Do the cleanup now.
 
 ## Claude
 Single source for layout width: --container/--gutter in tokens.css, page-x uses --gutter, header row uses page-x (no duplicate 1130px/1280px). Mobile mode extracted to HeaderModeProvider + header-mode CSS utility (spacing, 12px gutter, sticky, line); search just calls setCompact. Raw colours → tokens (header-line, arrow-bg/fg, backdrop, shadow). 46 tests, lint, build green; re-measured 2000/1215/932/390px, sticky and padding: identical to before.
+
+## User
+Set up .gitignore for stuff like the untracked root files too.
+
+## Claude
+Root .gitignore now covers .superpowers/, .mcp.json, local Claude settings, node_modules/.next/dist/coverage anywhere, stray root package.json/lock (shadcn MCP install), .env* (except .env.example), Go build output, OS/editor junk. Verified no tracked file is ignored.
