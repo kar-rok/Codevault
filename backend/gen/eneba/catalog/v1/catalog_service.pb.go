@@ -155,7 +155,9 @@ type Product struct {
 	// "GLOBAL", a region name, or "{n} countries".
 	RegionLabel string `protobuf:"bytes,9,opt,name=region_label,json=regionLabel,proto3" json:"region_label,omitempty"`
 	// Whether the viewer's country can redeem it.
-	Compatible    bool `protobuf:"varint,10,opt,name=compatible,proto3" json:"compatible,omitempty"`
+	Compatible bool `protobuf:"varint,10,opt,name=compatible,proto3" json:"compatible,omitempty"`
+	// Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
+	Keywords      []string `protobuf:"bytes,12,rep,name=keywords,proto3" json:"keywords,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -258,6 +260,13 @@ func (x *Product) GetCompatible() bool {
 		return x.Compatible
 	}
 	return false
+}
+
+func (x *Product) GetKeywords() []string {
+	if x != nil {
+		return x.Keywords
+	}
+	return nil
 }
 
 // LandingRow is one curated landing collection.
@@ -1123,7 +1132,7 @@ var File_eneba_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_eneba_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
-	"&eneba/catalog/v1/catalog_service.proto\x12\x10eneba.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xfe\x02\n" +
+	"&eneba/catalog/v1/catalog_service.proto\x12\x10eneba.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\x9a\x03\n" +
 	"\aProduct\x12\x12\n" +
 	"\x04slug\x18\v \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
@@ -1138,7 +1147,8 @@ const file_eneba_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
 	"compatible\x18\n" +
 	" \x01(\bR\n" +
-	"compatibleJ\x04\b\x01\x10\x02R\aslug_id\"k\n" +
+	"compatible\x12\x1a\n" +
+	"\bkeywords\x18\f \x03(\tR\bkeywordsJ\x04\b\x01\x10\x02R\aslug_id\"k\n" +
 	"\n" +
 	"LandingRow\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +

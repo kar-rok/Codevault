@@ -17,13 +17,14 @@ export function searchProducts(
 	if (query.length < MIN_QUERY) return [];
 	const fuse = new Fuse(products, {
 		keys: [
-			{ name: "name", weight: 0.8 },
+			{ name: "name", weight: 0.6 },
+			{ name: "keywords", weight: 0.25 },
 			{
 				name: "platform",
 				weight: 0.1,
 				getFn: (p) => platformLabels[p.platform],
 			},
-			{ name: "regionLabel", weight: 0.1 },
+			{ name: "regionLabel", weight: 0.05 },
 		],
 		threshold: 0.4,
 		ignoreLocation: true,

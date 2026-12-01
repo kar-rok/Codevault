@@ -79,9 +79,25 @@ SELECT _id, slug, name, type, platform, image_url, supported_countries,
 FROM products WHERE slug = $1
 `
 
-func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, error) {
+type GetProductBySlugRow struct {
+	ID                 uuid.UUID
+	Slug               string
+	Name               string
+	Type               ProductType
+	Platform           Platform
+	ImageUrl           pgtype.Text
+	SupportedCountries []string
+	Description        string
+	Languages          []string
+	ReleaseDate        pgtype.Date
+	Publisher          pgtype.Text
+	Developers         []string
+	MinSpecs           []byte
+}
+
+func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (GetProductBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getProductBySlug, slug)
-	var i Product
+	var i GetProductBySlugRow
 	err := row.Scan(
 		&i.ID,
 		&i.Slug,
@@ -101,7 +117,7 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, e
 }
 
 const listAllProducts = `-- name: ListAllProducts :many
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
        array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
 FROM products p
@@ -118,6 +134,7 @@ type ListAllProductsRow struct {
 	Platform           Platform
 	ImageUrl           pgtype.Text
 	SupportedCountries []string
+	Keywords           []string
 	OfferSellerIds     []uuid.UUID
 	OfferPrices        []int32
 }
@@ -140,6 +157,7 @@ func (q *Queries) ListAllProducts(ctx context.Context) ([]ListAllProductsRow, er
 			&i.Platform,
 			&i.ImageUrl,
 			&i.SupportedCountries,
+			&i.Keywords,
 			&i.OfferSellerIds,
 			&i.OfferPrices,
 		); err != nil {

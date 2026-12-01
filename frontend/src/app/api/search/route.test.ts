@@ -73,4 +73,14 @@ describe("GET /api/search", () => {
 		expect(results).toHaveLength(6);
 		expect(listProducts).toHaveBeenCalledWith("LT");
 	});
+
+	it("matches keywords without sending them", async () => {
+		listProducts.mockResolvedValue([
+			{ ...product("GTA V Premium"), keywords: ["grand theft auto"] },
+			product("Elden Ring"),
+		]);
+		const { results } = await (await get("text=grand%20theft&lang=en")).json();
+		expect(results.map((p: ProductView) => p.name)).toEqual(["GTA V Premium"]);
+		expect(results[0]).not.toHaveProperty("keywords");
+	});
 });

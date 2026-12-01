@@ -106,9 +106,11 @@ func (s *Service) ListProducts(ctx context.Context, req *catalogv1.ListProductsR
 	}
 	resp := &catalogv1.ListProductsResponse{}
 	for _, it := range rows {
-		resp.Products = append(resp.Products, pricer.product(productFields{
+		p := pricer.product(productFields{
 			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferSellerIds, it.OfferPrices,
-		}))
+		})
+		p.Keywords = it.Keywords
+		resp.Products = append(resp.Products, p)
 	}
 	return resp, nil
 }

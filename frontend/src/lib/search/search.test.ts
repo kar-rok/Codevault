@@ -12,8 +12,13 @@ const labels: Record<Platform, string> = {
 	other: "Other",
 };
 
-function product(name: string, platform: Platform = "steam"): ProductView {
+function product(
+	name: string,
+	platform: Platform = "steam",
+	keywords: string[] = [],
+): ProductView {
 	return {
+		keywords,
 		slug: name.toLowerCase().replaceAll(" ", "-"),
 		name,
 		type: "digital_key",
@@ -33,6 +38,7 @@ const products = [
 	product("Elden Ring"),
 	product("Hollow Knight", "nintendo"),
 	product("PSN Card 20 EUR", "psn"),
+	product("GTA V Premium", "steam", ["grand theft auto", "gta 5", "rockstar"]),
 ];
 
 const names = (r: ProductView[]) => r.map((p) => p.name);
@@ -70,5 +76,14 @@ describe("searchProducts", () => {
 
 	it("respects the limit", () => {
 		expect(searchProducts(products, "elden", labels, 1)).toHaveLength(1);
+	});
+
+	it("matches keywords", () => {
+		expect(names(searchProducts(products, "grand theft auto", labels))[0]).toBe(
+			"GTA V Premium",
+		);
+		expect(names(searchProducts(products, "rockstr", labels))).toContain(
+			"GTA V Premium",
+		);
 	});
 });
