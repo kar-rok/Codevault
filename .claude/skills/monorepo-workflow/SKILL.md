@@ -1,12 +1,12 @@
 ---
 name: monorepo-workflow
-description: Working guidelines for this monorepo (React frontend + Go REST backend). Use this skill whenever starting any work in this repository — reading, exploring, debugging, or changing anything in the frontend (React) or backend (Go, REST API, handlers, routes, services) — even if the user doesn't name the project explicitly. Sets up communication mode and the required process for changes.
+description: Working guidelines for this monorepo (Next.js frontend + Go REST backend). Use this skill whenever starting any work in this repository — reading, exploring, debugging, or changing anything in the frontend (Next.js/React) or backend (Go, REST API, handlers, routes, services) — even if the user doesn't name the project explicitly. Sets up communication mode and the required process for changes.
 ---
 
 # Monorepo Workflow
 
 Monorepo with two projects:
-- **Frontend** — React
+- **Frontend** — Next.js (React)
 - **Backend** — Go, REST API
 
 ## On load (every time)
@@ -30,7 +30,9 @@ Skip brainstorming only for pure read-only work: exploring, explaining, answerin
 - Use proper HTTP status codes and REST conventions (plural resource nouns, verbs via HTTP methods).
 - Run `gofmt`/`go vet` and `go test ./...` after changes.
 
-### Frontend (React)
+### Frontend (Next.js)
+- App Router; Server Components by default, `"use client"` only where interactivity needs it.
+- Load Vercel skills as relevant: `vercel-react-best-practices` (any React/Next.js code), `vercel-composition-patterns` (component APIs/theme primitives), `web-design-guidelines` (UI review), `vercel-react-view-transitions` (animations).
 - Function components + hooks.
 - Keep API calls in a dedicated layer, not scattered in components.
 - Match existing styling/state-management conventions before introducing new ones.

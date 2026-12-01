@@ -1,6 +1,6 @@
 ---
 name: code-conventions
-description: Code style, comment, and React theming conventions for this monorepo (React frontend + Go backend). Use this skill whenever writing, editing, refactoring, or reviewing code in this repo, creating or styling React components — even for small edits.
+description: Code style, comment, and React theming conventions for this monorepo (Next.js frontend + Go backend). Use this skill whenever writing, editing, refactoring, or reviewing code in this repo, creating or styling React components — even for small edits.
 ---
 
 # Code Conventions
@@ -12,7 +12,7 @@ Code explains itself; comments are a last resort.
 - **Names carry meaning.** Function and variable names should state what they do (`calculateOrderTotal`, not `calc`). If a comment is needed to explain *what* code does, rename or restructure instead.
 - **Comment only the non-obvious *why*:** workarounds, business rules, surprising constraints. Never narrate *what* the next line does.
 - **No big blocks inside a function.** When a function grows multiple logical steps, extract each into a well-named helper. A function body should read like a summary of steps.
-- **Shared logic → utility module.** Helpers useful beyond one file move to a utility package/module (Go: `internal/<area>util` or a fitting package; React: `src/utils/`), instead of being duplicated.
+- **Shared logic → utility module.** Helpers useful beyond one file move to a utility package/module (Go: `internal/<area>util` or a fitting package; Next.js: `src/lib/`), instead of being duplicated.
 - Why: small named functions are self-documenting, testable, and reusable; comments rot, names get refactored with the code.
 
 Example — before:
