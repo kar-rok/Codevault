@@ -53,7 +53,7 @@ function toView(p: Product): ProductView {
 function toOffer(o: Offer): OfferView {
 	return {
 		sellerName: o.sellerName,
-		rating: o.sellerRating.toFixed(1),
+		rating: o.sellerRating.toFixed(2),
 		verified: o.sellerVerified,
 		original: formatEur(o.originalCents),
 		final: formatEur(o.finalCents),
@@ -117,6 +117,7 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 						releaseDate: d.releaseDate || null,
 						publisher: d.publisher || null,
 						developers: d.developers,
+						supportedCountries: d.supportedCountries,
 						minSpecs: d.minSpecs
 							? {
 									os: d.minSpecs.os,
@@ -127,6 +128,7 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 								}
 							: null,
 					},
+					viewerCountry: country,
 					recommended: res.recommended.map(toOffer),
 					others: res.others.map(toOffer),
 				};

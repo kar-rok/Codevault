@@ -389,3 +389,9 @@ Everything works; squash, push, PR, merge.
 
 ## Claude
 Squashed feat/ISSUE-17, PR, CI, merge.
+
+## User
+Restore the incompatible warning like Eneba's (country name, region restrictions popup ~400x400 with tinted backdrop and searchable allowed countries, "Find one for your country" → /{lang}/all?text=, 404 until search exists). Ratings with two decimals. Seller names unique: approved.
+
+## Claude
+Issue #19, branch feat/ISSUE-19. Proto ProductDetail.supported_countries; migration 0003 sellers_name_key; offers keyed by seller name. Popup = native <dialog> (RegionRestrictions); country names via Intl.DisplayNames; TODO(search) on the find link. Ratings toFixed(2).

@@ -405,6 +405,9 @@ func TestGetProduct(t *testing.T) {
 		if resp.GetProduct().GetMinSpecs() != nil {
 			t.Error("Minecraft (other platform) should have no min specs")
 		}
+		if got := resp.GetProduct().GetSupportedCountries(); len(got) == 0 || !slices.Contains(got, "DE") {
+			t.Errorf("supported countries = %v, want Europe list incl. DE", got)
+		}
 	})
 
 	t.Run("details", func(t *testing.T) {
@@ -415,6 +418,9 @@ func TestGetProduct(t *testing.T) {
 		d := resp.GetProduct()
 		if d.GetDescription() == "" || len(d.GetLanguages()) == 0 || len(d.GetDevelopers()) == 0 || d.GetPublisher() == "" {
 			t.Errorf("details missing: %+v", d)
+		}
+		if len(d.GetSupportedCountries()) != 0 {
+			t.Errorf("global product supported countries = %v, want empty", d.GetSupportedCountries())
 		}
 		if len(d.GetReleaseDate()) != len("2006-01-02") {
 			t.Errorf("release date = %q", d.GetReleaseDate())
@@ -447,4 +453,13 @@ func TestGetProduct(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestSellerNamesUnique(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	_, err := pool.Exec(context.Background(),
+		`INSERT INTO sellers (name) SELECT name FROM sellers LIMIT 1`)
+	if err == nil {
+		t.Fatal("duplicate seller name inserted, want unique violation")
+	}
 }

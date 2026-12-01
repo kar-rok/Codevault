@@ -59,7 +59,7 @@ export const categories: CategoryView[] = [
 export function offer(overrides: Partial<OfferView> = {}): OfferView {
 	return {
 		sellerName: "PixelVault",
-		rating: "9.8",
+		rating: "9.80",
 		verified: true,
 		original: "€10.18",
 		final: "€8.65",
@@ -79,6 +79,7 @@ export function productPage(
 			releaseDate: "2022-02-25",
 			publisher: "Northwind Interactive",
 			developers: ["Ironmoss", "Redbrook"],
+			supportedCountries: [],
 			minSpecs: {
 				os: "Windows 10 64-bit",
 				cpu: "Intel Core i5-4460",
@@ -87,9 +88,10 @@ export function productPage(
 				storage: "60 GB",
 			},
 		},
+		viewerCountry: "LT",
 		recommended: [
 			offer(),
-			offer({ sellerName: "NovaCodes", rating: "9.4", final: "€9.10" }),
+			offer({ sellerName: "NovaCodes", rating: "9.40", final: "€9.10" }),
 		],
 		others: [
 			offer({ sellerName: "KeyHarbor", verified: false, final: "€11.00" }),
