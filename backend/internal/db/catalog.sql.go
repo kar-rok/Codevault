@@ -79,9 +79,25 @@ SELECT _id, slug, name, type, platform, image_url, supported_countries,
 FROM products WHERE slug = $1
 `
 
-func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, error) {
+type GetProductBySlugRow struct {
+	ID                 uuid.UUID
+	Slug               string
+	Name               string
+	Type               ProductType
+	Platform           Platform
+	ImageUrl           pgtype.Text
+	SupportedCountries []string
+	Description        string
+	Languages          []string
+	ReleaseDate        pgtype.Date
+	Publisher          pgtype.Text
+	Developers         []string
+	MinSpecs           []byte
+}
+
+func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (GetProductBySlugRow, error) {
 	row := q.db.QueryRow(ctx, getProductBySlug, slug)
-	var i Product
+	var i GetProductBySlugRow
 	err := row.Scan(
 		&i.ID,
 		&i.Slug,
@@ -98,6 +114,61 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (Product, e
 		&i.MinSpecs,
 	)
 	return i, err
+}
+
+const listAllProducts = `-- name: ListAllProducts :many
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
+       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+FROM products p
+JOIN offers o ON o.product_id = p._id
+GROUP BY p._id
+ORDER BY p.name COLLATE "C", p.slug
+`
+
+type ListAllProductsRow struct {
+	ID                 uuid.UUID
+	Slug               string
+	Name               string
+	Type               ProductType
+	Platform           Platform
+	ImageUrl           pgtype.Text
+	SupportedCountries []string
+	Keywords           []string
+	OfferSellerIds     []uuid.UUID
+	OfferPrices        []int32
+}
+
+// Every product with at least one offer; same shape as ListCategoryProducts.
+func (q *Queries) ListAllProducts(ctx context.Context) ([]ListAllProductsRow, error) {
+	rows, err := q.db.Query(ctx, listAllProducts)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAllProductsRow
+	for rows.Next() {
+		var i ListAllProductsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Type,
+			&i.Platform,
+			&i.ImageUrl,
+			&i.SupportedCountries,
+			&i.Keywords,
+			&i.OfferSellerIds,
+			&i.OfferPrices,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listBrands = `-- name: ListBrands :many

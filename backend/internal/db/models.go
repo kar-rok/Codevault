@@ -268,6 +268,7 @@ type Product struct {
 	Publisher          pgtype.Text
 	Developers         []string
 	MinSpecs           []byte
+	Keywords           []string
 }
 
 type ProductCategory struct {

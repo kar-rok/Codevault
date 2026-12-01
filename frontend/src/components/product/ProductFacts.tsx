@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProductDetailView } from "@/lib/catalog/types";
+import { searchHref } from "@/lib/routes";
 import { countryName } from "./country";
 import { RegionRestrictions } from "./RegionRestrictions";
 
@@ -125,9 +126,8 @@ function Incompatible({
 					labels={labels}
 				/>
 			</p>
-			{/* TODO(search): /all?text= 404s until search exists; check this link once it lands. */}
 			<Link
-				href={`/${viewer.lang}/all?text=${encodeURIComponent(product.name)}`}
+				href={searchHref(viewer.lang, product.name)}
 				className="font-bold text-primary underline"
 			>
 				{labels.findOne}

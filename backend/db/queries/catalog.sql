@@ -13,6 +13,16 @@ WHERE pc.category_id = $1
 GROUP BY p._id
 ORDER BY p.name COLLATE "C", p.slug;
 
+-- name: ListAllProducts :many
+-- Every product with at least one offer; same shape as ListCategoryProducts.
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
+       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+FROM products p
+JOIN offers o ON o.product_id = p._id
+GROUP BY p._id
+ORDER BY p.name COLLATE "C", p.slug;
+
 -- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
        p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,

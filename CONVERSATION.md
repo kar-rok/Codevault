@@ -395,3 +395,27 @@ Restore the incompatible warning like Codevault's (country name, region restrict
 
 ## Claude
 Issue #19, branch feat/ISSUE-19. Proto ProductDetail.supported_countries; migration 0003 sellers_name_key; offers keyed by seller name. Popup = native <dialog> (RegionRestrictions); country names via Intl.DisplayNames; TODO(search) on the find link. Ratings toFixed(2).
+
+## User
+#19 merged. Next: search with Fuse (note Elasticsearch considered, rejected for a mock project). Results as you type, from 3 chars, rate-limited. Approach A (Fuse on Next.js server). Recent searches in localStorage. Design approved; plan approved, go.
+
+## Claude
+Issue #21, branch feat/ISSUE-21. Backend ListProducts RPC (cached catalog:v2:all-products). Next.js /api/search (Fuse, ≤6, 400 >100 chars, 502 backend down). /{lang}/all results page; `all` reserved; find-one link uses searchHref. Header: one debounced (300 ms) request shared by inline+overlay, stale aborted/ignored, Enter/See all → /all. Recent searches: useRecentSearches (localStorage, max 5, dedupe to top, storage errors tolerated). Final review pending.
+
+## User
+Products need keywords (GTA -> grand theft auto) for more search hits. Schema change approved; needs migration.
+
+## Claude
+Migration 0004 products.keywords text[] (default '{}'); seed keywords for every product (mock). Proto Product.keywords (ListProducts only). Fuse: name 0.6, keywords 0.25, platform 0.1, region 0.05. Keywords not sent to the browser.
+
+## User
+"Find one for your country" (GTA V Premium) also listed Spotify Premium 3 Months; recent searches shown upper case; search bar clears after a search.
+
+## Claude
+Fuse hits now cut at 0.4 worse than the best match (drops one-shared-word matches, keeps typos/keyword hits). Recent searches show as typed. Enter / picking a result or suggestion keeps the searched text in the field; Escape/backdrop/back still clear it.
+
+## User
+Clicking an item after a search should clear the search bar.
+
+## Claude
+Opening a product from the dropdown clears the field (query still saved to recent). Field also clears when the route leaves /{lang}/all (e.g. clicking a card on the results page).

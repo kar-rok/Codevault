@@ -22,6 +22,8 @@ export type ProductView = {
 	discountPercent: number;
 	regionLabel: string;
 	compatible: boolean;
+	/** Extra search terms; only set on products listed for search. */
+	keywords?: string[];
 };
 
 export type BrandView = { slug: string; title: string; imageUrl: string };
@@ -85,4 +87,6 @@ export interface CatalogSource {
 	getCategory(slug: string, country: string): Promise<CategoryView | null>;
 	/** null when the product doesn't exist. */
 	getProduct(slug: string, country: string): Promise<ProductPageView | null>;
+	/** Every product that has offers, ordered by name. */
+	listProducts(country: string): Promise<ProductView[]>;
 }

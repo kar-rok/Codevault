@@ -90,6 +90,13 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 				})),
 			};
 		},
+		async listProducts(country) {
+			const res = await c().listProducts({ viewerCountry: country });
+			return res.products.map((p) => ({
+				...toView(p),
+				keywords: p.keywords,
+			}));
+		},
 		getCategory(slug, country) {
 			return orNull(async () => {
 				const res = await c().listCategoryProducts({

@@ -17,7 +17,7 @@ type CategoryPage struct {
 
 // ProductPage is a product with its offers and their sellers' stats.
 type ProductPage struct {
-	Product db.Product
+	Product db.GetProductBySlugRow
 	Offers  []db.ListProductOffersRow
 }
 
@@ -28,6 +28,8 @@ type Store interface {
 	Brands(ctx context.Context) ([]db.ListBrandsRow, error)
 	// CategoryPage returns pgx.ErrNoRows when the category does not exist.
 	CategoryPage(ctx context.Context, slug string) (CategoryPage, error)
+	// AllProducts returns every product with offers, ordered by name.
+	AllProducts(ctx context.Context) ([]db.ListAllProductsRow, error)
 	// Sales returns global sales not ended at now, including future ones.
 	Sales(ctx context.Context, now time.Time) ([]db.ListUpcomingGlobalSalesRow, error)
 	Regions(ctx context.Context) ([]db.ListRegionsRow, error)
@@ -46,6 +48,10 @@ func (s pgStore) LandingItems(ctx context.Context) ([]db.ListCollectionProductsR
 
 func (s pgStore) Brands(ctx context.Context) ([]db.ListBrandsRow, error) {
 	return s.q.ListBrands(ctx)
+}
+
+func (s pgStore) AllProducts(ctx context.Context) ([]db.ListAllProductsRow, error) {
+	return s.q.ListAllProducts(ctx)
 }
 
 func (s pgStore) CategoryPage(ctx context.Context, slug string) (CategoryPage, error) {

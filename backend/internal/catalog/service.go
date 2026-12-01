@@ -94,6 +94,27 @@ func (s *Service) ListCategoryProducts(ctx context.Context, req *catalogv1.ListC
 	return resp, nil
 }
 
+// ListProducts returns every offered product, priced for this request.
+func (s *Service) ListProducts(ctx context.Context, req *catalogv1.ListProductsRequest) (*catalogv1.ListProductsResponse, error) {
+	rows, err := s.store.AllProducts(ctx)
+	if err != nil {
+		return nil, internal(err)
+	}
+	pricer, err := s.pricer(ctx, req.GetViewerCountry())
+	if err != nil {
+		return nil, err
+	}
+	resp := &catalogv1.ListProductsResponse{}
+	for _, it := range rows {
+		p := pricer.product(productFields{
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferSellerIds, it.OfferPrices,
+		})
+		p.Keywords = it.Keywords
+		resp.Products = append(resp.Products, p)
+	}
+	return resp, nil
+}
+
 // GetProduct returns a product page with offers ranked for this request.
 func (s *Service) GetProduct(ctx context.Context, req *catalogv1.GetProductRequest) (*catalogv1.GetProductResponse, error) {
 	page, err := s.store.ProductPage(ctx, req.GetSlug())

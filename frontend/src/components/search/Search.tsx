@@ -7,16 +7,24 @@ import {
 	TrendingUp,
 	X,
 } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
 	createContext,
 	type ReactNode,
 	type RefObject,
 	use,
 	useEffect,
+	useId,
 	useRef,
 	useState,
 } from "react";
 import { useHeaderMode } from "@/components/layout/HeaderMode";
+import type { Platform } from "@/lib/catalog/types";
+import { productHref, searchHref } from "@/lib/routes";
+import { MIN_QUERY } from "@/lib/search/limits";
+import { useRecentSearches } from "./useRecentSearches";
+import { type SearchResults, useSearchResults } from "./useSearchResults";
 
 type SearchLabels = {
 	open: string;
@@ -27,19 +35,32 @@ type SearchLabels = {
 	recent: string;
 	removeRecent: string;
 	trending: string;
-	recentItems: string[];
+	loading: string;
+	noResults: string;
+	error: string;
+	seeAll: string;
 	trendingItems: string[];
 };
 
 type SearchState = {
 	labels: SearchLabels;
+	platforms: Record<Platform, string>;
+	lang: string;
 	open: boolean;
 	query: string;
 	recent: string[];
 	setQuery: (q: string) => void;
 	removeRecent: (item: string) => void;
+	/** Saves text (default: the typed query) to recent searches, then closes. */
+	pick: (text?: string) => void;
+	/** Saves the typed query, then closes with an empty field (a product was opened). */
+	openProduct: () => void;
 	openSearch: (from?: HTMLElement | null) => void;
 	close: () => void;
+	/** One request shared by the inline dropdown and the overlay. */
+	live: SearchResults;
+	/** Opens the results page for the typed text. */
+	submit: () => void;
 	compact: boolean | null;
 	inlineInput: RefObject<HTMLInputElement | null>;
 	overlayInput: RefObject<HTMLInputElement | null>;
@@ -59,18 +80,25 @@ function useSearch() {
 // Header mode comes from HeaderModeProvider; `compact` overrides it (tests).
 export function SearchProvider({
 	labels,
+	platforms,
+	lang,
 	children,
 	compact: forced,
 }: {
 	labels: SearchLabels;
+	platforms: Record<Platform, string>;
+	lang: string;
 	children: ReactNode;
 	compact?: boolean;
 }) {
 	const mode = useHeaderMode();
 	const compact = forced ?? mode.compact;
+	const router = useRouter();
+	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
-	const [recent, setRecent] = useState(labels.recentItems);
+	const live = useSearchResults(query, lang);
+	const recent = useRecentSearches();
 	const opener = useRef<HTMLElement | null>(null);
 	const inlineInput = useRef<HTMLInputElement>(null);
 	const overlayInput = useRef<HTMLInputElement>(null);
@@ -93,29 +121,57 @@ export function SearchProvider({
 		};
 	});
 
-	function close() {
+	// After a search the field keeps what was searched; dismissing clears it.
+	function close(keep = "") {
 		setOpen(false);
-		setQuery("");
+		setQuery(keep);
 		inlineInput.current?.blur();
 		opener.current?.focus();
 		opener.current = null;
 	}
 
+	// The searched text stays only on the results page; opening a product
+	// (e.g. a card there) clears it.
+	useEffect(() => {
+		if (pathname !== searchHref(lang, "").split("?")[0]) setQuery("");
+	}, [pathname, lang]);
+
+	function submit() {
+		const text = query.trim();
+		if (!text) return;
+		recent.add(text);
+		router.push(searchHref(lang, text));
+		close(text);
+	}
+
 	const value: SearchState = {
 		labels,
+		platforms,
+		lang,
 		open,
 		query,
-		recent,
+		recent: recent.recent,
 		setQuery: (q) => {
 			setQuery(q);
 			setOpen(true);
 		},
-		removeRecent: (item) => setRecent((r) => r.filter((x) => x !== item)),
+		removeRecent: recent.remove,
+		openProduct: () => {
+			recent.add(query);
+			close();
+		},
+		pick: (text) => {
+			const picked = (text ?? query).trim();
+			recent.add(picked);
+			close(picked);
+		},
 		openSearch: (from) => {
 			opener.current = from ?? null;
 			setOpen(true);
 		},
 		close,
+		submit,
+		live,
 		compact,
 		inlineInput,
 		overlayInput,
@@ -127,8 +183,68 @@ export function SearchProvider({
 const row =
 	"flex w-full items-center gap-3 border-b border-surface py-2.5 text-left text-sm";
 
+// Below MIN_QUERY the panel suggests searches; from there it shows results.
+function Panel() {
+	const { query } = useSearch();
+	return query.trim().length >= MIN_QUERY ? <Results /> : <Suggestions />;
+}
+
+function Results() {
+	const { labels, platforms, lang, query, pick, openProduct, live } =
+		useSearch();
+	const { status, results } = live;
+	const message =
+		status === "error"
+			? labels.error
+			: status === "done" && results.length === 0
+				? labels.noResults
+				: status !== "done"
+					? labels.loading
+					: null;
+	return (
+		<div className="flex flex-col px-4 py-4">
+			{/* Always mounted so screen readers announce changes. */}
+			<p
+				role="status"
+				className={message ? "py-2.5 text-sm text-muted-2" : "sr-only"}
+			>
+				{message}
+			</p>
+			{!message && (
+				<ul>
+					{results.map((p) => (
+						<li key={p.slug}>
+							<Link
+								href={productHref(lang, p.slug)}
+								onClick={openProduct}
+								className={`${row} hover:text-primary`}
+							>
+								<SearchIcon aria-hidden size={16} className="shrink-0" />
+								<span className="flex min-w-0 flex-1 flex-col">
+									<span className="truncate font-bold">{p.name}</span>
+									<span className="text-xs text-muted-2">
+										{platforms[p.platform]} · {p.regionLabel}
+									</span>
+								</span>
+								<span className="font-bold">{p.final}</span>
+							</Link>
+						</li>
+					))}
+				</ul>
+			)}
+			<Link
+				href={searchHref(lang, query.trim())}
+				onClick={() => pick()}
+				className="pt-3 text-sm font-bold text-primary underline"
+			>
+				{labels.seeAll}
+			</Link>
+		</div>
+	);
+}
+
 function Suggestions() {
-	const { labels, recent, removeRecent } = useSearch();
+	const { labels, lang, recent, removeRecent, pick } = useSearch();
 	return (
 		<div className="flex flex-col gap-5 px-4 py-4">
 			{recent.length > 0 && (
@@ -138,7 +254,13 @@ function Suggestions() {
 						{recent.map((item) => (
 							<li key={item} className={row}>
 								<History aria-hidden size={16} className="shrink-0" />
-								<span className="flex-1 uppercase">{item}</span>
+								<Link
+									href={searchHref(lang, item)}
+									onClick={() => pick(item)}
+									className="flex-1 hover:text-primary"
+								>
+									{item}
+								</Link>
 								<button
 									type="button"
 									aria-label={`${labels.removeRecent}: ${item}`}
@@ -158,7 +280,13 @@ function Suggestions() {
 					{labels.trendingItems.map((item) => (
 						<li key={item} className={`${row} font-bold last:border-b-0`}>
 							<TrendingUp aria-hidden size={16} className="shrink-0" />
-							{item}
+							<Link
+								href={searchHref(lang, item)}
+								onClick={() => pick(item)}
+								className="flex-1 hover:text-primary"
+							>
+								{item}
+							</Link>
 						</li>
 					))}
 				</ul>
@@ -226,8 +354,17 @@ export function SearchInline() {
 }
 
 function InlineField() {
-	const { labels, open, query, setQuery, openSearch, close, inlineInput } =
-		useSearch();
+	const {
+		labels,
+		open,
+		query,
+		setQuery,
+		openSearch,
+		close,
+		submit,
+		inlineInput,
+	} = useSearch();
+	const panelId = useId();
 	return (
 		<div className={`relative ${open ? "z-50" : ""}`}>
 			{open && (
@@ -236,7 +373,7 @@ function InlineField() {
 					tabIndex={-1}
 					aria-hidden="true"
 					data-testid="search-backdrop"
-					onClick={close}
+					onClick={() => close()}
 					className="fixed inset-0 cursor-default bg-backdrop"
 				/>
 			)}
@@ -251,20 +388,28 @@ function InlineField() {
 				<input
 					ref={inlineInput}
 					type="search"
+					role="combobox"
+					aria-expanded={open}
+					aria-controls={panelId}
+					aria-autocomplete="list"
 					aria-label={labels.inlinePlaceholder}
 					placeholder={labels.inlinePlaceholder}
 					value={query}
 					onFocus={() => openSearch()}
 					onChange={(e) => setQuery(e.target.value)}
+					onKeyDown={(e) => {
+						if (e.key === "Enter") submit();
+					}}
 					className="w-full min-w-0 bg-transparent text-base font-bold text-foreground placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
 				/>
 			</label>
 			{open && (
 				<div
+					id={panelId}
 					data-testid="search-dropdown"
 					className="absolute inset-x-0 top-full max-h-[70vh] overflow-y-auto bg-surface-2 shadow-xl shadow-shadow"
 				>
-					<Suggestions />
+					<Panel />
 				</div>
 			)}
 		</div>
@@ -280,6 +425,7 @@ export function SearchOverlay() {
 		setQuery,
 		openSearch,
 		close,
+		submit,
 		compact,
 		overlayInput,
 	} = useSearch();
@@ -305,7 +451,7 @@ export function SearchOverlay() {
 						<button
 							type="button"
 							aria-label={labels.back}
-							onClick={close}
+							onClick={() => close()}
 							className="flex size-10 shrink-0 items-center justify-center text-muted-2"
 						>
 							<ArrowLeft aria-hidden size={20} />
@@ -317,6 +463,9 @@ export function SearchOverlay() {
 							placeholder={labels.overlayPlaceholder}
 							value={query}
 							onChange={(e) => setQuery(e.target.value)}
+							onKeyDown={(e) => {
+								if (e.key === "Enter") submit();
+							}}
 							className="h-10 min-w-0 flex-1 bg-transparent text-lg font-bold text-foreground placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
 						/>
 						<button
@@ -328,7 +477,7 @@ export function SearchOverlay() {
 							<X aria-hidden size={24} />
 						</button>
 					</div>
-					<Suggestions />
+					<Panel />
 				</div>
 			)}
 		</div>

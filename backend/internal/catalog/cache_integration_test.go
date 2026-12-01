@@ -75,9 +75,14 @@ func (f *fakeStore) ProductPage(_ context.Context, slug string) (catalog.Product
 		return catalog.ProductPage{}, pgx.ErrNoRows
 	}
 	return catalog.ProductPage{
-		Product: db.Product{Slug: slug, Name: "Elden Ring", MinSpecs: []byte(`{"os":"Windows"}`)},
+		Product: db.GetProductBySlugRow{Slug: slug, Name: "Elden Ring", MinSpecs: []byte(`{"os":"Windows"}`)},
 		Offers:  []db.ListProductOffersRow{{SellerName: "PixelVault", PriceCents: 999, SellerRating: 9.8}},
 	}, nil
+}
+
+func (f *fakeStore) AllProducts(context.Context) ([]db.ListAllProductsRow, error) {
+	f.hit("all-products")
+	return []db.ListAllProductsRow{{Slug: "abc", Name: "Abc"}}, nil
 }
 
 func (f *fakeStore) Regions(context.Context) ([]db.ListRegionsRow, error) {
@@ -123,6 +128,7 @@ func TestCachedStore(t *testing.T) {
 			{"sales", "catalog:v2:sales", func() (any, error) { return s.Sales(ctx, now) }},
 			{"category:games", "catalog:v2:category:games", func() (any, error) { return s.CategoryPage(ctx, "games") }},
 			{"product:elden-ring", "catalog:v2:product:elden-ring", func() (any, error) { return s.ProductPage(ctx, "elden-ring") }},
+			{"all-products", "catalog:v2:all-products", func() (any, error) { return s.AllProducts(ctx) }},
 		}
 		for _, c := range calls {
 			first, err := c.call()
@@ -143,7 +149,7 @@ func TestCachedStore(t *testing.T) {
 		}
 		keys, _ := rdb.Keys(ctx, "*").Result()
 		slices.Sort(keys)
-		want := []string{"catalog:v2:brands", "catalog:v2:category:games", "catalog:v2:landing-items", "catalog:v2:product:elden-ring", "catalog:v2:regions", "catalog:v2:sales"}
+		want := []string{"catalog:v2:all-products", "catalog:v2:brands", "catalog:v2:category:games", "catalog:v2:landing-items", "catalog:v2:product:elden-ring", "catalog:v2:regions", "catalog:v2:sales"}
 		if !slices.Equal(keys, want) {
 			t.Errorf("keys = %v, want %v", keys, want)
 		}

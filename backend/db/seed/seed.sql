@@ -85,6 +85,55 @@ INSERT INTO products (slug, name, type, platform, image_url, supported_countries
   ('offerless-test-game-pc-steam-key-global', 'Offerless Test Game', 'digital_key', 'steam', NULL, '{}', 'Mock product with no offers.', '{}', NULL, NULL, '{}', NULL);
 
 -- One offer per seller per product; extra sellers price at least 20% above the base offer.
+-- Search keywords: abbreviations and alternate names (mock).
+UPDATE products p SET keywords = k.keywords
+FROM (VALUES
+  ('elden-ring-pc-steam-key-global', ARRAY['elden', 'fromsoftware', 'souls', 'open world rpg']),
+  ('cyberpunk-2077-pc-steam-key-europe', ARRAY['cyberpunk', 'cp2077', 'night city', 'cd projekt']),
+  ('hollow-knight-pc-steam-key-global', ARRAY['metroidvania', 'team cherry', 'silksong']),
+  ('stardew-valley-pc-steam-key-baltics', ARRAY['stardew', 'farming', 'concernedape']),
+  ('red-dead-redemption-2-pc-steam-key-global', ARRAY['rdr2', 'red dead', 'rockstar', 'western']),
+  ('the-witcher-3-pc-steam-key-north-america', ARRAY['witcher', 'geralt', 'wild hunt', 'cd projekt']),
+  ('hades-pc-steam-key-europe', ARRAY['supergiant', 'roguelike']),
+  ('celeste-nintendo-switch-key-global', ARRAY['platformer', 'indie']),
+  ('baldurs-gate-3-pc-steam-key-europe', ARRAY['bg3', 'baldurs gate', 'larian', 'dnd']),
+  ('starfield-xbox-key-global', ARRAY['bethesda', 'space rpg']),
+  ('fifa-26-pc-ea-app-key-baltics', ARRAY['ea fc', 'ea sports fc', 'football', 'soccer']),
+  ('fortnite-v-bucks-1000-key-global', ARRAY['vbucks', 'v bucks', 'epic games']),
+  ('gta-v-premium-pc-steam-key-north-america', ARRAY['grand theft auto', 'grand theft auto v', 'gta 5', 'gta5', 'rockstar']),
+  ('minecraft-key-europe', ARRAY['mojang', 'block game', 'java edition']),
+  ('terraria-pc-steam-key-global', ARRAY['sandbox', 're-logic']),
+  ('sea-of-thieves-xbox-key-europe', ARRAY['sot', 'pirates', 'rare']),
+  ('forza-horizon-5-xbox-key-global', ARRAY['fh5', 'forza', 'racing']),
+  ('mario-kart-8-deluxe-nintendo-switch-key-baltics', ARRAY['mk8', 'mario kart', 'racing']),
+  ('zelda-tears-of-the-kingdom-nintendo-switch-key-global', ARRAY['totk', 'legend of zelda', 'link']),
+  ('dark-souls-iii-pc-steam-key-north-america', ARRAY['ds3', 'dark souls 3', 'fromsoftware']),
+  ('sekiro-pc-steam-key-europe', ARRAY['shadows die twice', 'fromsoftware']),
+  ('doom-eternal-pc-steam-key-global', ARRAY['id software', 'fps', 'shooter']),
+  ('portal-2-pc-steam-key-europe', ARRAY['valve', 'puzzle']),
+  ('half-life-alyx-pc-steam-key-global', ARRAY['hl alyx', 'valve', 'vr']),
+  ('ghost-of-tsushima-psn-key-baltics', ARRAY['got', 'samurai', 'sucker punch']),
+  ('god-of-war-psn-key-global', ARRAY['gow', 'kratos', 'santa monica']),
+  ('spider-man-2-psn-key-north-america', ARRAY['spiderman', 'marvel', 'insomniac']),
+  ('halo-infinite-xbox-key-europe', ARRAY['master chief', '343', 'shooter']),
+  ('gears-5-xbox-key-global', ARRAY['gears of war', 'shooter']),
+  ('assassins-creed-mirage-pc-ubisoft-key-europe', ARRAY['ac mirage', 'assassins creed', 'ubisoft']),
+  ('steam-gift-card-10-eur-pc-steam-key-global', ARRAY['steam wallet', 'steam credit', 'gift card']),
+  ('steam-gift-card-20-eur-pc-steam-key-europe', ARRAY['steam wallet', 'steam credit', 'gift card']),
+  ('steam-gift-card-50-eur-pc-steam-key-global', ARRAY['steam wallet', 'steam credit', 'gift card']),
+  ('psn-card-20-eur-psn-key-europe', ARRAY['playstation', 'playstation network', 'psn wallet', 'gift card']),
+  ('psn-card-50-eur-psn-key-global', ARRAY['playstation', 'playstation network', 'psn wallet', 'gift card']),
+  ('xbox-gift-card-25-eur-xbox-key-europe', ARRAY['microsoft', 'xbox credit', 'gift card']),
+  ('xbox-game-pass-ultimate-1-month-xbox-key-global', ARRAY['game pass', 'gpu', 'xgpu', 'subscription']),
+  ('nintendo-eshop-25-eur-nintendo-switch-key-europe', ARRAY['eshop', 'nintendo credit', 'gift card']),
+  ('amazon-gift-card-25-eur-key-global', ARRAY['amazon', 'gift card', 'voucher']),
+  ('apple-gift-card-25-eur-key-europe', ARRAY['itunes', 'app store', 'gift card']),
+  ('spotify-premium-3-months-key-global', ARRAY['music', 'subscription']),
+  ('netflix-gift-card-25-eur-key-europe', ARRAY['streaming', 'subscription', 'gift card']),
+  ('offerless-test-game-pc-steam-key-global', ARRAY['test'])
+) AS k(slug, keywords)
+WHERE p.slug = k.slug;
+
 INSERT INTO offers (product_id, seller_id, price_cents)
 SELECT p._id, s._id, v.price FROM (VALUES
   ('elden-ring-pc-steam-key-global', 'PixelVault', 999),

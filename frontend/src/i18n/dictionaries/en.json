@@ -306,7 +306,10 @@
 		"recent": "Recent searches",
 		"removeRecent": "Remove from recent searches",
 		"trending": "Trending searches",
-		"recentItems": ["Payday 3"],
+		"loading": "Searching…",
+		"noResults": "No products found",
+		"error": "Search is unavailable right now",
+		"seeAll": "See all results",
 		"trendingItems": [
 			"grand theft auto vi",
 			"gta grand theft auto vi",
@@ -400,5 +403,10 @@
 			"noMatch": "No countries match.",
 			"close": "Close"
 		}
+	},
+	"searchPage": {
+		"title": "Results for “{query}”",
+		"empty": "No results for “{query}”",
+		"tooShort": "Type at least 3 characters to search"
 	}
 }
