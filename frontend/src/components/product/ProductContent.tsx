@@ -7,17 +7,25 @@ import { OfferSection } from "./OfferSection";
 import { ProductHero } from "./ProductHero";
 import { TrustBadges } from "./TrustBadges";
 
-type ProductContentProps = { page: ProductPageView; dict: Dictionary };
+type ProductContentProps = {
+	page: ProductPageView;
+	dict: Dictionary;
+	lang: string;
+};
 
 // Codevault layout: hero, offers and details on the left; featured offer and
 // trust panels in a right column on desktop; stacked on smaller screens.
-export function ProductContent({ page, dict }: ProductContentProps) {
+export function ProductContent({ page, dict, lang }: ProductContentProps) {
 	const { product } = page;
 	const labels = dict.product;
 	return (
 		<div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,27%)]">
 			<div className="flex flex-col gap-6">
-				<ProductHero product={product} dict={dict} />
+				<ProductHero
+					product={product}
+					dict={dict}
+					viewer={{ lang, country: page.viewerCountry }}
+				/>
 				<Offers page={page} labels={labels} />
 				{product.description && (
 					<DetailSection title={labels.description}>
@@ -51,7 +59,7 @@ export function ProductContent({ page, dict }: ProductContentProps) {
 	);
 }
 
-function Featured({ page, dict }: ProductContentProps) {
+function Featured({ page, dict }: Pick<ProductContentProps, "page" | "dict">) {
 	const all = [...page.recommended, ...page.others];
 	if (all.length === 0) return null;
 	return (

@@ -21,7 +21,7 @@ export default async function ProductPage({
 	return (
 		<main className="flex-1 bg-bg-1">
 			<div className="w-full page-x py-8">
-				<ProductContent page={page} dict={dict} />
+				<ProductContent page={page} dict={dict} lang={lang} />
 			</div>
 		</main>
 	);

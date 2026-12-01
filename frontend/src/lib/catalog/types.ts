@@ -53,6 +53,8 @@ export type ProductDetailView = ProductView & {
 	publisher: string | null;
 	developers: string[];
 	minSpecs: MinSpecsView | null;
+	/** ISO 3166-1 alpha-2 codes; empty means global. */
+	supportedCountries: string[];
 };
 
 export type OfferView = {
@@ -67,6 +69,8 @@ export type OfferView = {
 
 export type ProductPageView = {
 	product: ProductDetailView;
+	/** ISO 3166-1 alpha-2 code the page was priced for. */
+	viewerCountry: string;
 	/** Up to 3, ranked by the backend. */
 	recommended: OfferView[];
 	/** Cheapest first. */
