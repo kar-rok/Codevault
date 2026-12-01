@@ -8,7 +8,7 @@ import {
 	X,
 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
 	createContext,
 	type ReactNode,
@@ -53,6 +53,8 @@ type SearchState = {
 	removeRecent: (item: string) => void;
 	/** Saves text (default: the typed query) to recent searches, then closes. */
 	pick: (text?: string) => void;
+	/** Saves the typed query, then closes with an empty field (a product was opened). */
+	openProduct: () => void;
 	openSearch: (from?: HTMLElement | null) => void;
 	close: () => void;
 	/** One request shared by the inline dropdown and the overlay. */
@@ -92,6 +94,7 @@ export function SearchProvider({
 	const mode = useHeaderMode();
 	const compact = forced ?? mode.compact;
 	const router = useRouter();
+	const pathname = usePathname();
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const live = useSearchResults(query, lang);
@@ -127,6 +130,12 @@ export function SearchProvider({
 		opener.current = null;
 	}
 
+	// The searched text stays only on the results page; opening a product
+	// (e.g. a card there) clears it.
+	useEffect(() => {
+		if (pathname !== searchHref(lang, "").split("?")[0]) setQuery("");
+	}, [pathname, lang]);
+
 	function submit() {
 		const text = query.trim();
 		if (!text) return;
@@ -147,6 +156,10 @@ export function SearchProvider({
 			setOpen(true);
 		},
 		removeRecent: recent.remove,
+		openProduct: () => {
+			recent.add(query);
+			close();
+		},
 		pick: (text) => {
 			const picked = (text ?? query).trim();
 			recent.add(picked);
@@ -177,7 +190,8 @@ function Panel() {
 }
 
 function Results() {
-	const { labels, platforms, lang, query, pick, live } = useSearch();
+	const { labels, platforms, lang, query, pick, openProduct, live } =
+		useSearch();
 	const { status, results } = live;
 	const message =
 		status === "error"
@@ -202,7 +216,7 @@ function Results() {
 						<li key={p.slug}>
 							<Link
 								href={productHref(lang, p.slug)}
-								onClick={() => pick()}
+								onClick={openProduct}
 								className={`${row} hover:text-primary`}
 							>
 								<SearchIcon aria-hidden size={16} className="shrink-0" />

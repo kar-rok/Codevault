@@ -13,7 +13,11 @@ import { SearchInline, SearchOverlay, SearchProvider } from "./Search";
 import { RECENT_KEY } from "./useRecentSearches";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+let pathname = "/en";
+vi.mock("next/navigation", () => ({
+	useRouter: () => ({ push }),
+	usePathname: () => pathname,
+}));
 
 const elden: ProductView = {
 	slug: "elden-ring-pc-steam-key-global",
@@ -36,6 +40,7 @@ const savedRecent = () => JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]");
 beforeEach(() => {
 	localStorage.setItem(RECENT_KEY, JSON.stringify(["Payday 3"]));
 	results = [elden];
+	pathname = "/en";
 	push.mockReset();
 	fetchMock.mockClear();
 	vi.stubGlobal("fetch", fetchMock);
@@ -295,13 +300,25 @@ describe("Search", () => {
 		expect(inline()).toHaveValue("elden ring");
 	});
 
-	it("keeps the searched text after picking a result", async () => {
+	it("clears the field when a result is opened", async () => {
 		setup();
 		await userEvent.type(inline(), "eldn");
 		await userEvent.click(
 			await dropdown().findByRole("link", { name: /Elden Ring/ }),
 		);
-		expect(inline()).toHaveValue("eldn");
+		expect(inline()).toHaveValue("");
+	});
+
+	it("clears the field when leaving the results page for a product", async () => {
+		pathname = "/en";
+		const { rerender } = setup();
+		await userEvent.type(inline(), "elden{Enter}");
+		pathname = "/en/all";
+		rerender(ui());
+		expect(inline()).toHaveValue("elden");
+		pathname = "/en/elden-ring-pc-steam-key-global";
+		rerender(ui());
+		expect(inline()).toHaveValue("");
 	});
 
 	it("puts a picked suggestion in the field", async () => {
