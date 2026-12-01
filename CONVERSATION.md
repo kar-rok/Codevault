@@ -41,3 +41,33 @@ commit it
 
 ## Claude
 Bootstrap commit on `dev` (renamed from master), `prod` branched from it.
+
+## User
+Sure, make it public.
+
+## Claude
+Created public repo, pushed `dev` + `prod`, default branch `dev`.
+
+## User
+Make it private for now until done, then public.
+
+## Claude
+Switched repo visibility to private.
+
+## User
+Commit now but bundle with next changes; not worth issue/PR cycle.
+
+## Claude
+Kept log uncommitted on `dev`; becomes first commit on next work branch.
+
+## User
+Start agent for Go semantics (Effective Go); React: Biome lint, Vitest; commit after.
+
+## Claude
+Issue #1, branch feat/ISSUE-1. Added references/go.md (agent summary of Effective Go) and React tooling rules to code-conventions. 3 commits, awaiting testing.
+
+## User
+Skills need testing on real code later (none yet). For now squash, push, open PR and merge it.
+
+## Claude
+Squashed, pushed, opened and merged PR, closed issue #1.
