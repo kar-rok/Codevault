@@ -1,9 +1,9 @@
 import Fuse from "fuse.js";
 import type { Platform, ProductView } from "@/lib/catalog/types";
 
-/** Shorter queries match too much to be useful. */
-export const MIN_QUERY = 3;
-export const MAX_QUERY = 100;
+import { MIN_QUERY } from "./limits";
+
+export { MAX_QUERY, MIN_QUERY } from "./limits";
 
 // Fuzzy match on name (mostly), platform and region, so typos still find
 // the product. Kept behind this function so a search service could replace it.
