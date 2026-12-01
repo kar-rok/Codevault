@@ -1,0 +1,19 @@
+import "server-only";
+import { type Client, createClient } from "@connectrpc/connect";
+import { createGrpcTransport } from "@connectrpc/connect-node";
+import { RandomNumberService } from "@/gen/eneba/random/v1/random_number_service_pb";
+
+const DEFAULT_BACKEND_URL = "http://localhost:50051";
+
+let client: Client<typeof RandomNumberService> | undefined;
+
+function backendTransport() {
+	return createGrpcTransport({
+		baseUrl: process.env.BACKEND_GRPC_URL ?? DEFAULT_BACKEND_URL,
+	});
+}
+
+export function randomNumberClient(): Client<typeof RandomNumberService> {
+	client ??= createClient(RandomNumberService, backendTransport());
+	return client;
+}

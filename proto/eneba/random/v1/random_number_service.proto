@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package eneba.random.v1;
+
+import "buf/validate/validate.proto";
+
+// RandomNumberService generates random numbers.
+service RandomNumberService {
+  // GetRandomNumber returns a random number within an inclusive range.
+  rpc GetRandomNumber(GetRandomNumberRequest) returns (GetRandomNumberResponse);
+}
+
+// GetRandomNumberRequest is the inclusive range to pick from.
+message GetRandomNumberRequest {
+  option (buf.validate.message).cel = {
+    id: "min_lte_max"
+    message: "min must be less than or equal to max"
+    expression: "this.min <= this.max"
+  };
+
+  // Lower bound, inclusive.
+  int32 min = 1 [(buf.validate.field).int32 = {
+    gte: -1000000
+    lte: 1000000
+  }];
+  // Upper bound, inclusive.
+  int32 max = 2 [(buf.validate.field).int32 = {
+    gte: -1000000
+    lte: 1000000
+  }];
+}
+
+// GetRandomNumberResponse holds the generated number.
+message GetRandomNumberResponse {
+  // Generated number within the requested range.
+  int32 value = 1;
+}
