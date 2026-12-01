@@ -7,12 +7,15 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 
 	catalogv1 "github.com/Trol/Eneba/backend/gen/eneba/catalog/v1"
 	"github.com/Trol/Eneba/backend/internal/testdb"
+	"github.com/Trol/Eneba/backend/internal/testredis"
 )
 
 func TestCatalogService(t *testing.T) {
@@ -156,4 +159,162 @@ func find(products []*catalogv1.Product, name string) *catalogv1.Product {
 		}
 	}
 	return nil
+}
+
+// TestSaleWindow inserts its own sale, so it gets its own database.
+func TestSaleWindow(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Pool(t, testdb.Start(t))
+	base := time.Now()
+	now := base
+	client := testdb.CatalogClientAt(t, pool, func() time.Time { return now })
+
+	list := func() []*catalogv1.Product {
+		t.Helper()
+		resp, err := client.ListCategoryProducts(ctx, &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp.GetProducts()
+	}
+	var target *catalogv1.Product
+	for _, p := range list() {
+		if p.GetDiscountPercent() == 0 {
+			target = p
+			break
+		}
+	}
+	if target == nil {
+		t.Fatal("no undiscounted product in games")
+	}
+	_, err := pool.Exec(ctx, `
+		WITH s AS (
+			INSERT INTO sales (kind, discount_kind, discount_value, starts_at, ends_at)
+			VALUES ('global', 'percent', 50, $2, $3) RETURNING _id)
+		INSERT INTO sale_products (sale_id, product_id)
+		SELECT s._id, p._id FROM s, products p WHERE p.slug_id = $1`,
+		target.GetSlugId(), base.Add(time.Hour), base.Add(2*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	discount := func() int32 {
+		for _, p := range list() {
+			if p.GetSlugId() == target.GetSlugId() {
+				return p.GetDiscountPercent()
+			}
+		}
+		t.Fatal("target vanished")
+		return 0
+	}
+	if d := discount(); d != 0 {
+		t.Errorf("before start: discount %d, want 0", d)
+	}
+	now = base.Add(90 * time.Minute)
+	if d := discount(); d != 50 {
+		t.Errorf("during sale: discount %d, want 50", d)
+	}
+	now = base.Add(3 * time.Hour)
+	if d := discount(); d != 0 {
+		t.Errorf("after end: discount %d, want 0", d)
+	}
+}
+
+func TestCatalogServiceCached(t *testing.T) {
+	ctx := context.Background()
+	dsn := testdb.Start(t)
+	rdb := testredis.Start(t)
+	base := time.Now()
+	now := base
+	clock := func() time.Time { return now }
+	plain := testdb.CatalogClientAt(t, testdb.Pool(t, dsn), clock)
+	cachedPool := testdb.Pool(t, dsn)
+	cached := testdb.CachedCatalogClient(t, cachedPool, rdb, clock)
+
+	landing := &catalogv1.GetLandingRequest{ViewerCountry: "LT"}
+	games := &catalogv1.ListCategoryProductsRequest{Slug: "games", ViewerCountry: "LT"}
+
+	// Sale on one games product, live at base only.
+	first, err := plain.ListCategoryProducts(ctx, games)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var target string
+	for _, p := range first.GetProducts() {
+		if p.GetDiscountPercent() == 0 {
+			target = p.GetSlugId()
+			break
+		}
+	}
+	if _, err := cachedPool.Exec(ctx, `
+		WITH s AS (
+			INSERT INTO sales (kind, discount_kind, discount_value, starts_at, ends_at)
+			VALUES ('global', 'percent', 50, $2, $3) RETURNING _id)
+		INSERT INTO sale_products (sale_id, product_id)
+		SELECT s._id, p._id FROM s, products p WHERE p.slug_id = $1`,
+		target, base.Add(-time.Hour), base.Add(time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("same responses with and without cache", func(t *testing.T) {
+		for range 2 { // second pass is served from the cache
+			pl, err := plain.GetLanding(ctx, landing)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cl, err := cached.GetLanding(ctx, landing)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !proto.Equal(pl, cl) {
+				t.Error("landing differs")
+			}
+			pg, err := plain.ListCategoryProducts(ctx, games)
+			if err != nil {
+				t.Fatal(err)
+			}
+			cg, err := cached.ListCategoryProducts(ctx, games)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !proto.Equal(pg, cg) {
+				t.Error("games differs")
+			}
+			waitKey(t, rdb, "catalog:v1:category:games")
+			waitKey(t, rdb, "catalog:v1:landing-items")
+		}
+	})
+
+	t.Run("warm cache serves without postgres", func(t *testing.T) {
+		for _, k := range []string{"landing-items", "brands", "sales", "regions", "category:games"} {
+			waitKey(t, rdb, "catalog:v1:"+k)
+		}
+		cachedPool.Close()
+		if _, err := cached.GetLanding(ctx, landing); err != nil {
+			t.Errorf("landing: %v", err)
+		}
+		resp, err := cached.ListCategoryProducts(ctx, games)
+		if err != nil {
+			t.Fatalf("games: %v", err)
+		}
+		if find := discountOf(resp.GetProducts(), target); find != 50 {
+			t.Errorf("discount during sale = %d, want 50", find)
+		}
+		now = base.Add(2 * time.Hour)
+		resp, err = cached.ListCategoryProducts(ctx, games)
+		if err != nil {
+			t.Fatalf("games: %v", err)
+		}
+		if d := discountOf(resp.GetProducts(), target); d != 0 {
+			t.Errorf("discount after end = %d, want 0", d)
+		}
+	})
+}
+
+func discountOf(products []*catalogv1.Product, slugID string) int32 {
+	for _, p := range products {
+		if p.GetSlugId() == slugID {
+			return p.GetDiscountPercent()
+		}
+	}
+	return -1
 }
