@@ -322,7 +322,6 @@
 		"inlinePlaceholder": "Search for games, top-ups and more"
 	},
 	"product": {
-		"incompatible": "Can't be activated in your country",
 		"recommended": "Recommended offers",
 		"others": "Other offers",
 		"noOffers": "No sellers offer this product right now.",
@@ -386,6 +385,20 @@
 			"ea": "Windows",
 			"ubisoft": "Windows",
 			"other": "All devices"
+		},
+		"restrictions": {
+			"incompatible": "Can't be activated in {country}.",
+			"check": "Check",
+			"link": "region restrictions",
+			"findOne": "Find one for your country",
+			"title": "This version of product cannot be activated in {country}",
+			"why": "Why you see this? You found a product version which is not allowed to be activated in your country. Try to find this product for different region.",
+			"restrictedTo": "The product region is restricted to:",
+			"yourCountry": "Your country:",
+			"allowed": "List of allowed countries for this product version:",
+			"search": "Search country",
+			"noMatch": "No countries match.",
+			"close": "Close"
 		}
 	}
 }

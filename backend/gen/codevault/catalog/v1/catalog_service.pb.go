@@ -772,9 +772,11 @@ type ProductDetail struct {
 	Publisher  string   `protobuf:"bytes,5,opt,name=publisher,proto3" json:"publisher,omitempty"`
 	Developers []string `protobuf:"bytes,6,rep,name=developers,proto3" json:"developers,omitempty"`
 	// Unset when the product has no minimum specs (e.g. consoles, gift cards).
-	MinSpecs      *MinSpecs `protobuf:"bytes,7,opt,name=min_specs,json=minSpecs,proto3,oneof" json:"min_specs,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	MinSpecs *MinSpecs `protobuf:"bytes,7,opt,name=min_specs,json=minSpecs,proto3,oneof" json:"min_specs,omitempty"`
+	// ISO 3166-1 alpha-2 codes the product activates in; empty means global.
+	SupportedCountries []string `protobuf:"bytes,8,rep,name=supported_countries,json=supportedCountries,proto3" json:"supported_countries,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *ProductDetail) Reset() {
@@ -852,6 +854,13 @@ func (x *ProductDetail) GetDevelopers() []string {
 func (x *ProductDetail) GetMinSpecs() *MinSpecs {
 	if x != nil {
 		return x.MinSpecs
+	}
+	return nil
+}
+
+func (x *ProductDetail) GetSupportedCountries() []string {
+	if x != nil {
+		return x.SupportedCountries
 	}
 	return nil
 }
@@ -1071,7 +1080,7 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x12GetProductResponse\x129\n" +
 	"\aproduct\x18\x01 \x01(\v2\x1f.codevault.catalog.v1.ProductDetailR\aproduct\x129\n" +
 	"\vrecommended\x18\x02 \x03(\v2\x17.codevault.catalog.v1.OfferR\vrecommended\x12/\n" +
-	"\x06others\x18\x03 \x03(\v2\x17.codevault.catalog.v1.OfferR\x06others\"\xab\x02\n" +
+	"\x06others\x18\x03 \x03(\v2\x17.codevault.catalog.v1.OfferR\x06others\"\xdc\x02\n" +
 	"\rProductDetail\x12-\n" +
 	"\x04card\x18\x01 \x01(\v2\x19.codevault.catalog.v1.ProductR\x04card\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1c\n" +
@@ -1081,7 +1090,8 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
 	"developers\x18\x06 \x03(\tR\n" +
 	"developers\x12<\n" +
-	"\tmin_specs\x18\a \x01(\v2\x1a.codevault.catalog.v1.MinSpecsH\x00R\bminSpecs\x88\x01\x01B\f\n" +
+	"\tmin_specs\x18\a \x01(\v2\x1a.codevault.catalog.v1.MinSpecsH\x00R\bminSpecs\x88\x01\x01\x12/\n" +
+	"\x13supported_countries\x18\b \x03(\tR\x12supportedCountriesB\f\n" +
 	"\n" +
 	"_min_specs\"j\n" +
 	"\bMinSpecs\x12\x0e\n" +

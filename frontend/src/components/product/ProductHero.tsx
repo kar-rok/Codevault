@@ -1,14 +1,15 @@
 import { Eye, Heart } from "lucide-react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProductDetailView } from "@/lib/catalog/types";
-import { ProductFacts } from "./ProductFacts";
+import { ProductFacts, type Viewer } from "./ProductFacts";
 
 type ProductHeroProps = {
 	product: ProductDetailView;
 	dict: Dictionary;
+	viewer: Viewer;
 };
 
-export function ProductHero({ product, dict }: ProductHeroProps) {
+export function ProductHero({ product, dict, viewer }: ProductHeroProps) {
 	const labels = dict.product;
 	return (
 		<div className="flex flex-col gap-5 md:flex-row">
@@ -31,7 +32,7 @@ export function ProductHero({ product, dict }: ProductHeroProps) {
 						{labels.wishlisted}
 					</span>
 				</p>
-				<ProductFacts product={product} dict={dict} />
+				<ProductFacts product={product} dict={dict} viewer={viewer} />
 			</div>
 		</div>
 	);

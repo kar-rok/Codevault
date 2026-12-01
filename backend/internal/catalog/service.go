@@ -123,10 +123,11 @@ func (s *Service) GetProduct(ctx context.Context, req *catalogv1.GetProductReque
 		Card: pricer.product(productFields{
 			p.ID, p.Slug, p.Name, p.Type, p.Platform, p.ImageUrl, p.SupportedCountries, sellerIDs, prices,
 		}),
-		Description: p.Description,
-		Languages:   p.Languages,
-		Publisher:   p.Publisher.String,
-		Developers:  p.Developers,
+		Description:        p.Description,
+		Languages:          p.Languages,
+		Publisher:          p.Publisher.String,
+		Developers:         p.Developers,
+		SupportedCountries: p.SupportedCountries,
 	}
 	if p.ReleaseDate.Valid {
 		detail.ReleaseDate = p.ReleaseDate.Time.Format(time.DateOnly)

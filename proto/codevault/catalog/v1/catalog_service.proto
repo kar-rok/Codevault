@@ -153,6 +153,8 @@ message ProductDetail {
   repeated string developers = 6;
   // Unset when the product has no minimum specs (e.g. consoles, gift cards).
   optional MinSpecs min_specs = 7;
+  // ISO 3166-1 alpha-2 codes the product activates in; empty means global.
+  repeated string supported_countries = 8;
 }
 
 // MinSpecs is the minimum system requirements.
