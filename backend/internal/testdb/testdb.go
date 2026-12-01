@@ -1,0 +1,116 @@
+//go:build integration
+
+// Package testdb starts a throwaway Postgres with the schema and seed loaded,
+// and a gRPC catalog client in front of it. Integration tests only.
+package testdb
+
+import (
+	"context"
+	"database/sql"
+	"net"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/jackc/pgx/v5/stdlib" // goose needs database/sql
+	"github.com/pressly/goose/v3"
+	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/test/bufconn"
+
+	catalogv1 "github.com/Trol/Eneba/backend/gen/eneba/catalog/v1"
+	"github.com/Trol/Eneba/backend/internal/catalog"
+	"github.com/Trol/Eneba/backend/internal/db"
+	"github.com/Trol/Eneba/backend/internal/random"
+	"github.com/Trol/Eneba/backend/internal/server"
+)
+
+// DBDir is backend/db, resolved from this file so tests run from any package.
+func DBDir() string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), "..", "..", "db")
+}
+
+// Start runs Postgres, migrates up/down/up, loads the seed and returns a DSN.
+func Start(t *testing.T) string {
+	t.Helper()
+	ctx := context.Background()
+	ctr, err := tcpostgres.Run(ctx, "postgres:18",
+		tcpostgres.WithDatabase("eneba"), tcpostgres.WithUsername("eneba"), tcpostgres.WithPassword("eneba"),
+		tcpostgres.BasicWaitStrategies())
+	if err != nil {
+		t.Fatalf("start postgres: %v", err)
+	}
+	t.Cleanup(func() { _ = ctr.Terminate(context.Background()) })
+	dsn, err := ctr.ConnectionString(ctx, "sslmode=disable")
+	if err != nil {
+		t.Fatalf("dsn: %v", err)
+	}
+
+	sqlDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer sqlDB.Close()
+	if err := goose.SetDialect("postgres"); err != nil {
+		t.Fatal(err)
+	}
+	goose.SetLogger(goose.NopLogger())
+	migrations := filepath.Join(DBDir(), "migrations")
+	for _, step := range []func(*sql.DB, string, ...goose.OptionsFunc) error{goose.Up, goose.Reset, goose.Up} {
+		if err := step(sqlDB, migrations); err != nil {
+			t.Fatalf("migrate: %v", err)
+		}
+	}
+	Seed(t, dsn)
+	return dsn
+}
+
+// Seed (re)loads seed.sql.
+func Seed(t *testing.T, dsn string) {
+	t.Helper()
+	seed, err := os.ReadFile(filepath.Join(DBDir(), "seed", "seed.sql"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pool := Pool(t, dsn)
+	if _, err := pool.Exec(context.Background(), string(seed)); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+}
+
+// Pool opens a pool closed at test end.
+func Pool(t *testing.T, dsn string) *pgxpool.Pool {
+	t.Helper()
+	pool, err := pgxpool.New(context.Background(), dsn)
+	if err != nil {
+		t.Fatalf("pool: %v", err)
+	}
+	t.Cleanup(pool.Close)
+	return pool
+}
+
+// CatalogClient serves the real gRPC server (with validation) over bufconn.
+func CatalogClient(t *testing.T, pool *pgxpool.Pool) catalogv1.CatalogServiceClient {
+	t.Helper()
+	svc := catalog.NewService(db.New(pool), time.Now)
+	srv, err := server.New(random.Uniform, server.Options{Catalog: svc})
+	if err != nil {
+		t.Fatalf("server: %v", err)
+	}
+	lis := bufconn.Listen(1 << 20)
+	go func() { _ = srv.Serve(lis) }()
+	t.Cleanup(srv.Stop)
+	conn, err := grpc.NewClient("passthrough:///bufnet",
+		grpc.WithContextDialer(func(ctx context.Context, _ string) (net.Conn, error) { return lis.DialContext(ctx) }),
+		grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		t.Fatalf("client: %v", err)
+	}
+	t.Cleanup(func() { _ = conn.Close() })
+	return catalogv1.NewCatalogServiceClient(conn)
+}

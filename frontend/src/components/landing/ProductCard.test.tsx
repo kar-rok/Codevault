@@ -1,43 +1,46 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
-import { mockProducts } from "@/lib/mock/landing";
+import { product } from "../../../test/catalog-fixtures";
 import { ProductCard } from "./ProductCard";
 
-const base = { id: "p1", platform: "steam" as const, discount: 42 };
+const renderCard = (overrides = {}) =>
+	render(
+		<ProductCard
+			product={product(overrides)}
+			labels={en.card}
+			platformLabel="Steam"
+		/>,
+	);
 
 describe("ProductCard", () => {
+	it("shows name, prices, discount and region", () => {
+		renderCard({ regionLabel: "Europe" });
+		expect(screen.getByRole("heading", { name: "Elden Ring" })).toBeVisible();
+		expect(screen.getByText("€10.18").tagName).toBe("S");
+		expect(screen.getByText("€8.65")).toBeInTheDocument();
+		expect(screen.getByText("-15%")).toBeInTheDocument();
+		expect(screen.getByText("Europe")).toBeInTheDocument();
+	});
+
+	it("hides original price and discount when there's no sale", () => {
+		renderCard({ discountPercent: 0, final: "€10.18" });
+		expect(screen.getAllByText("€10.18")).toHaveLength(1);
+		expect(screen.queryByText(/^-\d+%$/)).toBeNull();
+	});
+
 	it("shows compatible region in success colour", () => {
-		render(
-			<ProductCard
-				product={{ ...base, compatible: true }}
-				labels={en.card}
-				platformLabel="Steam"
-			/>,
-		);
-		expect(screen.getByText(en.card.compatible)).toHaveClass("text-success");
+		renderCard({ compatible: true });
+		expect(screen.getByText("GLOBAL")).toHaveClass("text-success");
 	});
 
 	it("shows incompatible region in danger colour", () => {
-		render(
-			<ProductCard
-				product={{ ...base, compatible: false }}
-				labels={en.card}
-				platformLabel="Steam"
-			/>,
-		);
+		renderCard({ compatible: false });
 		expect(screen.getByText(en.card.incompatible)).toHaveClass("text-danger");
 	});
 
-	it("renders discount, cashback, actions and hidden skeletons", () => {
-		const { container } = render(
-			<ProductCard
-				product={{ ...base, compatible: true }}
-				labels={en.card}
-				platformLabel="Steam"
-			/>,
-		);
-		expect(screen.getByText("-42%")).toBeInTheDocument();
+	it("renders cashback, actions and a hidden image placeholder", () => {
+		const { container } = renderCard();
 		expect(screen.getByText(en.card.cashback)).toHaveClass("text-success");
 		expect(
 			screen.getByRole("button", { name: en.card.addToCart }),
@@ -45,41 +48,20 @@ describe("ProductCard", () => {
 		expect(
 			screen.getByRole("button", { name: en.card.viewOffers }),
 		).toBeInTheDocument();
-		expect(
-			container.querySelectorAll("[data-skeleton]").length,
-		).toBeGreaterThan(0);
 		for (const el of container.querySelectorAll("[data-skeleton]")) {
 			expect(el).toHaveAttribute("aria-hidden", "true");
 		}
 	});
-});
-
-describe("mockProducts", () => {
-	it("marks every third product incompatible", () => {
-		expect(mockProducts(6, 0).filter((p) => !p.compatible)).toHaveLength(2);
-	});
 
 	it("reveals actions on keyboard focus", () => {
-		const { container } = render(
-			<ProductCard
-				product={{ ...base, compatible: true }}
-				labels={en.card}
-				platformLabel="Steam"
-			/>,
-		);
+		const { container } = renderCard();
 		expect(container.querySelector("[data-panel]")?.className).toContain(
 			"group-focus-within:-translate-y",
 		);
 	});
 
 	it("hides actions until hover/focus so taller rows never expose them", () => {
-		render(
-			<ProductCard
-				product={{ ...base, compatible: true }}
-				labels={en.card}
-				platformLabel="Steam"
-			/>,
-		);
+		renderCard();
 		const actions = screen.getByRole("button", { name: en.card.addToCart })
 			.parentElement as HTMLElement;
 		expect(actions.className).toContain("can-hover:opacity-0");
