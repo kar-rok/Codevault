@@ -447,7 +447,8 @@
 		"settingsLead": "Your profile details.",
 		"username": "Username",
 		"connectedLead": "Link an account to sign in faster.",
-		"connect": "Connect"
+		"connect": "Connect",
+		"email": "Email"
 	},
 	"accountMenu": {
 		"open": "Account menu",
