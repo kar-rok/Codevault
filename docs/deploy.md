@@ -15,7 +15,7 @@ Browser -> Vercel (Next.js) --gRPC over TLS--> Cloudflare (proxy, WAF, gRPC on)
 | Hop | Protocol | Setting |
 |---|---|---|
 | Vercel to Cloudflare | gRPC over HTTPS | `BACKEND_GRPC_URL=https://<api-hostname>` |
-| Cloudflare to Coolify | gRPC over TLS | Network, gRPC on |
+| Cloudflare to Coolify | gRPC over TLS, Cloudflare presents a client certificate | Network, gRPC on; Authenticated Origin Pulls |
 | Coolify proxy to container | plaintext gRPC (h2c) | proxy scheme `h2c` |
 | Container to Postgres/Redis | internal network | Coolify internal hostnames |
 
@@ -125,6 +125,73 @@ psql "$DATABASE_URL" -f backend/db/seed/seed.sql
    Cloudflare, so it needs no exemption.
 
 Rotate the WAF values by changing the rule and the Vercel vars together.
+
+### Authenticated Origin Pulls (only Cloudflare may reach the origin)
+
+Without this, anyone who learns the server's IP can skip Cloudflare and its WAF
+and talk to the Coolify proxy directly. The client key still rejects them, but
+nothing rate-limits or filters them. With Authenticated Origin Pulls, Cloudflare
+presents a client certificate on every connection to the origin, and the proxy
+refuses any TLS handshake without it.
+
+1. Cloudflare: SSL/TLS → Origin Server → turn on **Authenticated Origin Pulls**.
+   Requires Full (strict), set above.
+2. On the server, download Cloudflare's origin-pull CA into a directory the
+   Coolify proxy can read (Coolify mounts `/data/coolify/proxy` into Traefik;
+   the exact path may differ by Coolify version):
+
+   ```
+   curl -fsSo /data/coolify/proxy/certs/cloudflare-origin-pull-ca.pem \
+     https://developers.cloudflare.com/ssl/static/authenticated_origin_pull_ca.pem
+   ```
+
+3. Add a Traefik dynamic config file (Coolify: Servers → Proxy → Dynamic
+   Configurations), named e.g. `cloudflare-aop.yaml`:
+
+   ```yaml
+   tls:
+     options:
+       cloudflare-aop:
+         minVersion: VersionTLS12
+         clientAuth:
+           caFiles:
+             - /traefik/certs/cloudflare-origin-pull-ca.pem
+           clientAuthType: RequireAndVerifyClientCert
+   ```
+
+   `/traefik/...` is the path inside the proxy container for the host path in
+   step 2; check your proxy's volume mount.
+
+4. Attach the option to the backend's HTTPS router with a custom label on the
+   app (router name as Coolify generated it):
+
+   ```
+   traefik.http.routers.<https-router-name>.tls.options=cloudflare-aop@file
+   ```
+
+   Only this router requires the certificate; other apps on the same proxy are
+   unaffected.
+
+5. Verify:
+   - Through Cloudflare, the site works (load any catalog page on the Vercel
+     deployment).
+   - Straight to the origin, the handshake is refused:
+
+     ```
+     curl -v --resolve api.example.com:443:<server-ip> https://api.example.com/
+     ```
+
+     Expected: a TLS alert such as `certificate required` or
+     `handshake failure`, not an HTTP response.
+
+The global Cloudflare certificate is shared by all Cloudflare customers: it
+proves the request came through Cloudflare, not through *your* zone. The WAF
+rule and the client key cover that gap. For a certificate unique to this zone,
+upload your own in Cloudflare (zone-level custom certificate) and point
+`caFiles` at its CA instead.
+
+If Cloudflare is ever turned off (grey cloud) for the API hostname, every
+request fails at the handshake. Turn the label off first.
 
 ## 4. Vercel (frontend)
 
