@@ -1,0 +1,685 @@
+{
+	"meta": {
+		"title": "Codevault",
+		"description": "Games, gift cards and top-ups"
+	},
+	"header": {
+		"home": "Codevault home",
+		"search": "Search for games, top-ups and more",
+		"locale": "English EU | EUR",
+		"login": "Log in",
+		"register": "Register",
+		"wishlist": "Wishlist",
+		"cart": "Cart",
+		"menu": "Open menu",
+		"close": "Close menu"
+	},
+	"keys": {
+		"title": "Key is ready",
+		"warning": "Revealing the key ends instant returns. If the key doesn't work, open a ticket.",
+		"reveal": "Reveal key",
+		"return": "Return",
+		"returned": "Returned · {amount} refunded",
+		"ticket": "Key doesn't work? Create a ticket",
+		"copy": "Copy",
+		"copied": "Copied",
+		"confirmTitle": "Return this key?",
+		"confirmText": "You will be refunded {amount} and will not get the key.",
+		"confirm": "Return and refund",
+		"cancel": "Keep key",
+		"conflict": "This key has changed. Showing its current state.",
+		"error": "Something went wrong. Please try again.",
+		"page": "Your keys",
+		"order": "Order {id}"
+	},
+	"nav": [
+		{
+			"label": "Categories",
+			"slug": "categories"
+		},
+		{
+			"label": "Cheap Games",
+			"slug": "cheap-games"
+		},
+		{
+			"label": "Software",
+			"slug": "software"
+		},
+		{
+			"label": "eGift Cards",
+			"slug": "egift-cards"
+		},
+		{
+			"label": "GTA",
+			"slug": "gta"
+		},
+		{
+			"label": "Giveaway",
+			"slug": "giveaway"
+		}
+	],
+	"categories": [
+		{
+			"label": "Games",
+			"slug": "games"
+		},
+		{
+			"label": "Gaming eCards",
+			"slug": "gaming-ecards"
+		},
+		{
+			"label": "eGift Cards",
+			"slug": "egift-cards"
+		},
+		{
+			"label": "E-money",
+			"slug": "e-money"
+		},
+		{
+			"label": "Steam",
+			"slug": "steam"
+		},
+		{
+			"label": "Steam Gift Cards",
+			"slug": "steam-gift-cards"
+		},
+		{
+			"label": "PSN",
+			"slug": "psn"
+		},
+		{
+			"label": "Xbox",
+			"slug": "xbox"
+		},
+		{
+			"label": "FIFA",
+			"slug": "fifa"
+		},
+		{
+			"label": "Fortnite",
+			"slug": "fortnite"
+		},
+		{
+			"label": "Amazon",
+			"slug": "amazon"
+		},
+		{
+			"label": "Apple",
+			"slug": "apple"
+		},
+		{
+			"label": "Mobile games",
+			"slug": "mobile-games"
+		},
+		{
+			"label": "Spotify",
+			"slug": "spotify"
+		},
+		{
+			"label": "Netflix",
+			"slug": "netflix"
+		},
+		{
+			"label": "Nintendo",
+			"slug": "nintendo"
+		},
+		{
+			"label": "DLCs",
+			"slug": "dlcs"
+		},
+		{
+			"label": "Pre-orders",
+			"slug": "pre-orders"
+		},
+		{
+			"label": "Cheap games",
+			"slug": "cheap-games"
+		}
+	],
+	"platforms": {
+		"steam": "Steam",
+		"psn": "PSN",
+		"xbox": "Xbox",
+		"nintendo": "Nintendo",
+		"ea": "EA",
+		"ubisoft": "Ubisoft",
+		"other": "Other"
+	},
+	"category": {
+		"empty": "No products yet"
+	},
+	"home": {
+		"recommended": "Recommended for you",
+		"topGames": "Top games",
+		"eGift": "Best selling eGift Cards",
+		"giftCards": "Best selling gift cards",
+		"upcoming": "Upcoming games",
+		"genres": "Categories",
+		"showAll": "Show all",
+		"loadMore": "Load more",
+		"shopNow": "Shop now",
+		"payments": "Payment methods"
+	},
+	"card": {
+		"addToCart": "Add to cart",
+		"outOfStock": "Out of stock",
+		"viewOffers": "View offers",
+		"cashback": "Cashback: €0.00",
+		"incompatible": "Can't activate in your region",
+		"from": "From",
+		"added": {
+			"title": "Added to cart",
+			"count": "You have {count} items in your cart",
+			"continue": "Continue shopping",
+			"viewCart": "View cart",
+			"close": "Close"
+		}
+	},
+	"cart": {
+		"open": "Shopping cart",
+		"title": "My shopping cart",
+		"close": "Close",
+		"emptyTitle": "Your shopping cart is empty",
+		"emptyText": "It seems you haven't chosen your products yet",
+		"total": "Total",
+		"viewCart": "View cart",
+		"soldBy": "Sold by {vendor}",
+		"qty": "Qty: {qty}",
+		"unavailable": "No longer available",
+		"incompatible": "Can't activate in your region"
+	},
+	"carousel": {
+		"prev": "Previous",
+		"next": "Next"
+	},
+	"genres": [
+		{
+			"label": "Action",
+			"slug": "action",
+			"count": "1,234"
+		},
+		{
+			"label": "Adventure",
+			"slug": "adventure",
+			"count": "987"
+		},
+		{
+			"label": "Indie",
+			"slug": "indie",
+			"count": "2,045"
+		},
+		{
+			"label": "Simulation",
+			"slug": "simulation",
+			"count": "512"
+		},
+		{
+			"label": "RPG",
+			"slug": "rpg",
+			"count": "430"
+		},
+		{
+			"label": "Strategy",
+			"slug": "strategy",
+			"count": "301"
+		},
+		{
+			"label": "Casual",
+			"slug": "casual",
+			"count": "655"
+		},
+		{
+			"label": "Racing",
+			"slug": "racing",
+			"count": "128"
+		},
+		{
+			"label": "Sports",
+			"slug": "sports",
+			"count": "201"
+		},
+		{
+			"label": "Shooter",
+			"slug": "shooter",
+			"count": "389"
+		},
+		{
+			"label": "Puzzle",
+			"slug": "puzzle",
+			"count": "276"
+		},
+		{
+			"label": "Horror",
+			"slug": "horror",
+			"count": "164"
+		}
+	],
+	"footer": {
+		"columns": [
+			{
+				"title": "About Codevault",
+				"links": [
+					{
+						"label": "About us",
+						"slug": "about"
+					},
+					{
+						"label": "Contact",
+						"slug": "contact"
+					},
+					{
+						"label": "Careers",
+						"slug": "careers"
+					}
+				]
+			},
+			{
+				"title": "Buy",
+				"links": [
+					{
+						"label": "How to buy",
+						"slug": "how-to-buy"
+					},
+					{
+						"label": "Collections",
+						"slug": "collections"
+					},
+					{
+						"label": "Discounts",
+						"slug": "discounts"
+					}
+				]
+			},
+			{
+				"title": "Help",
+				"links": [
+					{
+						"label": "FAQ",
+						"slug": "faq"
+					},
+					{
+						"label": "Create a ticket",
+						"slug": "ticket"
+					},
+					{
+						"label": "Return policy",
+						"slug": "returns"
+					}
+				]
+			},
+			{
+				"title": "Community",
+				"links": [
+					{
+						"label": "Gaming news",
+						"slug": "news"
+					},
+					{
+						"label": "Giveaways",
+						"slug": "giveaways"
+					}
+				]
+			}
+		],
+		"deals": "Get deals",
+		"emailPlaceholder": "Your email",
+		"subscribe": "Subscribe",
+		"copyright": "© 2026 Codevault. Demo store with mock data."
+	},
+	"notFound": {
+		"title": "We're pretty sure something went horribly wrong",
+		"body": "The page you are looking for doesn't exist.",
+		"cta": "Continue browsing"
+	},
+	"error": {
+		"title": "Something went wrong on our side",
+		"body": "The catalog is unavailable right now. Please try again in a moment.",
+		"retry": "Try again",
+		"home": "Go to homepage"
+	},
+	"search": {
+		"open": "Open search",
+		"back": "Close search",
+		"clear": "Clear search",
+		"overlayPlaceholder": "Games, top-ups and more",
+		"recent": "Recent searches",
+		"removeRecent": "Remove from recent searches",
+		"trending": "Trending searches",
+		"loading": "Searching…",
+		"noResults": "No products found",
+		"error": "Search is unavailable right now",
+		"seeAll": "See all results",
+		"trendingItems": [
+			"grand theft auto vi",
+			"gta grand theft auto vi",
+			"gta6",
+			"minecraft",
+			"robux",
+			"fortnite",
+			"gta 5",
+			"cyberpunk",
+			"nba 2k27",
+			"roblox"
+		],
+		"inlinePlaceholder": "Search for games, top-ups and more"
+	},
+	"product": {
+		"recommended": "Recommended offers",
+		"others": "Other offers",
+		"noOffers": "No sellers offer this product right now.",
+		"verified": "Verified by Codevault",
+		"rating": "Seller rating",
+		"buy": "Buy now",
+		"outOfStock": "Out of stock",
+		"description": "Description",
+		"details": "Product details",
+		"languages": "Languages",
+		"releaseDate": "Release date",
+		"publisher": "Publisher",
+		"developers": "Developers",
+		"minSpecs": "Minimum system requirements",
+		"specs": {
+			"os": "OS",
+			"cpu": "Processor",
+			"gpu": "Graphics",
+			"ram": "Memory",
+			"storage": "Storage"
+		},
+		"watchers": "1,284 people are watching this",
+		"wishlisted": "Wishlisted by 3,912",
+		"cashback": "Get 5% cashback with Codevault Wallet",
+		"trustpilot": "Trustpilot 4.6 · Excellent",
+		"scamadviser": "Scamadviser trust score 100/100",
+		"newsletter": {
+			"title": "Never miss a deal",
+			"body": "Get the best offers in your inbox.",
+			"placeholder": "Your email",
+			"submit": "Subscribe"
+		},
+		"featured": "Featured offer",
+		"moreOffers": "+{count} offers from {price}",
+		"facts": {
+			"label": "Product facts",
+			"compatible": "Can be activated in your country",
+			"activateOn": "Activate/redeem on {platform}",
+			"types": {
+				"digital_key": "Digital key",
+				"direct_top_up": "Direct top-up"
+			},
+			"typeNotes": {
+				"digital_key": "Instant delivery of a CD key",
+				"direct_top_up": "Credited straight to your account"
+			},
+			"refunds": {
+				"instant": "Instant refunds",
+				"none": "No refunds"
+			},
+			"refundNotes": {
+				"instant": "Get an instant refund for unviewed keys, under the vendor's terms.",
+				"none": "Top-ups are final once credited."
+			}
+		},
+		"worksOn": "Works on:",
+		"worksOnPlatforms": {
+			"steam": "Windows",
+			"psn": "PlayStation 5, PlayStation 4",
+			"xbox": "Xbox Series X|S, Xbox One",
+			"nintendo": "Nintendo Switch",
+			"ea": "Windows",
+			"ubisoft": "Windows",
+			"other": "All devices"
+		},
+		"restrictions": {
+			"incompatible": "Can't be activated in {country}.",
+			"check": "Check",
+			"link": "region restrictions",
+			"findOne": "Find one for your country",
+			"title": "This version of product cannot be activated in {country}",
+			"why": "Why you see this? You found a product version which is not allowed to be activated in your country. Try to find this product for different region.",
+			"restrictedTo": "The product region is restricted to:",
+			"yourCountry": "Your country:",
+			"allowed": "List of allowed countries for this product version:",
+			"search": "Search country",
+			"noMatch": "No countries match.",
+			"close": "Close"
+		}
+	},
+	"searchPage": {
+		"title": "Results for “{query}”",
+		"empty": "No results for “{query}”",
+		"tooShort": "Type at least 3 characters to search"
+	},
+	"auth": {
+		"loginTitle": "Log in",
+		"registerTitle": "Create an account",
+		"loginLead": "We'll email you a magic link. No password needed.",
+		"registerLead": "Enter your email and we'll send a link to finish signing up.",
+		"email": "Email address",
+		"send": "Send magic link",
+		"or": "or",
+		"continueWith": "Continue with {provider}",
+		"comingSoon": "coming soon",
+		"toRegister": "New here? Create an account",
+		"toLogin": "Already have an account? Log in",
+		"errorEmail": "Enter a valid email address.",
+		"errorLink": "That link is invalid or expired. Request a new one.",
+		"checkTitle": "Check your inbox",
+		"checkBody": "If the address is valid, a sign-in link is on its way. It expires in 5 minutes.",
+		"checkDev": "Mock mode: the link is printed in the server console.",
+		"back": "Back to log in"
+	},
+	"account": {
+		"nav": {
+			"label": "Account",
+			"myAccount": "My account",
+			"overview": "Overview",
+			"loginHistory": "Login history",
+			"balance": "Balance",
+			"wallet": "Wallet overview",
+			"orders": "Orders",
+			"keys": "Keys library",
+			"tickets": "Tickets",
+			"settings": "Settings",
+			"personal": "My personal info",
+			"connectedApps": "Connected apps",
+			"mfa": "Multi factor authentication",
+			"transactions": "Transactions",
+			"cashback": "Cashback",
+			"bonus": "Bonus",
+			"redeem": "Redeem gift card",
+			"addFunds": "Add funds"
+		},
+		"profile": "Profile",
+		"edit": "Edit",
+		"latestPurchases": "Latest purchases",
+		"viewKeys": "View keys library",
+		"totalBalance": "Total balance",
+		"totalBalanceNote": "Total amount from all balances estimated based on the most recent conversion rate.",
+		"walletOverview": "Wallet overview",
+		"giftCard": "Gift card balance",
+		"giftCardNote": "Available to spend on Codevault only.",
+		"bonus": "Bonus",
+		"bonusNote": "Available to spend on Codevault if it's transferred to Gift Card Balance.",
+		"topUp": "Top up",
+		"transfer": "Transfer to gift card balance",
+		"searchOrders": "Search by order ID",
+		"searchKeys": "Search by product name / order ID",
+		"resetFilters": "Reset filters",
+		"col": {
+			"date": "Date",
+			"status": "Status",
+			"title": "Order title",
+			"orderId": "Order ID",
+			"payment": "Payment method",
+			"total": "Total amount",
+			"product": "Product name",
+			"vendor": "Seller",
+			"price": "Price"
+		},
+		"status": {
+			"fulfilled": "Order fulfilled",
+			"incomplete": "Payment incomplete",
+			"declined": "Payment declined"
+		},
+		"details": "Details",
+		"returned": "Returned · {amount} refunded",
+		"viewKey": "View keys",
+		"loginHistoryLead": "Recent sign-ins to your account.",
+		"loginHistoryRow": "Magic link · this device",
+		"sortBy": "Sort by",
+		"newest": "Newest",
+		"oldest": "Oldest",
+		"noTickets": "No open tickets",
+		"noTicketsNote": "Congratulations! You don't have any active tickets at this time.",
+		"mfaTitle": "Two-factor authentication",
+		"mfaTurnOn": "Turn on",
+		"mfaNote": "Add an authenticator app for extra security (coming soon).",
+		"username": "Username",
+		"personalDetails": "Personal details",
+		"invoiceDetails": "Invoice details for your purchase",
+		"verification": "Account verification",
+		"email": "Email",
+		"phone": "Phone number",
+		"vatId": "VAT ID",
+		"companyId": "Company ID",
+		"verified": "Active",
+		"connect": "Connect",
+		"steamNote": "Connect one or more Steam accounts.",
+		"redeemTitle": "Redeem gift card",
+		"redeemLead": "Enter your gift card code to add funds to your wallet.",
+		"redeemCode": "Gift card code:",
+		"apply": "Apply",
+		"bonusBalance": "Balance",
+		"availableToTransfer": "Available to transfer",
+		"frozenBonus": "Frozen bonus",
+		"frozenNote": "Bonus that is not yet available to transfer.",
+		"walletBalance": "Codevault wallet balance",
+		"transferToWallet": "Transfer to wallet",
+		"minAmount": "Min. amount:",
+		"cashbackBalance": "Cashback balance",
+		"cashbackRules": [
+			"Cashback is Sub-balance of Gift Card Balance, available to spend on Codevault only.",
+			"Cashback expires 12 months after the date of the order it was earned on.",
+			"The maximum percentage of total order price that can be paid by Cashback is 30%.",
+			"The maximum amount of Cashback you can redeem per order is €10.00.",
+			"The minimum amount of Cashback you are required to redeem per order is €5.00.",
+			"You can receive Cashback for up to 3 products per day.",
+			"Cashback will not be received after purchase if a discount code is used."
+		],
+		"totalWallet": "Total Codevault wallet:",
+		"cashbackTransfers": "Your cashback transfers",
+		"noResults": "No results found",
+		"allTransactions": "All transactions",
+		"allTypes": "All types",
+		"dateRange": "Date range",
+		"lastDay": "Last day",
+		"lastMonth": "Last month",
+		"thisYear": "This year",
+		"amountFrom": "From",
+		"amountTo": "To",
+		"productName": "Product name",
+		"orderNumber": "Order number",
+		"transactionId": "Transaction id",
+		"exportCsv": "Export to .CSV*",
+		"utcNote": "Report is provided in Coordinated Universal Time (UTC) *",
+		"txCol": {
+			"date": "Date",
+			"id": "Trans. ID / Order number",
+			"type": "Type",
+			"details": "Details",
+			"amount": "Amount"
+		},
+		"txPurchase": "Purchase",
+		"txOrder": "Order"
+	},
+	"accountMenu": {
+		"open": "Account menu",
+		"favorites": "Favorites",
+		"account": "My account",
+		"balance": "Balance",
+		"orders": "Orders",
+		"keys": "Keys library",
+		"logout": "Logout"
+	},
+	"checkout": {
+		"title": "Checkout",
+		"steps": {
+			"cart": "Cart",
+			"payment": "Payment",
+			"product": "Get your product",
+			"label": "Checkout progress"
+		},
+		"myCart": "My cart",
+		"digital": "Digital product",
+		"decrease": "Decrease quantity",
+		"increase": "Increase quantity",
+		"remove": "Remove",
+		"wishlist": "Add to wishlist",
+		"cashback": "Cashback: €0.00",
+		"summary": "Summary",
+		"proceed": "Proceed to checkout",
+		"product": "{count} product",
+		"products": "{count} products",
+		"serviceFee": "Service fee",
+		"serviceFeeHelp": "Charged by the payment provider for processing.",
+		"total": "Total",
+		"discount": "Got discount code?",
+		"discountInput": "Discount code",
+		"apply": "Apply",
+		"emptyTitle": "Your cart is empty",
+		"emptyText": "Looks like you haven't added anything yet. Find your next game!",
+		"backHome": "Back to Homepage",
+		"picks": "Inspired by your picks",
+		"removeUnavailable": "Remove unavailable products to continue.",
+		"payment": {
+			"title": "Payment method",
+			"orderSummary": "Order summary",
+			"subtotal": "Sub-total",
+			"cardNumber": "Card number",
+			"cardName": "Cardholder's name",
+			"cardExp": "Exp. date",
+			"cardCvc": "CVC",
+			"secure": "Your payment is secure",
+			"testHint": "Test mode: 4242 4242 4242 4242 succeeds, any other number declines.",
+			"onBehalf": "Payment collected on behalf of {vendor}",
+			"multipleVendors": "multiple sellers",
+			"continue": "Continue",
+			"terms": "By clicking \"Continue\" you agree to the Terms and Conditions and Privacy Policy.",
+			"errorCard": "Invalid credit card data",
+			"errorCardText": "Please check your card details or try another payment method.",
+			"errorDeclined": "Payment was declined",
+			"errorDeclinedText": "The provider declined the payment. Try again or pick another method.",
+			"dismiss": "Dismiss",
+			"email": "Email for your keys",
+			"onlyLeft": "Only {n} left from {vendor}",
+			"outOfStock": "Out of stock",
+			"errorStock": "Not enough stock",
+			"errorStockText": "Some keys sold out while you paid. Check your cart and try again.",
+			"errorFailed": "Payment couldn't be completed",
+			"errorFailedText": "Something went wrong on our side. Try again."
+		},
+		"provider": {
+			"title": "Mock payment provider",
+			"text": "Stand-in for the real provider page. Nothing is charged.",
+			"amount": "Amount",
+			"approve": "Approve",
+			"decline": "Decline"
+		},
+		"complete": {
+			"waiting": "This may take a while…",
+			"arranging": "Arranging the products…",
+			"arrangingText": "We are carefully packing your products for the delivery.",
+			"getProduct": "Get your product",
+			"human": "Safety first, are you a real human being?",
+			"verify": "Verify you are human",
+			"verifying": "Verifying…",
+			"verified": "Success!",
+			"ready": "Your order is ready",
+			"readyText": "Your keys are ready below and in your Keys library.",
+			"keys": "Go to Keys library",
+			"order": "Order {id}",
+			"issues": "Having issues?",
+			"ticket": "Create a ticket"
+		}
+	}
+}

@@ -1,0 +1,200 @@
+syntax = "proto3";
+
+package codevault.catalog.v1;
+
+import "buf/validate/validate.proto";
+
+// CatalogService serves read-only catalog data for storefront pages.
+service CatalogService {
+  // GetLanding returns the curated landing rows and the eGift brands.
+  rpc GetLanding(GetLandingRequest) returns (GetLandingResponse);
+  // ListCategoryProducts returns a category and its products. NOT_FOUND if the slug is unknown.
+  rpc ListCategoryProducts(ListCategoryProductsRequest) returns (ListCategoryProductsResponse);
+  // GetProduct returns a product page with its ranked offers. NOT_FOUND if the slug is unknown.
+  rpc GetProduct(GetProductRequest) returns (GetProductResponse);
+  // ListProducts returns every product that has offers, priced, ordered by name.
+  rpc ListProducts(ListProductsRequest) returns (ListProductsResponse);
+}
+
+// ProductType is how the product is delivered.
+enum ProductType {
+  PRODUCT_TYPE_UNSPECIFIED = 0;
+  PRODUCT_TYPE_DIGITAL_KEY = 1;
+  PRODUCT_TYPE_DIRECT_TOP_UP = 2;
+}
+
+// Platform is where the product is redeemed.
+enum Platform {
+  PLATFORM_UNSPECIFIED = 0;
+  PLATFORM_STEAM = 1;
+  PLATFORM_PSN = 2;
+  PLATFORM_XBOX = 3;
+  PLATFORM_NINTENDO = 4;
+  PLATFORM_EA = 5;
+  PLATFORM_UBISOFT = 6;
+  PLATFORM_OTHER = 7;
+}
+
+// Product is a product card. Prices are EUR cents.
+message Product {
+  reserved 1;
+  reserved "slug_id";
+  // Public readable product id, e.g. "elden-ring-pc-steam-key-global".
+  string slug = 11;
+  string name = 2;
+  ProductType type = 3;
+  Platform platform = 4;
+  // Empty when the product has no image yet.
+  string image_url = 5;
+  int32 original_cents = 6;
+  // Price after the best active global sale.
+  int32 final_cents = 7;
+  // Rounded discount, 0 when there is no sale.
+  int32 discount_percent = 8;
+  // "GLOBAL", a region name, or "{n} countries".
+  string region_label = 9;
+  // Whether the viewer's country can redeem it.
+  bool compatible = 10;
+  // Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
+  repeated string keywords = 12;
+  // Whether any offer has a free key. Only filled by ListProducts and GetProduct.
+  bool in_stock = 13;
+}
+
+// LandingRow is one curated landing collection.
+message LandingRow {
+  // Collection key, e.g. "top-games".
+  string key = 1;
+  string title = 2;
+  repeated Product products = 3;
+}
+
+// Brand is a category shown as an eGift brand tile.
+message Brand {
+  string slug = 1;
+  string title = 2;
+  string image_url = 3;
+}
+
+// Category identifies a category page.
+message Category {
+  string slug = 1;
+  string title = 2;
+}
+
+// GetLandingRequest carries the viewer context.
+message GetLandingRequest {
+  // ISO 3166-1 alpha-2, uppercase.
+  string viewer_country = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+}
+
+// GetLandingResponse holds rows in display order and brands sorted by title.
+message GetLandingResponse {
+  repeated LandingRow rows = 1;
+  repeated Brand brands = 2;
+}
+
+// ListCategoryProductsRequest selects a category by public slug.
+message ListCategoryProductsRequest {
+  string slug = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 64
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  ];
+  // ISO 3166-1 alpha-2, uppercase.
+  string viewer_country = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+}
+
+// ListCategoryProductsResponse holds the category and its products ordered by name.
+message ListCategoryProductsResponse {
+  Category category = 1;
+  repeated Product products = 2;
+}
+
+// GetProductRequest selects a product by public slug.
+message GetProductRequest {
+  string slug = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string = {
+      min_len: 1
+      max_len: 128
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  ];
+  // ISO 3166-1 alpha-2, uppercase.
+  string viewer_country = 2 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+}
+
+// GetProductResponse is a product page. Offers are priced for this request.
+message GetProductResponse {
+  ProductDetail product = 1;
+  // Up to 3 offers from low-refund sellers, verified first, by rating.
+  repeated Offer recommended = 2;
+  // Every other offer, cheapest first.
+  repeated Offer others = 3;
+}
+
+// ProductDetail is a product card plus its page details.
+message ProductDetail {
+  // Priced "from" the cheapest offer.
+  Product card = 1;
+  string description = 2;
+  repeated string languages = 3;
+  // ISO date (YYYY-MM-DD); empty when unknown.
+  string release_date = 4;
+  // Empty when unknown.
+  string publisher = 5;
+  repeated string developers = 6;
+  // Unset when the product has no minimum specs (e.g. consoles, gift cards).
+  optional MinSpecs min_specs = 7;
+  // ISO 3166-1 alpha-2 codes the product activates in; empty means global.
+  repeated string supported_countries = 8;
+}
+
+// MinSpecs is the minimum system requirements.
+message MinSpecs {
+  string os = 1;
+  string cpu = 2;
+  string gpu = 3;
+  string ram = 4;
+  string storage = 5;
+}
+
+// Offer is one vendor's offer. Prices are EUR cents.
+message Offer {
+  string vendor_name = 1;
+  // 0.00 to 10.00.
+  double vendor_rating = 2;
+  bool vendor_verified = 3;
+  int32 original_cents = 4;
+  int32 final_cents = 5;
+  int32 discount_percent = 6;
+  // Free keys: available, or held by an expired hold.
+  int32 in_stock = 7;
+}
+
+// ListProductsRequest asks for every offered product.
+message ListProductsRequest {
+  // ISO 3166-1 alpha-2, uppercase.
+  string viewer_country = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Z]{2}$"
+  ];
+}
+
+// ListProductsResponse holds every offered product ordered by name.
+message ListProductsResponse {
+  repeated Product products = 1;
+}

@@ -1,0 +1,68 @@
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import en from "@/i18n/dictionaries/en.json";
+import { AccountMenu } from "./AccountMenu";
+
+const setup = () =>
+	render(
+		<AccountMenu labels={en.accountMenu} lang="en" username="test_user" />,
+	);
+const trigger = () =>
+	screen.getByRole("button", { name: new RegExp(en.accountMenu.open) });
+
+describe("AccountMenu", () => {
+	it("closed by default, shows username", () => {
+		setup();
+		expect(trigger()).toHaveAttribute("aria-expanded", "false");
+		expect(trigger()).toHaveTextContent("test_user");
+		expect(screen.queryByRole("menu")).toBeNull();
+	});
+
+	it("opens with account links and logout form", async () => {
+		setup();
+		await userEvent.click(trigger());
+		const menu = screen.getByRole("menu");
+		expect(within(menu).getByText("test_user")).toBeInTheDocument();
+		expect(
+			within(menu).getByRole("menuitem", { name: en.accountMenu.favorites }),
+		).toHaveAttribute("href", "/en/wishlist");
+		const balance = within(menu).getByRole("menuitem", {
+			name: new RegExp(en.accountMenu.balance),
+		});
+		expect(balance).toHaveAttribute("href", "/en/account/balance");
+		expect(balance).toHaveTextContent("€0.00");
+		expect(
+			within(menu).getByRole("menuitem", { name: en.accountMenu.account }),
+		).toHaveAttribute("href", "/en/account");
+		expect(
+			within(menu).getByRole("menuitem", { name: en.accountMenu.orders }),
+		).toHaveAttribute("href", "/en/account/orders");
+		expect(
+			within(menu).getByRole("menuitem", { name: en.accountMenu.keys }),
+		).toHaveAttribute("href", "/en/account/keys");
+		const logout = within(menu).getByRole("menuitem", {
+			name: en.accountMenu.logout,
+		});
+		expect(logout).toHaveAttribute("type", "submit");
+		const form = logout.closest("form");
+		expect(form).toHaveAttribute("action", "/api/auth/logout");
+		expect(form).toHaveAttribute("method", "post");
+		expect(form?.querySelector('input[name="lang"]')).toHaveValue("en");
+	});
+
+	it("Escape closes and returns focus", async () => {
+		setup();
+		await userEvent.click(trigger());
+		fireEvent.keyDown(document, { key: "Escape" });
+		expect(screen.queryByRole("menu")).toBeNull();
+		expect(trigger()).toHaveFocus();
+	});
+
+	it("outside click closes", async () => {
+		setup();
+		await userEvent.click(trigger());
+		await userEvent.click(document.body);
+		expect(screen.queryByRole("menu")).toBeNull();
+	});
+});

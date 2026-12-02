@@ -1,0 +1,36 @@
+# Repo-wide ignores (frontend/.gitignore covers Next.js specifics)
+
+# Claude / superpowers local workspace
+.superpowers/
+.mcp.json
+.claude/settings.local.json
+
+# Dependencies and build output, anywhere
+node_modules/
+.next/
+dist/
+coverage/
+
+# Stray root-level JS tooling (e.g. shadcn MCP install); the frontend has its own
+/package.json
+/package-lock.json
+/bun.lock
+
+# Secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+
+# Go build output
+/backend/bin/
+*.exe
+*.test
+*.out
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.idea/
+.vscode/
+*.swp

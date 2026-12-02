@@ -26,12 +26,21 @@ Never commit directly to `dev` or `prod`.
 4. **Hand off for testing.** User (context engineer) tests fully. Don't squash before they confirm.
 5. **Ask user whether to squash**, even after tests pass — never squash unprompted. On yes, squash into one commit: `git reset --soft $(git merge-base dev HEAD)` then commit once with the feature-level semantic message. Push with `--force-with-lease` (own branch only).
 6. **Open PR** into `dev` (`gh pr create --base dev`). Body references issue (`Refs #<id>`) and summarizes change.
+   **Before merging**, wait for CI: `gh pr checks <pr> --watch`. Merge only when every check passed. Any red or pending check → don't merge; report it to the user. (GitHub can't enforce this on the private repo, so the rule is ours.)
 7. **After PR merges**, close the issue with a comment:
    - `feat` → `Introduced <thing> in PR #<pr>` (new) or `Improved <thing> in PR #<pr>` (enhancing existing)
    - `fix` → `Fixed <thing> in PR #<pr>`
    - `refactor` → `Improved <thing> internals in PR #<pr>`
 
    `gh issue close <id> --comment "..."`
+8. **Delete the work branch** once the PR is merged and the issue is closed, both on origin and locally. Merged branches are just clutter; the merge commit and PR keep the history.
+   ```
+   git switch dev && git pull
+   git push origin --delete <type>/ISSUE-<id>
+   git branch -d <type>/ISSUE-<id>   # -d refuses if unmerged: stop and check, never -D
+   git fetch --prune
+   ```
+   Only delete branches you worked on for that issue; never `dev` or `prod`.
 
 Shipping: PR `dev` → `prod` when user requests a release.
 

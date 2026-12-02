@@ -1,0 +1,224 @@
+syntax = "proto3";
+
+package codevault.orders.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// OrdersService reserves key stock, creates and settles orders, and delivers keys.
+service OrdersService {
+  // HoldCart creates or refreshes a hold so it reserves exactly the given lines.
+  rpc HoldCart(HoldCartRequest) returns (HoldCartResponse);
+  // ReleaseHold returns all stock a hold reserves. NOT_FOUND if the hold is unknown.
+  rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
+  // CreateOrder records an incomplete order against the held stock.
+  rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
+  // SettleOrder approves or declines an incomplete order.
+  // NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost stock.
+  rpc SettleOrder(SettleOrderRequest) returns (SettleOrderResponse);
+  // GetOrder returns an order the owner proves to own. NOT_FOUND otherwise.
+  rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
+  // GetOrderByToken returns the order opened by an emailed access token.
+  rpc GetOrderByToken(GetOrderByTokenRequest) returns (GetOrderByTokenResponse);
+  // ListOrders returns an account's orders, newest first.
+  rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
+  // ListKeys returns an account's keys; codes are only filled once revealed.
+  rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
+  // RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
+  rpc RevealKey(RevealKeyRequest) returns (RevealKeyResponse);
+  // ReturnKey refunds an owned, unrevealed key. FAILED_PRECONDITION otherwise.
+  rpc ReturnKey(ReturnKeyRequest) returns (ReturnKeyResponse);
+}
+
+// CartLine is qty units of a product from a vendor.
+message CartLine {
+  string slug = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 128
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  }];
+  // Vendor display name, no control characters.
+  string vendor = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+  int32 qty = 3 [
+    (buf.validate.field).int32.gte = 1,
+    (buf.validate.field).int32.lte = 10
+  ];
+}
+
+// Shortfall is a line that could not be fully reserved.
+message Shortfall {
+  string slug = 1;
+  string vendor = 2;
+  // Units that could be reserved.
+  int32 available = 3;
+}
+
+// Owner carries the proofs a caller has; any one that fits the order is enough.
+message Owner {
+  // Signed-in account, or empty.
+  string account = 1 [(buf.validate.field).string.pattern = "^([a-z0-9_]{1,32})?$"];
+  // Order id of the browser's last guest checkout, or empty.
+  string order_id = 2 [(buf.validate.field).string.pattern = "^(o-[0-9a-z]{12})?$"];
+  // Emailed access token, or empty.
+  string token = 3 [(buf.validate.field).string.pattern = "^([A-Za-z0-9_-]{43})?$"];
+}
+
+message HoldCartRequest {
+  // Existing hold to refresh, or empty for a new one.
+  string hold_id = 1 [(buf.validate.field).string.pattern = "^(h-[0-9a-z]{12})?$"];
+  // Exactly the lines to reserve; empty releases everything the hold has.
+  repeated CartLine lines = 2 [(buf.validate.field).repeated.max_items = 20];
+}
+
+message HoldCartResponse {
+  string hold_id = 1;
+  // Lines that got fewer units than asked.
+  repeated Shortfall shortfalls = 2;
+}
+
+message ReleaseHoldRequest {
+  string hold_id = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^h-[0-9a-z]{12}$"
+  ];
+}
+
+message ReleaseHoldResponse {}
+
+message CreateOrderRequest {
+  string hold_id = 1 [(buf.validate.field).string.pattern = "^(h-[0-9a-z]{12})?$"];
+  repeated CartLine lines = 2 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.max_items = 20
+  ];
+  // Payment method id.
+  string method = 3 [(buf.validate.field).string = {
+    in: [
+      "card",
+      "apple",
+      "google",
+      "paypal",
+      "bank-swedbank",
+      "bank-seb",
+      "bank-luminor",
+      "crypto",
+      "wallet"
+    ]
+  }];
+  string email = 4 [
+    (buf.validate.field).string.email = true,
+    (buf.validate.field).string.max_len = 254
+  ];
+  // Signed-in account, or empty for a guest order.
+  string account = 5 [(buf.validate.field).string.pattern = "^([a-z0-9_]{1,32})?$"];
+}
+
+// CreateOrderResponse holds the new order, or only shortfalls when stock ran out.
+message CreateOrderResponse {
+  // Empty when shortfalls is set.
+  string order_id = 1;
+  // Bearer token for the emailed link; empty when shortfalls is set.
+  string access_token = 2;
+  repeated Shortfall shortfalls = 3;
+}
+
+message SettleOrderRequest {
+  string order_id = 1 [(buf.validate.field).string.pattern = "^o-[0-9a-z]{12}$"];
+  bool approve = 2;
+  // On decline, keep the hold so the buyer can retry.
+  bool keep_hold = 3;
+}
+
+message SettleOrderResponse {}
+
+message OrderItem {
+  string product_slug = 1;
+  string product_name = 2;
+  string vendor = 3;
+  int32 qty = 4;
+  int32 unit_cents = 5;
+}
+
+// Key is one delivered key. Code is only filled while the key is revealed.
+message Key {
+  string id = 1;
+  string product_slug = 2;
+  string product_name = 3;
+  string vendor = 4;
+  int32 unit_cents = 5;
+  // "unrevealed", "revealed" or "refunded".
+  string state = 6;
+  string code = 7;
+  google.protobuf.Timestamp revealed_at = 8;
+  google.protobuf.Timestamp refunded_at = 9;
+}
+
+// Order is an order with its items and keys. Prices are EUR cents.
+message Order {
+  string id = 1;
+  // "incomplete", "fulfilled" or "declined".
+  string status = 2;
+  string method = 3;
+  string email = 4;
+  int32 subtotal_cents = 5;
+  int32 fee_cents = 6;
+  int32 total_cents = 7;
+  google.protobuf.Timestamp created_at = 8;
+  repeated OrderItem items = 9;
+  repeated Key keys = 10;
+}
+
+message GetOrderRequest {
+  string order_id = 1 [(buf.validate.field).string.pattern = "^o-[0-9a-z]{12}$"];
+  Owner owner = 2 [(buf.validate.field).required = true];
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderByTokenRequest {
+  string token = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{43}$"];
+}
+
+message GetOrderByTokenResponse {
+  Order order = 1;
+}
+
+message ListOrdersRequest {
+  string account = 1 [(buf.validate.field).string.pattern = "^[a-z0-9_]{1,32}$"];
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+message ListKeysRequest {
+  string account = 1 [(buf.validate.field).string.pattern = "^[a-z0-9_]{1,32}$"];
+}
+
+message ListKeysResponse {
+  repeated Key keys = 1;
+}
+
+message RevealKeyRequest {
+  string key_id = 1 [(buf.validate.field).string.pattern = "^k-[0-9a-z]{12}$"];
+  Owner owner = 2 [(buf.validate.field).required = true];
+}
+
+message RevealKeyResponse {
+  Key key = 1;
+}
+
+message ReturnKeyRequest {
+  string key_id = 1 [(buf.validate.field).string.pattern = "^k-[0-9a-z]{12}$"];
+  Owner owner = 2 [(buf.validate.field).required = true];
+}
+
+message ReturnKeyResponse {
+  Key key = 1;
+}
