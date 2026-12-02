@@ -28,7 +28,7 @@ const EMPTY_CART: PricedCart = {
 	count: 0,
 	subtotalCents: 0,
 	hasUnavailable: false,
-	sellers: [],
+	vendors: [],
 };
 
 const iconLink =

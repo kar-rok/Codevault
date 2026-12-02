@@ -22,6 +22,7 @@ export function ProductCard({
 	platformLabel,
 	href,
 }: ProductCardProps) {
+	const soldOut = product.inStock === false;
 	return (
 		<article className="group flex h-full flex-col overflow-hidden rounded border border-success bg-card [--actions-h:5.75rem]">
 			<Link
@@ -77,12 +78,13 @@ export function ProductCard({
 				>
 					<AddToCartButton
 						slug={product.slug}
-						seller={null}
+						vendor={null}
 						mode="modal"
+						disabled={soldOut}
 						labels={labels.added}
 						className={buttonClasses("primary", "sm", "pointer-events-auto")}
 					>
-						{labels.addToCart}
+						{soldOut ? labels.outOfStock : labels.addToCart}
 					</AddToCartButton>
 					<Link
 						href={href}

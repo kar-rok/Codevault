@@ -22,6 +22,8 @@ export type ProductView = {
 	discountPercent: number;
 	regionLabel: string;
 	compatible: boolean;
+	/** Only set where the backend fills it (product page, search list). */
+	inStock?: boolean;
 	/** Extra search terms; only set on products listed for search. */
 	keywords?: string[];
 };
@@ -60,7 +62,7 @@ export type ProductDetailView = ProductView & {
 };
 
 export type OfferView = {
-	sellerName: string;
+	vendorName: string;
 	/** One decimal, e.g. "9.8". */
 	rating: string;
 	verified: boolean;
@@ -69,6 +71,8 @@ export type OfferView = {
 	originalCents: number;
 	finalCents: number;
 	discountPercent: number;
+	/** Free keys; 0 means sold out. */
+	inStock: number;
 };
 
 export type ProductPageView = {

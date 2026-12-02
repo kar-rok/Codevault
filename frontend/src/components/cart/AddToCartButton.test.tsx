@@ -15,9 +15,21 @@ describe("AddToCartButton", () => {
 		addToCart.mockReset().mockResolvedValue({ count: 2 });
 	});
 
+	it("does nothing when disabled", async () => {
+		render(
+			<AddToCartButton slug="x" vendor="S" mode="buy" disabled>
+				Buy
+			</AddToCartButton>,
+		);
+		const button = screen.getByRole("button", { name: "Buy" });
+		expect(button).toBeDisabled();
+		await userEvent.click(button);
+		expect(addToCart).not.toHaveBeenCalled();
+	});
+
 	it("modal mode adds and opens Added to cart", async () => {
 		render(
-			<AddToCartButton slug="x" seller="S" mode="modal" labels={en.card.added}>
+			<AddToCartButton slug="x" vendor="S" mode="modal" labels={en.card.added}>
 				Add
 			</AddToCartButton>,
 		);
@@ -40,7 +52,7 @@ describe("AddToCartButton", () => {
 
 	it("buy mode passes buy and shows no modal", async () => {
 		render(
-			<AddToCartButton slug="x" seller={null} mode="buy">
+			<AddToCartButton slug="x" vendor={null} mode="buy">
 				Buy
 			</AddToCartButton>,
 		);

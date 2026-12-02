@@ -47,6 +47,7 @@ expect 200 /en/checkout
 expect 307 /en/checkout/payment
 expect 307 /en/checkout/complete/x
 expect 307 "/en/checkout/provider?order=x"
+expect 404 /en/keys/NOT_A_TOKEN
 expect 200 /en/all
 expect 200 "/en/all?text=el"
 expect 500 "/en/all?text=elden"

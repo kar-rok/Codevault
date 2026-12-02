@@ -51,7 +51,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 			rows[it.CollectionKey] = row
 		}
 		row.Products = append(row.Products, pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferSellerIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		}))
 	}
 	resp := &catalogv1.GetLandingResponse{}
@@ -88,7 +88,7 @@ func (s *Service) ListCategoryProducts(ctx context.Context, req *catalogv1.ListC
 	}
 	for _, it := range page.Products {
 		resp.Products = append(resp.Products, pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferSellerIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		}))
 	}
 	return resp, nil
@@ -106,10 +106,14 @@ func (s *Service) ListProducts(ctx context.Context, req *catalogv1.ListProductsR
 	}
 	resp := &catalogv1.ListProductsResponse{}
 	for _, it := range rows {
+		if !it.InStock {
+			continue
+		}
 		p := pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferSellerIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		})
 		p.Keywords = it.Keywords
+		p.InStock = true
 		resp.Products = append(resp.Products, p)
 	}
 	return resp, nil
@@ -130,20 +134,26 @@ func (s *Service) GetProduct(ctx context.Context, req *catalogv1.GetProductReque
 	}
 	p := page.Product
 	inputs := make([]OfferInput, 0, len(page.Offers))
-	sellerIDs := make([]uuid.UUID, 0, len(page.Offers))
+	vendorIDs := make([]uuid.UUID, 0, len(page.Offers))
 	prices := make([]int32, 0, len(page.Offers))
+	stock := make(map[uuid.UUID]int32, len(page.Offers))
+	inStock := false
 	for _, o := range page.Offers {
 		inputs = append(inputs, OfferInput{
-			SellerID: o.SellerID, SellerName: o.SellerName, Rating: o.SellerRating, Verified: o.Verified,
+			VendorID: o.VendorID, VendorName: o.VendorName, Rating: o.VendorRating, Verified: o.Verified,
 			Refunds: o.RefundCount, Purchases: o.PurchaseCount, PriceCents: o.PriceCents,
 		})
-		sellerIDs = append(sellerIDs, o.SellerID)
+		vendorIDs = append(vendorIDs, o.VendorID)
+		stock[o.VendorID] = page.Free[o.OfferID]
+		inStock = inStock || page.Free[o.OfferID] > 0
 		prices = append(prices, o.PriceCents)
 	}
+	card := pricer.product(productFields{
+		p.ID, p.Slug, p.Name, p.Type, p.Platform, p.ImageUrl, p.SupportedCountries, vendorIDs, prices,
+	})
+	card.InStock = inStock
 	detail := &catalogv1.ProductDetail{
-		Card: pricer.product(productFields{
-			p.ID, p.Slug, p.Name, p.Type, p.Platform, p.ImageUrl, p.SupportedCountries, sellerIDs, prices,
-		}),
+		Card:               card,
 		Description:        p.Description,
 		Languages:          p.Languages,
 		Publisher:          p.Publisher.String,
@@ -161,15 +171,16 @@ func (s *Service) GetProduct(ctx context.Context, req *catalogv1.GetProductReque
 		detail.MinSpecs = &catalogv1.MinSpecs{Os: specs.OS, Cpu: specs.CPU, Gpu: specs.GPU, Ram: specs.RAM, Storage: specs.Storage}
 	}
 	rec, others := RankOffers(p.ID, inputs, pricer.sales)
-	return &catalogv1.GetProductResponse{Product: detail, Recommended: offers(rec), Others: offers(others)}, nil
+	return &catalogv1.GetProductResponse{Product: detail, Recommended: offers(rec, stock), Others: offers(others, stock)}, nil
 }
 
-func offers(in []RankedOffer) []*catalogv1.Offer {
+func offers(in []RankedOffer, stock map[uuid.UUID]int32) []*catalogv1.Offer {
 	out := make([]*catalogv1.Offer, 0, len(in))
 	for _, o := range in {
 		out = append(out, &catalogv1.Offer{
-			SellerName: o.SellerName, SellerRating: o.Rating, SellerVerified: o.Verified,
+			VendorName: o.VendorName, VendorRating: o.Rating, VendorVerified: o.Verified,
 			OriginalCents: o.Price.OriginalCents, FinalCents: o.Price.FinalCents, DiscountPercent: o.Price.DiscountPercent,
+			InStock: stock[o.VendorID],
 		})
 	}
 	return out
@@ -201,9 +212,9 @@ func (s *Service) pricer(ctx context.Context, country string) (*pricer, error) {
 		if r.DiscountKind == db.DiscountKindAmountOff {
 			sale.Kind = AmountOff
 		}
-		if r.SellerID.Valid {
-			id := r.SellerID.UUID
-			sale.SellerID = &id
+		if r.VendorID.Valid {
+			id := r.VendorID.UUID
+			sale.VendorID = &id
 		}
 		p.sales = append(p.sales, sale)
 	}
@@ -214,7 +225,7 @@ func (s *Service) pricer(ctx context.Context, country string) (*pricer, error) {
 }
 
 // productFields is the product column set shared by the listing queries.
-// Offer arrays are parallel: offerSellers[i] sells at offerPrices[i].
+// Offer arrays are parallel: offerVendors[i] sells at offerPrices[i].
 type productFields struct {
 	id           uuid.UUID
 	slug         string
@@ -223,15 +234,15 @@ type productFields struct {
 	platform     db.Platform
 	imageURL     pgtype.Text
 	countries    []string
-	offerSellers []uuid.UUID
+	offerVendors []uuid.UUID
 	offerPrices  []int32
 }
 
 // product builds a card priced "from" its cheapest offer after sales.
 func (p *pricer) product(f productFields) *catalogv1.Product {
 	var price Price
-	for i, seller := range f.offerSellers {
-		cand := BestPrice(f.id, seller, f.offerPrices[i], p.sales)
+	for i, vendor := range f.offerVendors {
+		cand := BestPrice(f.id, vendor, f.offerPrices[i], p.sales)
 		if i == 0 || cand.FinalCents < price.FinalCents ||
 			(cand.FinalCents == price.FinalCents && cand.OriginalCents < price.OriginalCents) {
 			price = cand

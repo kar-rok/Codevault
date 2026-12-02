@@ -8,22 +8,24 @@ import { AddedModal } from "./AddedModal";
 type AddToCartButtonProps = {
 	slug: string;
 	/** Null adds the product's featured offer. */
-	seller: string | null;
+	vendor: string | null;
 	/** "buy" goes straight to checkout; "modal" confirms in place. */
 	mode: "modal" | "buy";
 	/** Needed for "modal". */
 	labels?: Dictionary["card"]["added"];
 	className?: string;
+	disabled?: boolean;
 	"aria-label"?: string;
 	children: ReactNode;
 };
 
 export function AddToCartButton({
 	slug,
-	seller,
+	vendor,
 	mode,
 	labels,
 	className,
+	disabled = false,
 	children,
 	...rest
 }: AddToCartButtonProps) {
@@ -36,7 +38,7 @@ export function AddToCartButton({
 		start(async () => {
 			const lang = document.documentElement.lang || "en";
 			setLang(lang);
-			const { count } = await addToCart(slug, seller, mode, lang);
+			const { count } = await addToCart(slug, vendor, mode, lang);
 			if (mode === "modal") setAdded(count);
 		});
 
@@ -45,7 +47,7 @@ export function AddToCartButton({
 			<button
 				type="button"
 				onClick={add}
-				disabled={pending}
+				disabled={pending || disabled}
 				aria-label={rest["aria-label"]}
 				className={className}
 			>

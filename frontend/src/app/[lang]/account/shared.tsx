@@ -16,7 +16,7 @@ export async function accountContext(params: Promise<{ lang: string }>) {
 		redirect(`/${lang}/login?next=${encodeURIComponent(path)}`);
 	}
 	const dict = await getDictionary(lang);
-	return { lang, t: dict.account, user };
+	return { lang, dict, t: dict.account, user };
 }
 
 // Breadcrumb ("Section • Page") + uppercase page title.

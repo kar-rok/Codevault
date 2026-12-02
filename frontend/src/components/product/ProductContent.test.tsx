@@ -115,7 +115,7 @@ describe("ProductContent", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
-	it("shows recommended offers with seller, rating, verified badge and price", () => {
+	it("shows recommended offers with vendor, rating, verified badge and price", () => {
 		renderPage();
 		const cards = within(section(en.product.recommended)).getAllByRole(
 			"article",
@@ -131,12 +131,12 @@ describe("ProductContent", () => {
 		expect(buy).toHaveAttribute("type", "button");
 	});
 
-	it("lists other offers in the given order without a verified badge for unverified sellers", () => {
+	it("lists other offers in the given order without a verified badge for unverified vendors", () => {
 		renderPage(
 			productPage({
 				others: [
-					offer({ sellerName: "Cheap", verified: false, final: "€5.00" }),
-					offer({ sellerName: "Pricey", verified: false, final: "€9.00" }),
+					offer({ vendorName: "Cheap", verified: false, final: "€5.00" }),
+					offer({ vendorName: "Pricey", verified: false, final: "€9.00" }),
 				],
 			}),
 		);
@@ -210,12 +210,49 @@ describe("ProductContent", () => {
 		expect(featured.getByText("+2 offers from €8.65")).toBeInTheDocument();
 	});
 
+	it("features an in-stock offer over a sold-out recommended one", () => {
+		renderPage(
+			productPage({
+				recommended: [offer({ vendorName: "Gone", inStock: 0 })],
+				others: [offer({ vendorName: "Left", inStock: 2 })],
+			}),
+		);
+		const featured = within(section(en.product.featured));
+		expect(featured.getByText("Left")).toBeInTheDocument();
+		expect(
+			featured.getByRole("button", { name: en.product.buy }),
+		).toBeEnabled();
+		expect(featured.queryByText(en.product.outOfStock)).toBeNull();
+		const recommended = within(section(en.product.recommended));
+		expect(
+			recommended.getByRole("button", { name: en.product.buy }),
+		).toBeDisabled();
+		expect(recommended.getByText(en.product.outOfStock)).toBeInTheDocument();
+	});
+
+	it("disables buying when every offer is out of stock", () => {
+		renderPage(
+			productPage({
+				recommended: [offer({ vendorName: "Gone", inStock: 0 })],
+				others: [],
+			}),
+		);
+		const featured = within(section(en.product.featured));
+		expect(
+			featured.getByRole("button", { name: en.product.buy }),
+		).toBeDisabled();
+		expect(
+			featured.getByRole("button", { name: en.card.addToCart }),
+		).toBeDisabled();
+		expect(featured.getByText(en.product.outOfStock)).toBeInTheDocument();
+	});
+
 	it("features the cheapest other offer when nothing is recommended", () => {
 		renderPage(
 			productPage({
 				recommended: [],
 				others: [
-					offer({ sellerName: "Solo", final: "€5.00", verified: false }),
+					offer({ vendorName: "Solo", final: "€5.00", verified: false }),
 				],
 			}),
 		);

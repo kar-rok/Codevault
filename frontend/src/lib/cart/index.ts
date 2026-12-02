@@ -41,12 +41,12 @@ async function update(change: (lines: CartLine[]) => CartLine[]) {
 	else jar.set(CART_COOKIE, JSON.stringify(next), COOKIE_OPTS);
 }
 
-export const addLine = (slug: string, seller: string) =>
-	update((l) => addTo(l, slug, seller));
-export const setQty = (slug: string, seller: string, qty: number) =>
-	update((l) => setQtyIn(l, slug, seller, qty));
-export const removeLine = (slug: string, seller: string) =>
-	update((l) => removeFrom(l, slug, seller));
+export const addLine = (slug: string, vendor: string) =>
+	update((l) => addTo(l, slug, vendor));
+export const setQty = (slug: string, vendor: string, qty: number) =>
+	update((l) => setQtyIn(l, slug, vendor, qty));
+export const removeLine = (slug: string, vendor: string) =>
+	update((l) => removeFrom(l, slug, vendor));
 export const clearCart = () => update(() => []);
 
 // On login: guest lines join the account cart. Caller clears the cookie.

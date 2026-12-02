@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ACCOUNT_TTL_MS, getAccountCart, setAccountCart } from "./store";
 
-const line = [{ slug: "a", seller: "s", qty: 1 }];
+const line = [{ slug: "a", vendor: "s", qty: 1 }];
 const DAY = 86_400_000;
 
 describe("account cart store", () => {

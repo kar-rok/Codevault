@@ -40,7 +40,7 @@ describe("lib/cart", () => {
 			path: "/",
 			maxAge: 86400,
 		});
-		expect(await getCart()).toEqual([{ slug: "a", seller: "s", qty: 1 }]);
+		expect(await getCart()).toEqual([{ slug: "a", vendor: "s", qty: 1 }]);
 		await setQty("a", "s", 3);
 		expect((await getCart())[0].qty).toBe(3);
 		await removeLine("a", "s");
@@ -51,13 +51,13 @@ describe("lib/cart", () => {
 		session = { username: "u", email: "u@x" };
 		await addLine("a", "s");
 		expect(sets).toHaveLength(0);
-		expect(getAccountCart("u")).toEqual([{ slug: "a", seller: "s", qty: 1 }]);
+		expect(getAccountCart("u")).toEqual([{ slug: "a", vendor: "s", qty: 1 }]);
 		await clearCart();
 		expect(await getCart()).toEqual([]);
 	});
 
 	it("mergeGuestCart merges cookie lines into account", () => {
-		mergeGuestCart("u", JSON.stringify([{ slug: "a", seller: "s", qty: 2 }]));
-		expect(getAccountCart("u")).toEqual([{ slug: "a", seller: "s", qty: 2 }]);
+		mergeGuestCart("u", JSON.stringify([{ slug: "a", vendor: "s", qty: 2 }]));
+		expect(getAccountCart("u")).toEqual([{ slug: "a", vendor: "s", qty: 2 }]);
 	});
 });

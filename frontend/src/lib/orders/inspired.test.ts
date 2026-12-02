@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { CatalogSource } from "@/lib/catalog/types";
 import { product, productPage } from "../../../test/catalog-fixtures";
 import { inspiredPicks } from "./inspired";
-import type { Order } from "./store";
+import type { PastOrder } from "./picks";
 
 const order = (slugs: string[]) =>
 	({
 		status: "fulfilled",
 		lines: slugs.map((slug) => ({ slug })),
-	}) as unknown as Order;
+	}) as PastOrder;
 
 const catalog = {
 	getProduct: async (slug: string) =>

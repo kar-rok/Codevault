@@ -3,7 +3,7 @@ import type { PricedCart, PricedLine } from "@/lib/cart/price";
 export function pricedLine(overrides: Partial<PricedLine> = {}): PricedLine {
 	return {
 		slug: "elden-ring",
-		seller: "PixelVault",
+		vendor: "PixelVault",
 		qty: 1,
 		name: "Elden Ring",
 		imageUrl: null,
@@ -23,6 +23,6 @@ export function pricedCart(lines: PricedLine[] = []): PricedCart {
 		count: ok.reduce((n, l) => n + l.qty, 0),
 		subtotalCents: ok.reduce((n, l) => n + l.lineCents, 0),
 		hasUnavailable: ok.length < lines.length,
-		sellers: [...new Set(ok.map((l) => l.seller))],
+		vendors: [...new Set(ok.map((l) => l.vendor))],
 	};
 }

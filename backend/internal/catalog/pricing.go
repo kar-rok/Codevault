@@ -17,9 +17,9 @@ const (
 	AmountOff
 )
 
-// Sale is an active global sale. A nil SellerID or empty ProductIDs means "any".
+// Sale is an active global sale. A nil VendorID or empty ProductIDs means "any".
 type Sale struct {
-	SellerID   *uuid.UUID
+	VendorID   *uuid.UUID
 	Kind       DiscountKind
 	Value      int32
 	ProductIDs []uuid.UUID
@@ -33,10 +33,10 @@ type Price struct {
 }
 
 // BestPrice applies the cheapest of the sales that cover the product.
-func BestPrice(productID, sellerID uuid.UUID, priceCents int32, sales []Sale) Price {
+func BestPrice(productID, vendorID uuid.UUID, priceCents int32, sales []Sale) Price {
 	final := priceCents
 	for _, s := range sales {
-		if s.SellerID != nil && *s.SellerID != sellerID {
+		if s.VendorID != nil && *s.VendorID != vendorID {
 			continue
 		}
 		if len(s.ProductIDs) > 0 && !slices.Contains(s.ProductIDs, productID) {

@@ -95,6 +95,34 @@ describe("grpc catalog source", () => {
 		await expect(source.getCategory("missing", "LT")).resolves.toBeNull();
 	});
 
+	it("maps product stock from the product page and the search list only", async () => {
+		const sold = create(ProductSchema, { ...product, inStock: true });
+		const getProduct = vi
+			.fn()
+			.mockResolvedValue(
+				create(GetProductResponseSchema, { product: { card: sold } }),
+			);
+		const listProducts = vi
+			.fn()
+			.mockResolvedValue(
+				create(ListProductsResponseSchema, { products: [sold] }),
+			);
+		const source = createGrpcSource(fakeClient({ getProduct, listProducts }));
+		expect((await source.getProduct("abc123", "LT"))?.product.inStock).toBe(
+			true,
+		);
+		expect((await source.listProducts("LT"))[0].inStock).toBe(true);
+		const getLanding = vi.fn().mockResolvedValue(
+			create(GetLandingResponseSchema, {
+				rows: [{ key: "k", title: "K", products: [sold] }],
+			}),
+		);
+		const landing = await createGrpcSource(
+			fakeClient({ getLanding }),
+		).getLanding("LT");
+		expect(landing.rows[0].products[0].inStock).toBeUndefined();
+	});
+
 	it("rethrows other errors", async () => {
 		const listCategoryProducts = vi
 			.fn()
@@ -124,19 +152,20 @@ describe("grpc catalog source", () => {
 				},
 				recommended: [
 					{
-						sellerName: "PixelVault",
-						sellerRating: 9.75,
-						sellerVerified: true,
+						vendorName: "PixelVault",
+						vendorRating: 9.75,
+						vendorVerified: true,
 						originalCents: 1018,
 						finalCents: 865,
 						discountPercent: 15,
+						inStock: 3,
 					},
 				],
 				others: [
 					{
-						sellerName: "BytePort",
-						sellerRating: 7,
-						sellerVerified: false,
+						vendorName: "BytePort",
+						vendorRating: 7,
+						vendorVerified: false,
 						originalCents: 1200,
 						finalCents: 1200,
 						discountPercent: 0,
@@ -171,7 +200,7 @@ describe("grpc catalog source", () => {
 		expect(view?.viewerCountry).toBe("LT");
 		expect(view?.recommended).toEqual([
 			{
-				sellerName: "PixelVault",
+				vendorName: "PixelVault",
 				rating: "9.75",
 				verified: true,
 				original: "€10.18",
@@ -179,10 +208,11 @@ describe("grpc catalog source", () => {
 				discountPercent: 15,
 				originalCents: 1018,
 				finalCents: 865,
+				inStock: 3,
 			},
 		]);
 		expect(view?.others[0]).toMatchObject({
-			sellerName: "BytePort",
+			vendorName: "BytePort",
 			rating: "7.00",
 			verified: false,
 			final: "€12.00",

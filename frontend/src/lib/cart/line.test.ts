@@ -10,7 +10,7 @@ import {
 } from "./line";
 
 const many = (n: number) =>
-	Array.from({ length: n }, (_, i) => ({ slug: `p${i}`, seller: "s", qty: 1 }));
+	Array.from({ length: n }, (_, i) => ({ slug: `p${i}`, vendor: "s", qty: 1 }));
 
 describe("sanitize / parseCookie", () => {
 	it("drops bad JSON", () => {
@@ -19,8 +19,13 @@ describe("sanitize / parseCookie", () => {
 		expect(parseCookie('{"a":1}')).toEqual([]);
 	});
 	it("clamps qty to 10", () => {
-		expect(sanitize([{ slug: "a", seller: "s", qty: 999 }])).toEqual([
-			{ slug: "a", seller: "s", qty: 10 },
+		expect(sanitize([{ slug: "a", vendor: "s", qty: 999 }])).toEqual([
+			{ slug: "a", vendor: "s", qty: 10 },
+		]);
+	});
+	it("maps a legacy seller cookie field to vendor", () => {
+		expect(sanitize([{ slug: "a", seller: "V", qty: 1 }])).toEqual([
+			{ slug: "a", vendor: "V", qty: 1 },
 		]);
 	});
 	it("truncates to 20 lines", () => {
@@ -30,21 +35,21 @@ describe("sanitize / parseCookie", () => {
 		expect(
 			sanitize([
 				{ slug: "a", qty: 1 },
-				{ slug: 5, seller: "s", qty: 1 },
-				{ slug: "b", seller: "s", qty: 0 },
-				{ slug: "c", seller: "s", qty: 1.5 },
+				{ slug: 5, vendor: "s", qty: 1 },
+				{ slug: "b", vendor: "s", qty: 0 },
+				{ slug: "c", vendor: "s", qty: 1.5 },
 				null,
-				{ slug: "ok", seller: "s", qty: 2 },
+				{ slug: "ok", vendor: "s", qty: 2 },
 			]),
-		).toEqual([{ slug: "ok", seller: "s", qty: 2 }]);
+		).toEqual([{ slug: "ok", vendor: "s", qty: 2 }]);
 	});
 	it("merges duplicates", () => {
 		expect(
 			sanitize([
-				{ slug: "a", seller: "s", qty: 6 },
-				{ slug: "a", seller: "s", qty: 6 },
+				{ slug: "a", vendor: "s", qty: 6 },
+				{ slug: "a", vendor: "s", qty: 6 },
 			]),
-		).toEqual([{ slug: "a", seller: "s", qty: 10 }]);
+		).toEqual([{ slug: "a", vendor: "s", qty: 10 }]);
 	});
 });
 
@@ -52,7 +57,7 @@ describe("mutations", () => {
 	it("addTo increments and caps", () => {
 		let l = addTo([], "a", "s");
 		l = addTo(l, "a", "s", 20);
-		expect(l).toEqual([{ slug: "a", seller: "s", qty: 10 }]);
+		expect(l).toEqual([{ slug: "a", vendor: "s", qty: 10 }]);
 	});
 	it("ignores a 21st line", () => {
 		expect(addTo(many(20), "new", "s")).toHaveLength(20);
@@ -68,15 +73,15 @@ describe("mutations", () => {
 	it("mergeLines adds capped", () => {
 		expect(
 			mergeLines(
-				[{ slug: "a", seller: "s", qty: 7 }],
+				[{ slug: "a", vendor: "s", qty: 7 }],
 				[
-					{ slug: "a", seller: "s", qty: 7 },
-					{ slug: "b", seller: "t", qty: 1 },
+					{ slug: "a", vendor: "s", qty: 7 },
+					{ slug: "b", vendor: "t", qty: 1 },
 				],
 			),
 		).toEqual([
-			{ slug: "a", seller: "s", qty: 10 },
-			{ slug: "b", seller: "t", qty: 1 },
+			{ slug: "a", vendor: "s", qty: 10 },
+			{ slug: "b", vendor: "t", qty: 1 },
 		]);
 	});
 });

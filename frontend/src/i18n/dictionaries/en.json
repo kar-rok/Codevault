@@ -14,6 +14,24 @@
 		"menu": "Open menu",
 		"close": "Close menu"
 	},
+	"keys": {
+		"title": "Key is ready",
+		"warning": "Revealing the key ends instant returns. If the key doesn't work, open a ticket.",
+		"reveal": "Reveal key",
+		"return": "Return",
+		"returned": "Returned · {amount} refunded",
+		"ticket": "Key doesn't work? Create a ticket",
+		"copy": "Copy",
+		"copied": "Copied",
+		"confirmTitle": "Return this key?",
+		"confirmText": "You will be refunded {amount} and will not get the key.",
+		"confirm": "Return and refund",
+		"cancel": "Keep key",
+		"conflict": "This key has changed. Showing its current state.",
+		"error": "Something went wrong. Please try again.",
+		"page": "Your keys",
+		"order": "Order {id}"
+	},
 	"nav": [
 		{
 			"label": "Categories",
@@ -144,6 +162,7 @@
 	},
 	"card": {
 		"addToCart": "Add to cart",
+		"outOfStock": "Out of stock",
 		"viewOffers": "View offers",
 		"cashback": "Cashback: €0.00",
 		"incompatible": "Can't activate in your region",
@@ -164,7 +183,7 @@
 		"emptyText": "It seems you haven't chosen your products yet",
 		"total": "Total",
 		"viewCart": "View cart",
-		"soldBy": "Sold by {seller}",
+		"soldBy": "Sold by {vendor}",
 		"qty": "Qty: {qty}",
 		"unavailable": "No longer available",
 		"incompatible": "Can't activate in your region"
@@ -351,6 +370,7 @@
 		"verified": "Verified by Codevault",
 		"rating": "Seller rating",
 		"buy": "Buy now",
+		"outOfStock": "Out of stock",
 		"description": "Description",
 		"details": "Product details",
 		"languages": "Languages",
@@ -493,14 +513,16 @@
 			"payment": "Payment method",
 			"total": "Total amount",
 			"product": "Product name",
-			"seller": "Seller",
+			"vendor": "Seller",
 			"price": "Price"
 		},
 		"status": {
 			"fulfilled": "Order fulfilled",
-			"incomplete": "Payment incomplete"
+			"incomplete": "Payment incomplete",
+			"declined": "Payment declined"
 		},
 		"details": "Details",
+		"returned": "Returned · {amount} refunded",
 		"viewKey": "View keys",
 		"loginHistoryLead": "Recent sign-ins to your account.",
 		"loginHistoryRow": "Magic link · this device",
@@ -619,15 +641,22 @@
 			"cardCvc": "CVC",
 			"secure": "Your payment is secure",
 			"testHint": "Test mode: 4242 4242 4242 4242 succeeds, any other number declines.",
-			"onBehalf": "Payment collected on behalf of {seller}",
-			"multipleSellers": "multiple sellers",
+			"onBehalf": "Payment collected on behalf of {vendor}",
+			"multipleVendors": "multiple sellers",
 			"continue": "Continue",
 			"terms": "By clicking \"Continue\" you agree to the Terms and Conditions and Privacy Policy.",
 			"errorCard": "Invalid credit card data",
 			"errorCardText": "Please check your card details or try another payment method.",
 			"errorDeclined": "Payment was declined",
 			"errorDeclinedText": "The provider declined the payment. Try again or pick another method.",
-			"dismiss": "Dismiss"
+			"dismiss": "Dismiss",
+			"email": "Email for your keys",
+			"onlyLeft": "Only {n} left from {vendor}",
+			"outOfStock": "Out of stock",
+			"errorStock": "Not enough stock",
+			"errorStockText": "Some keys sold out while you paid. Check your cart and try again.",
+			"errorFailed": "Payment couldn't be completed",
+			"errorFailedText": "Something went wrong on our side. Try again."
 		},
 		"provider": {
 			"title": "Mock payment provider",
@@ -646,11 +675,11 @@
 			"verifying": "Verifying…",
 			"verified": "Success!",
 			"ready": "Your order is ready",
-			"readyText": "Your keys are waiting in your Keys library.",
+			"readyText": "Your keys are ready below and in your Keys library.",
 			"keys": "Go to Keys library",
 			"order": "Order {id}",
 			"issues": "Having issues?",
-			"ticket": "Create ticket"
+			"ticket": "Create a ticket"
 		}
 	}
 }

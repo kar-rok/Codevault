@@ -157,7 +157,9 @@ type Product struct {
 	// Whether the viewer's country can redeem it.
 	Compatible bool `protobuf:"varint,10,opt,name=compatible,proto3" json:"compatible,omitempty"`
 	// Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
-	Keywords      []string `protobuf:"bytes,12,rep,name=keywords,proto3" json:"keywords,omitempty"`
+	Keywords []string `protobuf:"bytes,12,rep,name=keywords,proto3" json:"keywords,omitempty"`
+	// Whether any offer has a free key. Only filled by ListProducts and GetProduct.
+	InStock       bool `protobuf:"varint,13,opt,name=in_stock,json=inStock,proto3" json:"in_stock,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -267,6 +269,13 @@ func (x *Product) GetKeywords() []string {
 		return x.Keywords
 	}
 	return nil
+}
+
+func (x *Product) GetInStock() bool {
+	if x != nil {
+		return x.InStock
+	}
+	return false
 }
 
 // LandingRow is one curated landing collection.
@@ -951,18 +960,20 @@ func (x *MinSpecs) GetStorage() string {
 	return ""
 }
 
-// Offer is one seller's offer. Prices are EUR cents.
+// Offer is one vendor's offer. Prices are EUR cents.
 type Offer struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
-	SellerName string                 `protobuf:"bytes,1,opt,name=seller_name,json=sellerName,proto3" json:"seller_name,omitempty"`
+	VendorName string                 `protobuf:"bytes,1,opt,name=vendor_name,json=vendorName,proto3" json:"vendor_name,omitempty"`
 	// 0.00 to 10.00.
-	SellerRating    float64 `protobuf:"fixed64,2,opt,name=seller_rating,json=sellerRating,proto3" json:"seller_rating,omitempty"`
-	SellerVerified  bool    `protobuf:"varint,3,opt,name=seller_verified,json=sellerVerified,proto3" json:"seller_verified,omitempty"`
+	VendorRating    float64 `protobuf:"fixed64,2,opt,name=vendor_rating,json=vendorRating,proto3" json:"vendor_rating,omitempty"`
+	VendorVerified  bool    `protobuf:"varint,3,opt,name=vendor_verified,json=vendorVerified,proto3" json:"vendor_verified,omitempty"`
 	OriginalCents   int32   `protobuf:"varint,4,opt,name=original_cents,json=originalCents,proto3" json:"original_cents,omitempty"`
 	FinalCents      int32   `protobuf:"varint,5,opt,name=final_cents,json=finalCents,proto3" json:"final_cents,omitempty"`
 	DiscountPercent int32   `protobuf:"varint,6,opt,name=discount_percent,json=discountPercent,proto3" json:"discount_percent,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// Free keys: available, or held by an expired hold.
+	InStock       int32 `protobuf:"varint,7,opt,name=in_stock,json=inStock,proto3" json:"in_stock,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Offer) Reset() {
@@ -995,23 +1006,23 @@ func (*Offer) Descriptor() ([]byte, []int) {
 	return file_codevault_catalog_v1_catalog_service_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *Offer) GetSellerName() string {
+func (x *Offer) GetVendorName() string {
 	if x != nil {
-		return x.SellerName
+		return x.VendorName
 	}
 	return ""
 }
 
-func (x *Offer) GetSellerRating() float64 {
+func (x *Offer) GetVendorRating() float64 {
 	if x != nil {
-		return x.SellerRating
+		return x.VendorRating
 	}
 	return 0
 }
 
-func (x *Offer) GetSellerVerified() bool {
+func (x *Offer) GetVendorVerified() bool {
 	if x != nil {
-		return x.SellerVerified
+		return x.VendorVerified
 	}
 	return false
 }
@@ -1033,6 +1044,13 @@ func (x *Offer) GetFinalCents() int32 {
 func (x *Offer) GetDiscountPercent() int32 {
 	if x != nil {
 		return x.DiscountPercent
+	}
+	return 0
+}
+
+func (x *Offer) GetInStock() int32 {
+	if x != nil {
+		return x.InStock
 	}
 	return 0
 }
@@ -1132,7 +1150,7 @@ var File_codevault_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
-	"*codevault/catalog/v1/catalog_service.proto\x12\x14codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xa2\x03\n" +
+	"*codevault/catalog/v1/catalog_service.proto\x12\x14codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xbd\x03\n" +
 	"\aProduct\x12\x12\n" +
 	"\x04slug\x18\v \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x125\n" +
@@ -1148,7 +1166,8 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"compatible\x18\n" +
 	" \x01(\bR\n" +
 	"compatible\x12\x1a\n" +
-	"\bkeywords\x18\f \x03(\tR\bkeywordsJ\x04\b\x01\x10\x02R\aslug_id\"o\n" +
+	"\bkeywords\x18\f \x03(\tR\bkeywords\x12\x19\n" +
+	"\bin_stock\x18\r \x01(\bR\ainStockJ\x04\b\x01\x10\x02R\aslug_id\"o\n" +
 	"\n" +
 	"LandingRow\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -1200,16 +1219,17 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x03cpu\x18\x02 \x01(\tR\x03cpu\x12\x10\n" +
 	"\x03gpu\x18\x03 \x01(\tR\x03gpu\x12\x10\n" +
 	"\x03ram\x18\x04 \x01(\tR\x03ram\x12\x18\n" +
-	"\astorage\x18\x05 \x01(\tR\astorage\"\xe9\x01\n" +
+	"\astorage\x18\x05 \x01(\tR\astorage\"\x84\x02\n" +
 	"\x05Offer\x12\x1f\n" +
-	"\vseller_name\x18\x01 \x01(\tR\n" +
-	"sellerName\x12#\n" +
-	"\rseller_rating\x18\x02 \x01(\x01R\fsellerRating\x12'\n" +
-	"\x0fseller_verified\x18\x03 \x01(\bR\x0esellerVerified\x12%\n" +
+	"\vvendor_name\x18\x01 \x01(\tR\n" +
+	"vendorName\x12#\n" +
+	"\rvendor_rating\x18\x02 \x01(\x01R\fvendorRating\x12'\n" +
+	"\x0fvendor_verified\x18\x03 \x01(\bR\x0evendorVerified\x12%\n" +
 	"\x0eoriginal_cents\x18\x04 \x01(\x05R\roriginalCents\x12\x1f\n" +
 	"\vfinal_cents\x18\x05 \x01(\x05R\n" +
 	"finalCents\x12)\n" +
-	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent\"R\n" +
+	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent\x12\x19\n" +
+	"\bin_stock\x18\a \x01(\x05R\ainStock\"R\n" +
 	"\x13ListProductsRequest\x12;\n" +
 	"\x0eviewer_country\x18\x01 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
 	"^[A-Z]{2}$R\rviewerCountry\"Q\n" +

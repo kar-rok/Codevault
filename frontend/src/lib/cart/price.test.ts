@@ -7,8 +7,8 @@ function catalog() {
 	const getProduct = vi.fn(async (slug: string) => {
 		if (slug === "gone") return null;
 		const page = productPage({
-			recommended: [offer({ sellerName: "A", finalCents: 1000 })],
-			others: [offer({ sellerName: "B", finalCents: 500 })],
+			recommended: [offer({ vendorName: "A", finalCents: 1000 })],
+			others: [offer({ vendorName: "B", finalCents: 500 })],
 		});
 		return {
 			...page,
@@ -30,8 +30,8 @@ describe("priceCart", () => {
 		const c = catalog();
 		const cart = await priceCart(
 			[
-				{ slug: "x", seller: "A", qty: 2 },
-				{ slug: "x", seller: "B", qty: 1 },
+				{ slug: "x", vendor: "A", qty: 2 },
+				{ slug: "x", vendor: "B", qty: 1 },
 			],
 			"LT",
 			c,
@@ -45,16 +45,16 @@ describe("priceCart", () => {
 			lineCents: 2000,
 			available: true,
 		});
-		expect(cart.sellers).toEqual(["A", "B"]);
+		expect(cart.vendors).toEqual(["A", "B"]);
 		expect(cart.hasUnavailable).toBe(false);
 	});
 
-	it("marks missing seller or product unavailable", async () => {
+	it("marks missing vendor or product unavailable", async () => {
 		const cart = await priceCart(
 			[
-				{ slug: "x", seller: "Z", qty: 1 },
-				{ slug: "gone", seller: "A", qty: 1 },
-				{ slug: "x", seller: "A", qty: 1 },
+				{ slug: "x", vendor: "Z", qty: 1 },
+				{ slug: "gone", vendor: "A", qty: 1 },
+				{ slug: "x", vendor: "A", qty: 1 },
 			],
 			"LT",
 			catalog(),
@@ -69,7 +69,7 @@ describe("priceCart", () => {
 
 	it("keeps region-locked products available", async () => {
 		const cart = await priceCart(
-			[{ slug: "locked", seller: "A", qty: 1 }],
+			[{ slug: "locked", vendor: "A", qty: 1 }],
 			"LT",
 			catalog(),
 		);

@@ -52,14 +52,15 @@ function toView(p: Product): ProductView {
 
 function toOffer(o: Offer): OfferView {
 	return {
-		sellerName: o.sellerName,
-		rating: o.sellerRating.toFixed(2),
-		verified: o.sellerVerified,
+		vendorName: o.vendorName,
+		rating: o.vendorRating.toFixed(2),
+		verified: o.vendorVerified,
 		original: formatEur(o.originalCents),
 		final: formatEur(o.finalCents),
 		originalCents: o.originalCents,
 		finalCents: o.finalCents,
 		discountPercent: o.discountPercent,
+		inStock: o.inStock,
 	};
 }
 
@@ -96,6 +97,7 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 			const res = await c().listProducts({ viewerCountry: country });
 			return res.products.map((p) => ({
 				...toView(p),
+				inStock: p.inStock,
 				keywords: p.keywords,
 			}));
 		},
@@ -121,6 +123,7 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 				return {
 					product: {
 						...toView(card),
+						inStock: card.inStock,
 						description: d.description,
 						languages: d.languages,
 						releaseDate: d.releaseDate || null,

@@ -2,10 +2,10 @@
 SELECT _id, slug, title FROM categories WHERE slug = $1;
 
 -- name: ListCategoryProducts :many
--- Products with at least one offer; offer arrays are parallel (seller, price).
+-- Products with at least one offer; offer arrays are parallel (vendor, price).
 SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
 JOIN product_categories pc ON pc.product_id = p._id
 JOIN offers o ON o.product_id = p._id
@@ -14,10 +14,18 @@ GROUP BY p._id
 ORDER BY p.name COLLATE "C", p.slug;
 
 -- name: ListAllProducts :many
--- Every product with at least one offer; same shape as ListCategoryProducts.
+-- Every product with at least one offer; same shape as ListCategoryProducts,
+-- plus whether any offer has a free key (available, or held by an expired hold).
 SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       EXISTS (
+           SELECT 1 FROM offers fo
+           JOIN key_stock ks ON ks.offer_id = fo._id
+           LEFT JOIN holds h ON h._id = ks.hold_id
+           WHERE fo.product_id = p._id
+             AND (ks.state = 'available' OR (ks.state = 'reserved' AND h.expires_at <= sqlc.arg(now)::timestamptz))
+       ) AS in_stock,
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
 JOIN offers o ON o.product_id = p._id
 GROUP BY p._id
@@ -26,8 +34,8 @@ ORDER BY p.name COLLATE "C", p.slug;
 -- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
        p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM collection_items ci
 JOIN collections c ON c._id = ci.collection_id
 JOIN products p ON p._id = ci.product_id
@@ -42,7 +50,7 @@ ORDER BY title COLLATE "C", slug;
 
 -- name: ListUpcomingGlobalSales :many
 -- Global sales not yet ended; the caller filters by starts_at so cached rows stay correct.
-SELECT s._id, s.seller_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
+SELECT s._id, s.vendor_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
        COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
 FROM sales s
 LEFT JOIN sale_products sp ON sp.sale_id = s._id
@@ -53,7 +61,7 @@ GROUP BY s._id;
 SELECT key, name, countries FROM regions ORDER BY key;
 
 -- name: CountAllTables :one
-SELECT (SELECT count(*) FROM sellers) AS sellers,
+SELECT (SELECT count(*) FROM vendors) AS vendors,
        (SELECT count(*) FROM categories) AS categories,
        (SELECT count(*) FROM regions) AS regions,
        (SELECT count(*) FROM products) AS products,
@@ -70,9 +78,9 @@ SELECT _id, slug, name, type, platform, image_url, supported_countries,
 FROM products WHERE slug = $1;
 
 -- name: ListProductOffers :many
-SELECT o.seller_id, o.price_cents, s.name AS seller_name, s.rating::float8 AS seller_rating,
-       s.verified, s.refund_count, s.purchase_count
+SELECT o._id AS offer_id, o.vendor_id, o.price_cents, v.name AS vendor_name, v.rating::float8 AS vendor_rating,
+       v.verified, v.refund_count, v.purchase_count
 FROM offers o
-JOIN sellers s ON s._id = o.seller_id
+JOIN vendors v ON v._id = o.vendor_id
 WHERE o.product_id = $1
-ORDER BY o.price_cents, s.name;
+ORDER BY o.price_cents, v.name;

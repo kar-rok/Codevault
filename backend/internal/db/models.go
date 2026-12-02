@@ -247,11 +247,60 @@ type CollectionItem struct {
 	Position     int32
 }
 
+type Hold struct {
+	ID        uuid.UUID
+	PublicID  string
+	ExpiresAt pgtype.Timestamptz
+	CreatedAt pgtype.Timestamptz
+}
+
+type Key struct {
+	ID          uuid.UUID
+	PublicID    string
+	OrderItemID uuid.UUID
+	StockID     uuid.UUID
+	State       string
+	RevealedAt  pgtype.Timestamptz
+	RefundedAt  pgtype.Timestamptz
+}
+
+type KeyStock struct {
+	ID      uuid.UUID
+	OfferID uuid.UUID
+	Code    string
+	State   string
+	HoldID  uuid.NullUUID
+	AddedAt pgtype.Timestamptz
+}
+
 type Offer struct {
 	ID         uuid.UUID
 	ProductID  uuid.UUID
-	SellerID   uuid.UUID
+	VendorID   uuid.UUID
 	PriceCents int32
+}
+
+type Order struct {
+	ID              uuid.UUID
+	PublicID        string
+	CreatedAt       pgtype.Timestamptz
+	BuyerEmail      string
+	Account         pgtype.Text
+	AccessTokenHash []byte
+	Method          string
+	SubtotalCents   int32
+	FeeCents        int32
+	TotalCents      int32
+	Status          string
+	HoldID          uuid.NullUUID
+}
+
+type OrderItem struct {
+	ID        uuid.UUID
+	OrderID   uuid.UUID
+	OfferID   uuid.UUID
+	Qty       int32
+	UnitCents int32
 }
 
 type Product struct {
@@ -291,7 +340,7 @@ type Sale struct {
 	DiscountKind     DiscountKind
 	DiscountValue    int32
 	MinPurchaseCents pgtype.Int4
-	SellerID         uuid.NullUUID
+	VendorID         uuid.NullUUID
 	StartsAt         pgtype.Timestamptz
 	EndsAt           pgtype.Timestamptz
 }
@@ -301,7 +350,7 @@ type SaleProduct struct {
 	ProductID uuid.UUID
 }
 
-type Seller struct {
+type Vendor struct {
 	ID            uuid.UUID
 	Name          string
 	Rating        pgtype.Numeric

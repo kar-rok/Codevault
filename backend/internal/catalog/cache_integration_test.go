@@ -15,8 +15,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/redis/go-redis/v9"
 
+	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/db"
+	"github.com/Trol/Codevault/backend/internal/orders"
+	"github.com/Trol/Codevault/backend/internal/testdb"
 	"github.com/Trol/Codevault/backend/internal/testredis"
 )
 
@@ -76,7 +79,7 @@ func (f *fakeStore) ProductPage(_ context.Context, slug string) (catalog.Product
 	}
 	return catalog.ProductPage{
 		Product: db.GetProductBySlugRow{Slug: slug, Name: "Elden Ring", MinSpecs: []byte(`{"os":"Windows"}`)},
-		Offers:  []db.ListProductOffersRow{{SellerName: "PixelVault", PriceCents: 999, SellerRating: 9.8}},
+		Offers:  []db.ListProductOffersRow{{VendorName: "PixelVault", PriceCents: 999, VendorRating: 9.8}},
 	}, nil
 }
 
@@ -122,13 +125,13 @@ func TestCachedStore(t *testing.T) {
 			name, key string
 			call      func() (any, error)
 		}{
-			{"landing", "catalog:v2:landing-items", func() (any, error) { return s.LandingItems(ctx) }},
-			{"brands", "catalog:v2:brands", func() (any, error) { return s.Brands(ctx) }},
-			{"regions", "catalog:v2:regions", func() (any, error) { return s.Regions(ctx) }},
-			{"sales", "catalog:v2:sales", func() (any, error) { return s.Sales(ctx, now) }},
-			{"category:games", "catalog:v2:category:games", func() (any, error) { return s.CategoryPage(ctx, "games") }},
-			{"product:elden-ring", "catalog:v2:product:elden-ring", func() (any, error) { return s.ProductPage(ctx, "elden-ring") }},
-			{"all-products", "catalog:v2:all-products", func() (any, error) { return s.AllProducts(ctx) }},
+			{"landing", "catalog:v3:landing-items", func() (any, error) { return s.LandingItems(ctx) }},
+			{"brands", "catalog:v3:brands", func() (any, error) { return s.Brands(ctx) }},
+			{"regions", "catalog:v3:regions", func() (any, error) { return s.Regions(ctx) }},
+			{"sales", "catalog:v3:sales", func() (any, error) { return s.Sales(ctx, now) }},
+			{"category:games", "catalog:v3:category:games", func() (any, error) { return s.CategoryPage(ctx, "games") }},
+			{"product:elden-ring", "catalog:v3:product:elden-ring", func() (any, error) { return s.ProductPage(ctx, "elden-ring") }},
+			{"all-products", "catalog:v3:all-products", func() (any, error) { return s.AllProducts(ctx) }},
 		}
 		for _, c := range calls {
 			first, err := c.call()
@@ -149,7 +152,7 @@ func TestCachedStore(t *testing.T) {
 		}
 		keys, _ := rdb.Keys(ctx, "*").Result()
 		slices.Sort(keys)
-		want := []string{"catalog:v2:all-products", "catalog:v2:brands", "catalog:v2:category:games", "catalog:v2:landing-items", "catalog:v2:product:elden-ring", "catalog:v2:regions", "catalog:v2:sales"}
+		want := []string{"catalog:v3:all-products", "catalog:v3:brands", "catalog:v3:category:games", "catalog:v3:landing-items", "catalog:v3:product:elden-ring", "catalog:v3:regions", "catalog:v3:sales"}
 		if !slices.Equal(keys, want) {
 			t.Errorf("keys = %v, want %v", keys, want)
 		}
@@ -160,20 +163,20 @@ func TestCachedStore(t *testing.T) {
 		if _, err := s.ProductPage(ctx, "elden-ring"); err != nil {
 			t.Fatal(err)
 		}
-		waitKey(t, rdb, "catalog:v2:product:elden-ring")
-		if ttl := rdb.TTL(ctx, "catalog:v2:product:elden-ring").Val(); ttl < 55*time.Second || ttl > 60*time.Second {
+		waitKey(t, rdb, "catalog:v3:product:elden-ring")
+		if ttl := rdb.TTL(ctx, "catalog:v3:product:elden-ring").Val(); ttl < 55*time.Second || ttl > 60*time.Second {
 			t.Errorf("product TTL = %v, want ~60s", ttl)
 		}
 		for range 2 {
 			if _, err := s.ProductPage(ctx, "nope"); !errors.Is(err, pgx.ErrNoRows) {
 				t.Fatalf("err = %v, want ErrNoRows", err)
 			}
-			waitKey(t, rdb, "catalog:v2:product:nope")
+			waitKey(t, rdb, "catalog:v3:product:nope")
 		}
 		if got := f.count("product:nope"); got != 1 {
 			t.Errorf("inner calls = %d, want 1", got)
 		}
-		if ttl := rdb.TTL(ctx, "catalog:v2:product:nope").Val(); ttl > 30*time.Second {
+		if ttl := rdb.TTL(ctx, "catalog:v3:product:nope").Val(); ttl > 30*time.Second {
 			t.Errorf("missing TTL = %v, want <= 30s", ttl)
 		}
 	})
@@ -186,7 +189,7 @@ func TestCachedStore(t *testing.T) {
 			if _, err := s.CategoryPage(ctx, "nope"); !errors.Is(err, pgx.ErrNoRows) {
 				t.Fatalf("err = %v, want ErrNoRows", err)
 			}
-			waitKey(t, rdb, "catalog:v2:category:nope")
+			waitKey(t, rdb, "catalog:v3:category:nope")
 		}
 		if got := f.count("category:nope"); got != 1 {
 			t.Errorf("inner calls = %d, want 1", got)
@@ -211,7 +214,7 @@ func TestCachedStore(t *testing.T) {
 			if page.Category.Slug != "games" || len(page.Products) != 0 {
 				t.Errorf("page = %+v", page)
 			}
-			waitKey(t, rdb, "catalog:v2:category:games")
+			waitKey(t, rdb, "catalog:v3:category:games")
 		}
 		if got := f.count("category:games"); got != 1 {
 			t.Errorf("inner calls = %d, want 1", got)
@@ -220,7 +223,7 @@ func TestCachedStore(t *testing.T) {
 
 	t.Run("corrupt value is a miss and gets overwritten", func(t *testing.T) {
 		f, s := fresh(t, catalog.DefaultCacheTTL)
-		rdb.Set(ctx, "catalog:v2:brands", "{", 0)
+		rdb.Set(ctx, "catalog:v3:brands", "{", 0)
 		brands, err := s.Brands(ctx)
 		if err != nil || len(brands) != 1 {
 			t.Fatalf("brands = %v, %v", brands, err)
@@ -229,7 +232,7 @@ func TestCachedStore(t *testing.T) {
 			t.Error("inner not called on corrupt value")
 		}
 		for range 100 {
-			if v, _ := rdb.Get(ctx, "catalog:v2:brands").Result(); v != "{" {
+			if v, _ := rdb.Get(ctx, "catalog:v3:brands").Result(); v != "{" {
 				return
 			}
 			time.Sleep(10 * time.Millisecond)
@@ -244,7 +247,7 @@ func TestCachedStore(t *testing.T) {
 			t.Fatal(err)
 		}
 		cancel()
-		waitKey(t, rdb, "catalog:v2:regions")
+		waitKey(t, rdb, "catalog:v3:regions")
 	})
 
 	t.Run("redis accepts but never replies", func(t *testing.T) {
@@ -305,4 +308,46 @@ func equalJSON(t *testing.T, a, b any) bool {
 		t.Fatal(err)
 	}
 	return string(ja) == string(jb)
+}
+
+func TestInvalidateProducts(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Pool(t, testdb.Start(t))
+	rdb := testredis.Start(t)
+	cached := catalog.NewCachedStore(catalog.NewPGStore(db.New(pool), time.Now), rdb, catalog.DefaultCacheTTL)
+	svc := testdb.Serve(t, catalog.NewService(cached, time.Now))
+	holds := orders.NewStore(pool, time.Now, cached)
+
+	const slug, vendor = "minecraft-key-europe", "PixelVault"
+	pixelVault := func() int32 {
+		t.Helper()
+		resp, err := svc.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: slug, ViewerCountry: "LT"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, o := range append(resp.GetRecommended(), resp.GetOthers()...) {
+			if o.GetVendorName() == vendor {
+				return o.GetInStock()
+			}
+		}
+		t.Fatal("offer missing")
+		return 0
+	}
+
+	if got := pixelVault(); got != 5 {
+		t.Fatalf("before hold = %d, want 5", got)
+	}
+	holdID, _, err := holds.Hold(ctx, "", []orders.Line{{Slug: slug, Vendor: vendor, Qty: 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := pixelVault(); got != 3 {
+		t.Errorf("after hold = %d, want 3 (cache not invalidated)", got)
+	}
+	if err := holds.ReleaseHold(ctx, holdID); err != nil {
+		t.Fatal(err)
+	}
+	if got := pixelVault(); got != 5 {
+		t.Errorf("after release = %d, want 5", got)
+	}
 }

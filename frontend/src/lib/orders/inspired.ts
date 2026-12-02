@@ -1,7 +1,6 @@
 import { getCatalog } from "@/lib/catalog";
 import type { CatalogSource, ProductView } from "@/lib/catalog/types";
-import { boughtTogether } from "./picks";
-import { allOrders, type Order } from "./store";
+import { boughtTogether, type PastOrder } from "./picks";
 
 const LIMIT = 3;
 
@@ -11,7 +10,8 @@ export async function inspiredPicks(
 	cartSlugs: string[],
 	country: string,
 	catalog: CatalogSource = getCatalog(),
-	orders: Order[] = allOrders(),
+	// TODO(orders): bought-together from the backend; none until then.
+	orders: PastOrder[] = [],
 ): Promise<ProductView[]> {
 	if (cartSlugs.length === 0) return [];
 	const taken = new Set(cartSlugs);
