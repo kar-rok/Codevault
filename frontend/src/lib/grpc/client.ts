@@ -1,18 +1,24 @@
 import "server-only";
-import { type Client, createClient } from "@connectrpc/connect";
+import {
+	type Client,
+	createClient,
+	type Interceptor,
+} from "@connectrpc/connect";
 import { createGrpcTransport } from "@connectrpc/connect-node";
 import { CatalogService } from "@/gen/codevault/catalog/v1/catalog_service_pb";
 import { OrdersService } from "@/gen/codevault/orders/v1/orders_service_pb";
 import { RandomNumberService } from "@/gen/codevault/random/v1/random_number_service_pb";
-
-const DEFAULT_BACKEND_URL = "http://localhost:50051";
+import { backendConfig } from "./config";
 
 let client: Client<typeof RandomNumberService> | undefined;
 
 function backendTransport() {
-	return createGrpcTransport({
-		baseUrl: process.env.BACKEND_GRPC_URL ?? DEFAULT_BACKEND_URL,
-	});
+	const { baseUrl, headers } = backendConfig(process.env);
+	const addHeaders: Interceptor = (next) => (req) => {
+		for (const [k, v] of Object.entries(headers)) req.header.set(k, v);
+		return next(req);
+	};
+	return createGrpcTransport({ baseUrl, interceptors: [addHeaders] });
 }
 
 export function randomNumberClient(): Client<typeof RandomNumberService> {

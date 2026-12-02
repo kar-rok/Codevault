@@ -8,9 +8,6 @@ import (
 	"context"
 	"database/sql"
 	"net"
-	"os"
-	"path/filepath"
-	"runtime"
 	"testing"
 	"time"
 
@@ -23,6 +20,7 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/test/bufconn"
 
+	dbfiles "github.com/Trol/Codevault/backend/db"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	"github.com/Trol/Codevault/backend/internal/catalog"
@@ -32,14 +30,8 @@ import (
 	"github.com/Trol/Codevault/backend/internal/server"
 )
 
-// DBDir is backend/db, resolved from this file so tests run from any package.
-func DBDir() string {
-	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "db")
-}
-
-// Start runs Postgres, migrates up/down/up, loads the seed and returns a DSN.
-func Start(t *testing.T) string {
+// StartEmpty runs a fresh, unmigrated Postgres and returns its DSN.
+func StartEmpty(t *testing.T) string {
 	t.Helper()
 	ctx := context.Background()
 	ctr, err := tcpostgres.Run(ctx, "postgres:18",
@@ -53,21 +45,32 @@ func Start(t *testing.T) string {
 	if err != nil {
 		t.Fatalf("dsn: %v", err)
 	}
+	return dsn
+}
+
+// Start runs Postgres, migrates up/down/up, loads the seed and returns a DSN.
+func Start(t *testing.T) string {
+	t.Helper()
+	dsn := StartEmpty(t)
 
 	sqlDB, err := sql.Open("pgx", dsn)
 	if err != nil {
 		t.Fatalf("open: %v", err)
 	}
 	defer sqlDB.Close()
-	if err := goose.SetDialect("postgres"); err != nil {
-		t.Fatal(err)
+	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, dbfiles.Migrations)
+	if err != nil {
+		t.Fatalf("goose: %v", err)
 	}
-	goose.SetLogger(goose.NopLogger())
-	migrations := filepath.Join(DBDir(), "migrations")
-	for _, step := range []func(*sql.DB, string, ...goose.OptionsFunc) error{goose.Up, goose.Reset, goose.Up} {
-		if err := step(sqlDB, migrations); err != nil {
-			t.Fatalf("migrate: %v", err)
-		}
+	ctx := context.Background()
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("migrate up: %v", err)
+	}
+	if _, err := provider.DownTo(ctx, 0); err != nil {
+		t.Fatalf("migrate down: %v", err)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("migrate up: %v", err)
 	}
 	Seed(t, dsn)
 	return dsn
@@ -76,12 +79,8 @@ func Start(t *testing.T) string {
 // Seed (re)loads seed.sql.
 func Seed(t *testing.T, dsn string) {
 	t.Helper()
-	seed, err := os.ReadFile(filepath.Join(DBDir(), "seed", "seed.sql"))
-	if err != nil {
-		t.Fatal(err)
-	}
 	pool := Pool(t, dsn)
-	if _, err := pool.Exec(context.Background(), string(seed)); err != nil {
+	if _, err := pool.Exec(context.Background(), dbfiles.Seed); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 }

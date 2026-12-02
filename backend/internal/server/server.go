@@ -14,6 +14,7 @@ import (
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	randomv1 "github.com/Trol/Codevault/backend/gen/codevault/random/v1"
+	"github.com/Trol/Codevault/backend/internal/clientauth"
 	"github.com/Trol/Codevault/backend/internal/random"
 )
 
@@ -25,6 +26,8 @@ type Options struct {
 	Catalog catalogv1.CatalogServiceServer
 	// Orders is registered when set; nil leaves the service out (tests).
 	Orders ordersv1.OrdersServiceServer
+	// Auth enforces client keys when set; nil disables authentication.
+	Auth *clientauth.Authenticator
 }
 
 // New returns a gRPC server with validation and health registered.
@@ -33,7 +36,13 @@ func New(gen random.Generator, opts Options) (*grpc.Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server: create validator: %w", err)
 	}
-	srv := grpc.NewServer(grpc.UnaryInterceptor(protovalidatemw.UnaryServerInterceptor(validator)))
+	unary := []grpc.UnaryServerInterceptor{protovalidatemw.UnaryServerInterceptor(validator)}
+	var stream []grpc.StreamServerInterceptor
+	if opts.Auth != nil {
+		unary = append([]grpc.UnaryServerInterceptor{opts.Auth.Unary()}, unary...)
+		stream = append(stream, opts.Auth.Stream())
+	}
+	srv := grpc.NewServer(grpc.ChainUnaryInterceptor(unary...), grpc.ChainStreamInterceptor(stream...))
 	randomv1.RegisterRandomNumberServiceServer(srv, random.NewService(gen))
 	if opts.Catalog != nil {
 		catalogv1.RegisterCatalogServiceServer(srv, opts.Catalog)

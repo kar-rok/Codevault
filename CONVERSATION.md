@@ -485,3 +485,27 @@ The mock key rows now link to the same key page. They're past purchases, so the 
 
 ## Claude
 "View key" on every row, real or mock, now opens `/{lang}/checkout/complete/{orderId}`: the same loaders and mock human check, then the order's key cards (scratch card if unrevealed, code if revealed). Signed-in users' mock past orders resolve to revealed keys; guests can't open them. The separate key page is gone.
+
+## User
+
+go
+
+## Claude
+
+Opened issue #30 and branch `feat/ISSUE-30`, committed the deploy design and integrations decisions docs, and wrote the implementation plan `docs/superpowers/plans/2026-12-02-production-deploy.md` (6 tasks: bootstrap, client auth, Dockerfile, frontend headers, release Action, deploy guide).
+
+## User
+
+subagent
+
+## Claude
+
+Built the production deploy plan task by task with reviews: startup migrate + first-run seed under an advisory lock, client key auth interceptor, Dockerfile + healthcheck, frontend client/edge headers with production guard, semver release Action on prod, and docs/deploy.md. Final whole-branch review: ready to merge; two doc one-liners fixed.
+
+## User
+
+Do those small cleanups (1-3)
+
+## Claude
+
+Client count now counts names (Authenticator.Clients), CLIENT_KEYS fields are trimmed, and an unknown client id costs one hash compare like a known one. Tests added; backend green.
