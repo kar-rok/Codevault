@@ -98,3 +98,23 @@ describe("searchProducts", () => {
 		);
 	});
 });
+
+describe("Codevault gift cards (add funds)", () => {
+	const kw = ["codevault", "wallet", "add funds", "top up", "gift card"];
+	const catalog = [
+		product("Steam Gift Card 10 EUR", "steam", ["steam wallet", "gift card"]),
+		product("Steam Gift Card 50 EUR", "steam", ["steam wallet", "gift card"]),
+		product("Amazon Gift Card 25 EUR", "other", ["amazon", "gift card"]),
+		product("Codevault Gift Card 10 EUR", "other", kw),
+		product("Codevault Gift Card 25 EUR", "other", kw),
+		product("Codevault Gift Card 50 EUR", "other", kw),
+	];
+
+	it("only lists Codevault cards", () => {
+		const names = searchProducts(catalog, "Codevault Gift Card", labels).map(
+			(p) => p.name,
+		);
+		expect(names).toHaveLength(3);
+		expect(names.every((n) => n.startsWith("Codevault"))).toBe(true);
+	});
+});
