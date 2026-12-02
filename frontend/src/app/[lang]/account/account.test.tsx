@@ -57,6 +57,11 @@ describe("account area", () => {
 		expect(screen.getByText("child")).toBeInTheDocument();
 	});
 
+	it("pages redirect on their own when the session is gone", async () => {
+		session = null;
+		await expect(Orders(params)).rejects.toThrow("REDIRECT /en/login?next=");
+	});
+
 	it("overview greets the user", async () => {
 		render(await Overview(params));
 		expect(
