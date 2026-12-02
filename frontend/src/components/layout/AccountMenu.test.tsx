@@ -23,6 +23,15 @@ describe("AccountMenu", () => {
 		setup();
 		await userEvent.click(trigger());
 		const menu = screen.getByRole("menu");
+		expect(within(menu).getByText("test_user")).toBeInTheDocument();
+		expect(
+			within(menu).getByRole("menuitem", { name: en.accountMenu.favorites }),
+		).toHaveAttribute("href", "/en/wishlist");
+		const balance = within(menu).getByRole("menuitem", {
+			name: new RegExp(en.accountMenu.balance),
+		});
+		expect(balance).toHaveAttribute("href", "/en/account/balance");
+		expect(balance).toHaveTextContent("€0.00");
 		expect(
 			within(menu).getByRole("menuitem", { name: en.accountMenu.account }),
 		).toHaveAttribute("href", "/en/account");

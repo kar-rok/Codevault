@@ -1,4 +1,4 @@
-import { accountContext, Title } from "../shared";
+import { accountContext, Card, PageHeader } from "../shared";
 
 // TODO(auth): read sign-ins from Better Auth sessions.
 export default async function LoginHistoryPage({
@@ -7,11 +7,11 @@ export default async function LoginHistoryPage({
 	const { t } = await accountContext(params);
 	return (
 		<>
-			<Title>{t.nav.loginHistory}</Title>
-			<p className="mb-4 text-muted">{t.loginHistoryLead}</p>
-			<ul className="rounded-control bg-surface p-4">
-				<li>{t.loginHistoryRow}</li>
-			</ul>
+			<PageHeader section={t.nav.myAccount} title={t.nav.loginHistory} />
+			<Card>
+				<p className="mb-2 text-xs text-muted">{t.loginHistoryLead}</p>
+				<p className="text-sm">{t.loginHistoryRow}</p>
+			</Card>
 		</>
 	);
 }

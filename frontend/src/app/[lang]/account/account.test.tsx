@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { mockKeys, mockOrders } from "@/lib/account/mock";
 
 let session: { username: string; email: string } | null = null;
 let pathname = "/en/account/orders";
@@ -22,8 +23,13 @@ const { default: Layout } = await import("./layout");
 const { default: Overview } = await import("./page");
 const { default: Orders } = await import("./orders/page");
 const { default: Keys } = await import("./keys/page");
+const { default: Balance } = await import("./balance/page");
+const { default: Tickets } = await import("./tickets/page");
+const { default: Personal } = await import("./settings/page");
 const { default: Connected } = await import("./settings/connected-apps/page");
+const { default: Mfa } = await import("./settings/mfa/page");
 
+const t = en.account;
 const params = { params: Promise.resolve({ lang: "en" }) } as never;
 const layout = () =>
 	Layout({
@@ -44,44 +50,107 @@ describe("account area", () => {
 		);
 	});
 
-	it("renders nav with current page marked", async () => {
-		render(await layout());
-		const nav = screen.getByRole("navigation", { name: en.account.nav.label });
-		expect(within(nav).getAllByRole("link")).toHaveLength(6);
-		expect(
-			within(nav).getByRole("link", { name: en.account.nav.orders }),
-		).toHaveAttribute("aria-current", "page");
-		expect(
-			within(nav).getByRole("link", { name: en.account.nav.overview }),
-		).not.toHaveAttribute("aria-current");
-		expect(screen.getByText("child")).toBeInTheDocument();
-	});
-
 	it("pages redirect on their own when the session is gone", async () => {
 		session = null;
 		await expect(Orders(params)).rejects.toThrow("REDIRECT /en/login?next=");
 	});
 
-	it("overview greets the user", async () => {
+	it("sidebar groups sections and marks the current page", async () => {
+		pathname = "/en/account/settings/mfa";
+		render(await layout());
+		const nav = screen.getByRole("navigation", { name: t.nav.label });
+		for (const name of [
+			t.nav.overview,
+			t.nav.loginHistory,
+			t.nav.wallet,
+			t.nav.orders,
+			t.nav.keys,
+			t.nav.tickets,
+			t.nav.personal,
+			t.nav.connectedApps,
+			t.nav.mfa,
+		]) {
+			expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
+		}
+		expect(within(nav).getByRole("link", { name: t.nav.mfa })).toHaveAttribute(
+			"aria-current",
+			"page",
+		);
+		expect(within(nav).queryByRole("link", { name: /password/i })).toBeNull();
+		const settings = within(nav).getByText(t.nav.settings).closest("details");
+		expect(settings).toHaveAttribute("open");
+		const balance = within(nav).getByText(t.nav.balance).closest("details");
+		expect(balance).not.toHaveAttribute("open");
+	});
+
+	it("overview shows profile, balance and latest purchases", async () => {
 		render(await Overview(params));
 		expect(
-			screen.getByRole("heading", { name: /test_user/ }),
+			screen.getByRole("heading", { level: 1, name: t.nav.overview }),
 		).toBeInTheDocument();
-		expect(screen.getByText(/a@b\.lt/)).toBeInTheDocument();
+		expect(screen.getByText("test_user")).toBeInTheDocument();
+		expect(screen.getByText("a@b.lt")).toBeInTheDocument();
+		expect(screen.getByText(t.totalBalance)).toBeInTheDocument();
+		expect(
+			screen.getByRole("link", { name: t.walletOverview }),
+		).toHaveAttribute("href", "/en/account/balance");
+		expect(screen.getByRole("link", { name: t.viewKeys })).toHaveAttribute(
+			"href",
+			"/en/account/keys",
+		);
 	});
 
-	it("orders and keys show empty states", async () => {
+	it("orders table lists mock orders with status", async () => {
 		render(await Orders(params));
-		expect(screen.getByText(en.account.ordersEmpty)).toBeInTheDocument();
-		render(await Keys(params));
-		expect(screen.getByText(en.account.keysEmpty)).toBeInTheDocument();
+		expect(
+			screen.getByRole("searchbox", { name: t.searchOrders }),
+		).toBeInTheDocument();
+		const rows = screen.getAllByRole("row");
+		expect(rows).toHaveLength(mockOrders.length + 1);
+		expect(screen.getAllByText(t.status.fulfilled).length).toBeGreaterThan(0);
+		expect(screen.getAllByText(t.status.incomplete).length).toBeGreaterThan(0);
 	});
 
-	it("connected apps offer disabled Connect", async () => {
+	it("keys library lists keys with seller", async () => {
+		render(await Keys(params));
+		expect(screen.getAllByRole("row")).toHaveLength(mockKeys.length + 1);
+		expect(screen.getByText(mockKeys[0].seller)).toBeInTheDocument();
+	});
+
+	it("balance, tickets and mfa render their stubs", async () => {
+		render(await Balance(params));
+		expect(screen.getByText(t.giftCard)).toBeInTheDocument();
+		render(await Tickets(params));
+		expect(screen.getByText(t.noTickets)).toBeInTheDocument();
+		render(await Mfa(params));
+		expect(screen.getByRole("button", { name: t.mfaTurnOn })).toBeDisabled();
+	});
+
+	it("personal info shows the user's cards", async () => {
+		render(await Personal(params));
+		for (const h of [
+			t.username,
+			t.personalDetails,
+			t.invoiceDetails,
+			t.verification,
+		]) {
+			expect(screen.getByText(h)).toBeInTheDocument();
+		}
+	});
+
+	it("connected apps offer disabled Connect for every provider", async () => {
 		render(await Connected(params));
-		for (const p of ["Google", "Discord", "Steam", "Apple"]) {
+		for (const p of [
+			"Facebook",
+			"X",
+			"Steam",
+			"Google",
+			"Twitch",
+			"Discord",
+			"Apple",
+		]) {
 			expect(
-				screen.getByRole("button", { name: `${en.account.connect} ${p}` }),
+				screen.getByRole("button", { name: `${t.connect} ${p}` }),
 			).toBeDisabled();
 		}
 	});

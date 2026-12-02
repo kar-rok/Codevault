@@ -1,41 +1,115 @@
 "use client";
 
+import {
+	ChevronDown,
+	Gamepad2,
+	Headset,
+	type LucideIcon,
+	Settings,
+	ShoppingCart,
+	User,
+	Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { Dictionary } from "@/i18n/dictionaries";
 
 type Labels = Dictionary["account"]["nav"];
+type Key = keyof Labels;
+type Entry = { label: Key; icon: LucideIcon } & (
+	| { path: string }
+	| { children: [Key, string][] }
+);
 
-const ITEMS: [keyof Labels, string][] = [
-	["overview", ""],
-	["orders", "/orders"],
-	["keys", "/keys"],
-	["loginHistory", "/login-history"],
-	["settings", "/settings"],
-	["connectedApps", "/settings/connected-apps"],
+// Mirrors the reference store's account sidebar. No "Change password":
+// login is magic-link only.
+const ENTRIES: Entry[] = [
+	{
+		label: "myAccount",
+		icon: User,
+		children: [
+			["overview", ""],
+			["loginHistory", "/login-history"],
+		],
+	},
+	{ label: "balance", icon: Wallet, children: [["wallet", "/balance"]] },
+	{ label: "orders", icon: ShoppingCart, path: "/orders" },
+	{ label: "keys", icon: Gamepad2, path: "/keys" },
+	{ label: "tickets", icon: Headset, path: "/tickets" },
+	{
+		label: "settings",
+		icon: Settings,
+		children: [
+			["personal", "/settings"],
+			["connectedApps", "/settings/connected-apps"],
+			["mfa", "/settings/mfa"],
+		],
+	},
 ];
+
+const row = "flex w-full items-center gap-3 px-4 py-3 text-sm font-bold";
 
 export function AccountNav({ labels, lang }: { labels: Labels; lang: string }) {
 	const pathname = usePathname();
+	const base = `/${lang}/account`;
+	const current = (path: string) => pathname === base + path;
+
 	return (
-		<nav aria-label={labels.label} className="md:w-56 md:shrink-0">
-			<ul className="flex gap-1 overflow-x-auto md:flex-col">
-				{ITEMS.map(([key, path]) => {
-					const href = `/${lang}/account${path}`;
-					const current = pathname === href;
+		<nav
+			aria-label={labels.label}
+			className="bg-nav md:min-h-full md:w-60 md:shrink-0"
+		>
+			<ul>
+				{ENTRIES.map((e) => {
+					const Icon = e.icon;
+					if ("path" in e) {
+						const on = current(e.path);
+						return (
+							<li key={e.label}>
+								<Link
+									href={base + e.path}
+									aria-current={on ? "page" : undefined}
+									className={`${row} ${on ? "bg-surface-2" : "hover:bg-surface-2/50"}`}
+								>
+									<Icon aria-hidden size={20} />
+									{labels[e.label]}
+								</Link>
+							</li>
+						);
+					}
+					const open = e.children.some(([, p]) => current(p));
 					return (
-						<li key={key}>
-							<Link
-								href={href}
-								aria-current={current ? "page" : undefined}
-								className={`block whitespace-nowrap rounded-control px-3 py-2 text-sm ${
-									current
-										? "bg-surface font-bold"
-										: "text-muted hover:text-foreground"
-								} ${key === "connectedApps" ? "md:pl-6" : ""}`}
-							>
-								{labels[key]}
-							</Link>
+						<li key={e.label}>
+							{/* <details> keeps groups usable without JavaScript. */}
+							<details open={open} className="group">
+								<summary
+									className={`${row} cursor-pointer list-none hover:bg-surface-2/50 [&::-webkit-details-marker]:hidden`}
+								>
+									<Icon aria-hidden size={20} />
+									<span className="flex-1">{labels[e.label]}</span>
+									<ChevronDown
+										aria-hidden
+										size={16}
+										className="transition-transform group-open:rotate-180"
+									/>
+								</summary>
+								<ul className="bg-bg-2 pb-2">
+									{e.children.map(([key, path]) => {
+										const on = current(path);
+										return (
+											<li key={key}>
+												<Link
+													href={base + path}
+													aria-current={on ? "page" : undefined}
+													className={`block py-1.5 pr-4 pl-12 text-sm ${on ? "text-foreground" : "text-muted hover:text-foreground"}`}
+												>
+													{labels[key]}
+												</Link>
+											</li>
+										);
+									})}
+								</ul>
+							</details>
 						</li>
 					);
 				})}

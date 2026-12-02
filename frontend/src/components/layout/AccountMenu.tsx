@@ -1,6 +1,14 @@
 "use client";
 
-import { ChevronDown, User } from "lucide-react";
+import {
+	ChevronDown,
+	Gamepad2,
+	Heart,
+	LogOut,
+	ShoppingCart,
+	User,
+	Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -11,7 +19,8 @@ type Props = {
 	username: string;
 };
 
-const item = "block w-full px-4 py-2 text-left text-sm hover:bg-surface-2";
+const item =
+	"flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface";
 
 export function AccountMenu({ labels, lang, username }: Props) {
 	const [open, setOpen] = useState(false);
@@ -60,10 +69,37 @@ export function AccountMenu({ labels, lang, username }: Props) {
 				<div
 					id={menuId}
 					role="menu"
-					className="absolute right-0 z-50 mt-1 w-48 overflow-hidden rounded-control bg-surface py-1 shadow-lg"
+					className="absolute right-0 z-50 mt-1 w-64 overflow-hidden rounded-control bg-surface-2 py-1 shadow-lg"
 				>
+					<div className="flex items-center gap-3 border-b border-white/15 px-4 py-3">
+						<span className="flex size-8 items-center justify-center rounded-full bg-surface">
+							<User aria-hidden size={16} />
+						</span>
+						<span className="truncate text-sm font-bold">{username}</span>
+					</div>
+					<Link
+						role="menuitem"
+						href={`/${lang}/wishlist`}
+						className={`${item} border-b border-white/15`}
+						onClick={close}
+					>
+						<Heart aria-hidden size={18} />
+						{labels.favorites}
+					</Link>
 					<Link role="menuitem" href={base} className={item} onClick={close}>
+						<User aria-hidden size={18} />
 						{labels.account}
+					</Link>
+					{/* TODO(balance): real wallet total. */}
+					<Link
+						role="menuitem"
+						href={`${base}/balance`}
+						className={item}
+						onClick={close}
+					>
+						<Wallet aria-hidden size={18} />
+						<span className="flex-1">{labels.balance}</span>
+						<span className="font-bold text-success">€0.00</span>
 					</Link>
 					<Link
 						role="menuitem"
@@ -71,6 +107,7 @@ export function AccountMenu({ labels, lang, username }: Props) {
 						className={item}
 						onClick={close}
 					>
+						<ShoppingCart aria-hidden size={18} />
 						{labels.orders}
 					</Link>
 					<Link
@@ -79,11 +116,17 @@ export function AccountMenu({ labels, lang, username }: Props) {
 						className={item}
 						onClick={close}
 					>
+						<Gamepad2 aria-hidden size={18} />
 						{labels.keys}
 					</Link>
 					<form action="/api/auth/logout" method="post">
 						<input type="hidden" name="lang" value={lang} />
-						<button role="menuitem" type="submit" className={item}>
+						<button
+							role="menuitem"
+							type="submit"
+							className={`${item} font-bold`}
+						>
+							<LogOut aria-hidden size={18} />
 							{labels.logout}
 						</button>
 					</form>

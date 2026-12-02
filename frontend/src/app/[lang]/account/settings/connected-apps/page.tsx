@@ -1,8 +1,15 @@
-import { buttonClasses } from "@/components/ui/Button";
-import { accountContext, Title } from "../../shared";
+import { accountContext, PageHeader } from "../../shared";
 
 // TODO(auth): link accounts via Better Auth social providers.
-const PROVIDERS = ["Google", "Discord", "Steam", "Apple"];
+const PROVIDERS = [
+	"Facebook",
+	"X",
+	"Steam",
+	"Google",
+	"Twitch",
+	"Discord",
+	"Apple",
+];
 
 export default async function ConnectedAppsPage({
 	params,
@@ -10,20 +17,24 @@ export default async function ConnectedAppsPage({
 	const { t } = await accountContext(params);
 	return (
 		<>
-			<Title>{t.nav.connectedApps}</Title>
-			<p className="mb-4 text-muted">{t.connectedLead}</p>
-			<ul className="flex max-w-md flex-col gap-2">
+			<PageHeader section={t.nav.settings} title={t.nav.connectedApps} />
+			<ul className="flex max-w-3xl flex-col gap-3">
 				{PROVIDERS.map((p) => (
 					<li
 						key={p}
-						className="flex items-center justify-between rounded-control bg-surface p-3"
+						className="flex items-center justify-between gap-4 rounded-control bg-card px-5 py-4"
 					>
-						<span>{p}</span>
+						<div>
+							<p className="font-bold">{p}</p>
+							{p === "Steam" && (
+								<p className="text-xs text-muted">{t.steamNote}</p>
+							)}
+						</div>
 						<button
 							type="button"
 							disabled
 							aria-label={`${t.connect} ${p}`}
-							className={buttonClasses("outline", "sm")}
+							className="h-9 rounded-control bg-surface-2 px-8 text-sm font-bold disabled:opacity-60"
 						>
 							{t.connect}
 						</button>

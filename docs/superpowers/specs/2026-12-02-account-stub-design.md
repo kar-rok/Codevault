@@ -19,13 +19,24 @@ logged-in header. Everything is mock; the shape is real.
 - Opening the link signs in as `test_user` (email = the one entered) and
   redirects to `next` or `/{lang}/account`. Invalid, used or expired link →
   login page with an error.
-- Account area `/{lang}/account` with a sidebar: Overview, Orders, Keys
-  library, Login history, Settings (Personal info, Connected apps). Static
-  placeholder data / empty states. Connected apps lists OAuth providers with
-  disabled "Connect" (the OAuth hint).
+- Account area `/{lang}/account` mirrors the reference screenshots (engineer),
+  in the site's own dark theme: full-height sidebar with icons and collapsible
+  groups — My account (Overview, Login history), Balance (Wallet overview),
+  Orders, Keys library, Tickets, Settings (My personal info, Connected apps,
+  Multi factor authentication). Breadcrumb + uppercase title per page.
+  - Overview: Profile card (avatar, username, email, edit), Total balance card
+    (gift card + bonus rows, "Wallet overview"), Latest purchases + "View keys library".
+  - Orders: search by order ID + table (date, status, title, order ID, payment
+    method, total, details). Keys library: search + table (date, order ID,
+    product, seller, price, "View keys"). Mock rows.
+  - Balance, Tickets ("No open tickets", sort), MFA (disabled "Turn on").
+  - Connected apps: Facebook, X, Steam, Google, Twitch, Discord, Apple, disabled
+    "Connect" (the OAuth hint). Personal info: Username, Personal details,
+    Invoice details, Account verification cards.
+  - No Change password: login is magic-link only (engineer).
+- Header menu: avatar + username, Favorites, My account, Balance (€0.00),
+  Orders, Keys library, Logout.
 - Logged-out visits to `/account/*` redirect to `/{lang}/login?next=<path>`.
-- Header when logged in: avatar menu (My account, Orders, Keys library,
-  Logout) instead of "Log in | Register".
 
 ## Non-goals
 
