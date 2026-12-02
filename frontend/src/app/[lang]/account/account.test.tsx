@@ -24,6 +24,10 @@ const { default: Overview } = await import("./page");
 const { default: Orders } = await import("./orders/page");
 const { default: Keys } = await import("./keys/page");
 const { default: Balance } = await import("./balance/page");
+const { default: Transactions } = await import("./balance/transactions/page");
+const { default: Cashback } = await import("./balance/cashback/page");
+const { default: Bonus } = await import("./balance/bonus/page");
+const { default: Redeem } = await import("./balance/redeem/page");
 const { default: Tickets } = await import("./tickets/page");
 const { default: Personal } = await import("./settings/page");
 const { default: Connected } = await import("./settings/connected-apps/page");
@@ -81,6 +85,53 @@ describe("account area", () => {
 		expect(settings).toHaveAttribute("open");
 		const balance = within(nav).getByText(t.nav.balance).closest("details");
 		expect(balance).not.toHaveAttribute("open");
+	});
+
+	it("balance group has every wallet page and add funds searches gift cards", async () => {
+		pathname = "/en/account/balance/redeem";
+		render(await layout());
+		const nav = screen.getByRole("navigation", { name: t.nav.label });
+		for (const name of [
+			t.nav.wallet,
+			t.nav.transactions,
+			t.nav.cashback,
+			t.nav.bonus,
+			t.nav.redeem,
+		]) {
+			expect(within(nav).getByRole("link", { name })).toBeInTheDocument();
+		}
+		expect(
+			within(nav).getByRole("link", { name: t.nav.redeem }),
+		).toHaveAttribute("aria-current", "page");
+		expect(
+			within(nav).getByRole("link", { name: t.nav.addFunds }),
+		).toHaveAttribute("href", "/en/all?text=Codevault%20Gift%20Card");
+	});
+
+	it("redeem has a code field and apply", async () => {
+		render(await Redeem(params));
+		expect(
+			screen.getByRole("heading", { level: 2, name: t.redeemTitle }),
+		).toBeInTheDocument();
+		expect(screen.getByLabelText(t.redeemCode)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: t.apply })).toBeDisabled();
+	});
+
+	it("bonus, cashback and transactions render their stubs", async () => {
+		render(await Bonus(params));
+		expect(screen.getByText(t.availableToTransfer)).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: t.transferToWallet }),
+		).toBeDisabled();
+		render(await Cashback(params));
+		expect(screen.getByText(t.cashbackBalance)).toBeInTheDocument();
+		expect(screen.getAllByText(t.noResults).length).toBeGreaterThan(0);
+		render(await Transactions(params));
+		expect(
+			screen.getByRole("textbox", { name: t.transactionId }),
+		).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: t.exportCsv })).toBeDisabled();
+		expect(screen.getAllByRole("row").length).toBeGreaterThan(1);
 	});
 
 	it("overview shows profile, balance and latest purchases", async () => {

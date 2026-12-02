@@ -23,16 +23,24 @@ export async function accountContext(params: Promise<{ lang: string }>) {
 export function PageHeader({
 	section,
 	title,
+	hideTitle,
 }: {
 	section: string;
 	title: string;
+	hideTitle?: boolean;
 }) {
 	return (
 		<header className="mb-6">
 			<p className="mb-3 text-xs text-muted">
 				{section} <span aria-hidden>•</span> {title}
 			</p>
-			<h1 className="text-lg font-extrabold uppercase tracking-wide">
+			<h1
+				className={
+					hideTitle
+						? "sr-only"
+						: "text-lg font-extrabold uppercase tracking-wide"
+				}
+			>
 				{title}
 			</h1>
 		</header>

@@ -18,7 +18,7 @@ type Labels = Dictionary["account"]["nav"];
 type Key = keyof Labels;
 type Entry = { label: Key; icon: LucideIcon } & (
 	| { path: string }
-	| { children: [Key, string][] }
+	| { children: [Key, string, string?][] }
 );
 
 // Mirrors the reference store's account sidebar. No "Change password":
@@ -32,7 +32,19 @@ const ENTRIES: Entry[] = [
 			["loginHistory", "/login-history"],
 		],
 	},
-	{ label: "balance", icon: Wallet, children: [["wallet", "/balance"]] },
+	{
+		label: "balance",
+		icon: Wallet,
+		children: [
+			["wallet", "/balance"],
+			["transactions", "/balance/transactions"],
+			["cashback", "/balance/cashback"],
+			["bonus", "/balance/bonus"],
+			["redeem", "/balance/redeem"],
+			// Add funds = buy a Codevault gift card (TODO(catalog): seed one).
+			["addFunds", "", "/all?text=Codevault%20Gift%20Card"],
+		],
+	},
 	{ label: "orders", icon: ShoppingCart, path: "/orders" },
 	{ label: "keys", icon: Gamepad2, path: "/keys" },
 	{ label: "tickets", icon: Headset, path: "/tickets" },
@@ -77,7 +89,7 @@ export function AccountNav({ labels, lang }: { labels: Labels; lang: string }) {
 							</li>
 						);
 					}
-					const open = e.children.some(([, p]) => current(p));
+					const open = e.children.some(([, p, out]) => !out && current(p));
 					return (
 						<li key={e.label}>
 							{/* <details> keeps groups usable without JavaScript. */}
@@ -94,12 +106,12 @@ export function AccountNav({ labels, lang }: { labels: Labels; lang: string }) {
 									/>
 								</summary>
 								<ul className="bg-bg-2 pb-2">
-									{e.children.map(([key, path]) => {
-										const on = current(path);
+									{e.children.map(([key, path, outside]) => {
+										const on = !outside && current(path);
 										return (
 											<li key={key}>
 												<Link
-													href={base + path}
+													href={outside ? `/${lang}${outside}` : base + path}
 													aria-current={on ? "page" : undefined}
 													className={`block py-1.5 pr-4 pl-12 text-sm ${on ? "text-foreground" : "text-muted hover:text-foreground"}`}
 												>

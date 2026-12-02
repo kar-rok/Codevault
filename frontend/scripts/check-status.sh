@@ -33,6 +33,7 @@ expect 307 /en/account
 expect 307 /en/account/orders
 expect 307 /en/account/tickets
 expect 307 /en/account/settings/mfa
+expect 307 /en/account/balance/redeem
 expect 404 /en/a/b
 expect 404 /en/NOT_A_SLUG
 expect 404 /en/elden-ring/extra
