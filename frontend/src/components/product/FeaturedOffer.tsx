@@ -13,7 +13,7 @@ type FeaturedOfferProps = {
 	dict: Dictionary;
 };
 
-// Side panel offer, like Codevault's: the top-ranked offer with buy actions.
+// Side panel offer, like the reference store's: the top-ranked offer with buy actions.
 export function FeaturedOffer({
 	offer,
 	moreCount,

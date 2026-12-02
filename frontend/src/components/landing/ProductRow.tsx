@@ -20,7 +20,7 @@ type ProductRowProps = {
 );
 
 // ~2.2 cards per view on phones (next card peeks), fixed ~204px on tablet
-// (4 at 932px like Codevault), 5 across the 75rem container on desktop.
+// (4 at 932px like the reference store), 5 across the 75rem container on desktop.
 const itemWidths =
 	"basis-[calc((100%-1.25rem)/2.2)] md:basis-[12.75rem] desk:basis-[calc((100%-4*1.25rem)/5)]";
 

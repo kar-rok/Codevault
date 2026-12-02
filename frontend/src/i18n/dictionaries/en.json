@@ -285,7 +285,7 @@
 		"deals": "Get deals",
 		"emailPlaceholder": "Your email",
 		"subscribe": "Subscribe",
-		"copyright": "© 2026 Codevault-style demo. Not affiliated with Codevault."
+		"copyright": "© 2026 Codevault. Demo store with mock data."
 	},
 	"notFound": {
 		"title": "We're pretty sure something went horribly wrong",

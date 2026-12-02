@@ -1,6 +1,6 @@
 type LogoProps = { label: string };
 
-// Placeholder wordmark: never ship Codevault's real logo in this repo.
+// Placeholder wordmark until the brand has a real logo.
 export function Logo({ label }: LogoProps) {
 	return (
 		<span
