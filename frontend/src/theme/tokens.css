@@ -1,4 +1,4 @@
-/* Codevault palette. Dark only: Codevault has no light mode. */
+/* Codevault palette. Dark only. */
 :root {
 	--bg-1: #4618ac;
 	--bg-2: #311178;
@@ -29,7 +29,7 @@
 	--shadow: rgba(0, 0, 0, 0.4);
 
 	/* Layout: content capped at --container and centred from 80rem up
-	   (Codevault ~1130px); fluid with 8px edges below. --gutter is the side
+	   (reference store ~1130px); fluid with 8px edges below. --gutter is the side
 	   padding used by `page-x`; header mobile mode overrides it. */
 	--container: 70.625rem;
 	--gutter: 0.5rem;

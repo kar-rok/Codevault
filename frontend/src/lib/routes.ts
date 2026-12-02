@@ -1,5 +1,5 @@
 // Storefront URLs. Categories live under /store so product slugs can own the
-// locale root, like Codevault.
+// locale root, like the reference store.
 export function categoryHref(lang: string, slug: string): string {
 	return `/${lang}/store/${slug}`;
 }

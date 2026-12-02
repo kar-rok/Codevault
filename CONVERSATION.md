@@ -419,3 +419,15 @@ Clicking an item after a search should clear the search bar.
 
 ## Claude
 Opening a product from the dropdown clears the field (query still saved to recent). Field also clears when the route leaves /{lang}/all (e.g. clicking a card on the results page).
+
+## User
+Push + PR + merge for search.
+
+## Claude
+PR #22 merged after green CI; issue #21 closed, branch deleted.
+
+## User
+Rename all "Eneba" references to something generic, history rewrite OK. Name: Codevault. Rename GitHub repo too.
+
+## Claude
+git filter-repo rewrote every commit (contents, paths, messages: Eneba→Codevault); proto package codevault.*, module github.com/Trol/Codevault. Generated code regenerated (text replace corrupts embedded descriptors, so pre-rename-fix commits don't build). Comments about the reference site reworded. Backup mirror kept in scratchpad.

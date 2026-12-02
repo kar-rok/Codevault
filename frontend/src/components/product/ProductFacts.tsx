@@ -21,7 +21,7 @@ type Fact = {
 	tone?: "danger";
 };
 
-// Codevault's 2x2 grid beside the cover. Refund copy is mock: keys refund,
+// Reference-store 2x2 grid beside the cover. Refund copy is mock: keys refund,
 // top-ups don't.
 export type Viewer = { lang: string; country: string };
 

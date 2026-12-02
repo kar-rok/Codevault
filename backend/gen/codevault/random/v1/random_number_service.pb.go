@@ -127,16 +127,16 @@ var File_codevault_random_v1_random_number_service_proto protoreflect.FileDescri
 
 const file_codevault_random_v1_random_number_service_proto_rawDesc = "" +
 	"\n" +
-	"+codevault/random/v1/random_number_service.proto\x12\x0fcodevault.random.v1\x1a\x1bbuf/validate/validate.proto\"\xb9\x01\n" +
+	"/codevault/random/v1/random_number_service.proto\x12\x13codevault.random.v1\x1a\x1bbuf/validate/validate.proto\"\xb9\x01\n" +
 	"\x16GetRandomNumberRequest\x12&\n" +
 	"\x03min\x18\x01 \x01(\x05B\x14\xbaH\x11\x1a\x0f\x18\xc0\x84=(\xc0\xfb\xc2\xff\xff\xff\xff\xff\xff\x01R\x03min\x12&\n" +
 	"\x03max\x18\x02 \x01(\x05B\x14\xbaH\x11\x1a\x0f\x18\xc0\x84=(\xc0\xfb\xc2\xff\xff\xff\xff\xff\xff\x01R\x03max:O\xbaHL\x1aJ\n" +
 	"\vmin_lte_max\x12%min must be less than or equal to max\x1a\x14this.min <= this.max\"/\n" +
 	"\x17GetRandomNumberResponse\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\x05R\x05value2{\n" +
-	"\x13RandomNumberService\x12d\n" +
-	"\x0fGetRandomNumber\x12'.codevault.random.v1.GetRandomNumberRequest\x1a(.codevault.random.v1.GetRandomNumberResponseB\xc9\x01\n" +
-	"\x13com.codevault.random.v1B\x18RandomNumberServiceProtoP\x01Z:github.com/Trol/Codevault/backend/gen/codevault/random/v1;randomv1\xa2\x02\x03ERX\xaa\x02\x0fCodevault.Random.V1\xca\x02\x0fCodevault\\Random\\V1\xe2\x02\x1bCodevault\\Random\\V1\\GPBMetadata\xea\x02\x11Codevault::Random::V1b\x06proto3"
+	"\x05value\x18\x01 \x01(\x05R\x05value2\x83\x01\n" +
+	"\x13RandomNumberService\x12l\n" +
+	"\x0fGetRandomNumber\x12+.codevault.random.v1.GetRandomNumberRequest\x1a,.codevault.random.v1.GetRandomNumberResponseB\xe5\x01\n" +
+	"\x17com.codevault.random.v1B\x18RandomNumberServiceProtoP\x01ZBgithub.com/Trol/Codevault/backend/gen/codevault/random/v1;randomv1\xa2\x02\x03CRX\xaa\x02\x13Codevault.Random.V1\xca\x02\x13Codevault\\Random\\V1\xe2\x02\x1fCodevault\\Random\\V1\\GPBMetadata\xea\x02\x15Codevault::Random::V1b\x06proto3"
 
 var (
 	file_codevault_random_v1_random_number_service_proto_rawDescOnce sync.Once

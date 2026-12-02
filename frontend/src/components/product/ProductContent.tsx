@@ -13,7 +13,7 @@ type ProductContentProps = {
 	lang: string;
 };
 
-// Codevault layout: hero, offers and details on the left; featured offer and
+// Reference-store layout: hero, offers and details on the left; featured offer and
 // trust panels in a right column on desktop; stacked on smaller screens.
 export function ProductContent({ page, dict, lang }: ProductContentProps) {
 	const { product } = page;

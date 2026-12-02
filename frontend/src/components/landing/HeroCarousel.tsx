@@ -1,4 +1,4 @@
-// Full-bleed placeholder hero like Codevault's: one wide banner plus three tall
+// Full-bleed placeholder hero like the reference store's: one wide banner plus three tall
 // promo tiles. Real slides and auto-advance come later.
 export function HeroCarousel() {
 	return (

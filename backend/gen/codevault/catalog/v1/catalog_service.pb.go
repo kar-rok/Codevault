@@ -1132,12 +1132,12 @@ var File_codevault_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
-	"&codevault/catalog/v1/catalog_service.proto\x12\x10codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\x9a\x03\n" +
+	"*codevault/catalog/v1/catalog_service.proto\x12\x14codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xa2\x03\n" +
 	"\aProduct\x12\x12\n" +
 	"\x04slug\x18\v \x01(\tR\x04slug\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
-	"\x04type\x18\x03 \x01(\x0e2\x1d.codevault.catalog.v1.ProductTypeR\x04type\x126\n" +
-	"\bplatform\x18\x04 \x01(\x0e2\x1a.codevault.catalog.v1.PlatformR\bplatform\x12\x1b\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x125\n" +
+	"\x04type\x18\x03 \x01(\x0e2!.codevault.catalog.v1.ProductTypeR\x04type\x12:\n" +
+	"\bplatform\x18\x04 \x01(\x0e2\x1e.codevault.catalog.v1.PlatformR\bplatform\x12\x1b\n" +
 	"\timage_url\x18\x05 \x01(\tR\bimageUrl\x12%\n" +
 	"\x0eoriginal_cents\x18\x06 \x01(\x05R\roriginalCents\x12\x1f\n" +
 	"\vfinal_cents\x18\a \x01(\x05R\n" +
@@ -1148,12 +1148,12 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"compatible\x18\n" +
 	" \x01(\bR\n" +
 	"compatible\x12\x1a\n" +
-	"\bkeywords\x18\f \x03(\tR\bkeywordsJ\x04\b\x01\x10\x02R\aslug_id\"k\n" +
+	"\bkeywords\x18\f \x03(\tR\bkeywordsJ\x04\b\x01\x10\x02R\aslug_id\"o\n" +
 	"\n" +
 	"LandingRow\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05title\x18\x02 \x01(\tR\x05title\x125\n" +
-	"\bproducts\x18\x03 \x03(\v2\x19.codevault.catalog.v1.ProductR\bproducts\"N\n" +
+	"\x05title\x18\x02 \x01(\tR\x05title\x129\n" +
+	"\bproducts\x18\x03 \x03(\v2\x1d.codevault.catalog.v1.ProductR\bproducts\"N\n" +
 	"\x05Brand\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1b\n" +
@@ -1163,35 +1163,35 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x05title\x18\x02 \x01(\tR\x05title\"P\n" +
 	"\x11GetLandingRequest\x12;\n" +
 	"\x0eviewer_country\x18\x01 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
-	"^[A-Z]{2}$R\rviewerCountry\"w\n" +
-	"\x12GetLandingResponse\x120\n" +
-	"\x04rows\x18\x01 \x03(\v2\x1c.codevault.catalog.v1.LandingRowR\x04rows\x12/\n" +
-	"\x06brands\x18\x02 \x03(\v2\x17.codevault.catalog.v1.BrandR\x06brands\"\x96\x01\n" +
+	"^[A-Z]{2}$R\rviewerCountry\"\x7f\n" +
+	"\x12GetLandingResponse\x124\n" +
+	"\x04rows\x18\x01 \x03(\v2 .codevault.catalog.v1.LandingRowR\x04rows\x123\n" +
+	"\x06brands\x18\x02 \x03(\v2\x1b.codevault.catalog.v1.BrandR\x06brands\"\x96\x01\n" +
 	"\x1bListCategoryProductsRequest\x12:\n" +
 	"\x04slug\x18\x01 \x01(\tB&\xbaH#\xc8\x01\x01r\x1e\x10\x01\x18@2\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04slug\x12;\n" +
 	"\x0eviewer_country\x18\x02 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
-	"^[A-Z]{2}$R\rviewerCountry\"\x8d\x01\n" +
-	"\x1cListCategoryProductsResponse\x126\n" +
-	"\bcategory\x18\x01 \x01(\v2\x1a.codevault.catalog.v1.CategoryR\bcategory\x125\n" +
-	"\bproducts\x18\x02 \x03(\v2\x19.codevault.catalog.v1.ProductR\bproducts\"\x8d\x01\n" +
+	"^[A-Z]{2}$R\rviewerCountry\"\x95\x01\n" +
+	"\x1cListCategoryProductsResponse\x12:\n" +
+	"\bcategory\x18\x01 \x01(\v2\x1e.codevault.catalog.v1.CategoryR\bcategory\x129\n" +
+	"\bproducts\x18\x02 \x03(\v2\x1d.codevault.catalog.v1.ProductR\bproducts\"\x8d\x01\n" +
 	"\x11GetProductRequest\x12;\n" +
 	"\x04slug\x18\x01 \x01(\tB'\xbaH$\xc8\x01\x01r\x1f\x10\x01\x18\x80\x012\x18^[a-z0-9]+(-[a-z0-9]+)*$R\x04slug\x12;\n" +
 	"\x0eviewer_country\x18\x02 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
-	"^[A-Z]{2}$R\rviewerCountry\"\xbb\x01\n" +
-	"\x12GetProductResponse\x129\n" +
-	"\aproduct\x18\x01 \x01(\v2\x1f.codevault.catalog.v1.ProductDetailR\aproduct\x129\n" +
-	"\vrecommended\x18\x02 \x03(\v2\x17.codevault.catalog.v1.OfferR\vrecommended\x12/\n" +
-	"\x06others\x18\x03 \x03(\v2\x17.codevault.catalog.v1.OfferR\x06others\"\xdc\x02\n" +
-	"\rProductDetail\x12-\n" +
-	"\x04card\x18\x01 \x01(\v2\x19.codevault.catalog.v1.ProductR\x04card\x12 \n" +
+	"^[A-Z]{2}$R\rviewerCountry\"\xc7\x01\n" +
+	"\x12GetProductResponse\x12=\n" +
+	"\aproduct\x18\x01 \x01(\v2#.codevault.catalog.v1.ProductDetailR\aproduct\x12=\n" +
+	"\vrecommended\x18\x02 \x03(\v2\x1b.codevault.catalog.v1.OfferR\vrecommended\x123\n" +
+	"\x06others\x18\x03 \x03(\v2\x1b.codevault.catalog.v1.OfferR\x06others\"\xe4\x02\n" +
+	"\rProductDetail\x121\n" +
+	"\x04card\x18\x01 \x01(\v2\x1d.codevault.catalog.v1.ProductR\x04card\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x1c\n" +
 	"\tlanguages\x18\x03 \x03(\tR\tlanguages\x12!\n" +
 	"\frelease_date\x18\x04 \x01(\tR\vreleaseDate\x12\x1c\n" +
 	"\tpublisher\x18\x05 \x01(\tR\tpublisher\x12\x1e\n" +
 	"\n" +
 	"developers\x18\x06 \x03(\tR\n" +
-	"developers\x12<\n" +
-	"\tmin_specs\x18\a \x01(\v2\x1a.codevault.catalog.v1.MinSpecsH\x00R\bminSpecs\x88\x01\x01\x12/\n" +
+	"developers\x12@\n" +
+	"\tmin_specs\x18\a \x01(\v2\x1e.codevault.catalog.v1.MinSpecsH\x00R\bminSpecs\x88\x01\x01\x12/\n" +
 	"\x13supported_countries\x18\b \x03(\tR\x12supportedCountriesB\f\n" +
 	"\n" +
 	"_min_specs\"j\n" +
@@ -1212,9 +1212,9 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x10discount_percent\x18\x06 \x01(\x05R\x0fdiscountPercent\"R\n" +
 	"\x13ListProductsRequest\x12;\n" +
 	"\x0eviewer_country\x18\x01 \x01(\tB\x14\xbaH\x11\xc8\x01\x01r\f2\n" +
-	"^[A-Z]{2}$R\rviewerCountry\"M\n" +
-	"\x14ListProductsResponse\x125\n" +
-	"\bproducts\x18\x01 \x03(\v2\x19.codevault.catalog.v1.ProductR\bproducts*i\n" +
+	"^[A-Z]{2}$R\rviewerCountry\"Q\n" +
+	"\x14ListProductsResponse\x129\n" +
+	"\bproducts\x18\x01 \x03(\v2\x1d.codevault.catalog.v1.ProductR\bproducts*i\n" +
 	"\vProductType\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18PRODUCT_TYPE_DIGITAL_KEY\x10\x01\x12\x1e\n" +
@@ -1227,15 +1227,15 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\x11PLATFORM_NINTENDO\x10\x04\x12\x0f\n" +
 	"\vPLATFORM_EA\x10\x05\x12\x14\n" +
 	"\x10PLATFORM_UBISOFT\x10\x06\x12\x12\n" +
-	"\x0ePLATFORM_OTHER\x10\a2\x98\x03\n" +
-	"\x0eCatalogService\x12W\n" +
+	"\x0ePLATFORM_OTHER\x10\a2\xb8\x03\n" +
+	"\x0eCatalogService\x12_\n" +
 	"\n" +
-	"GetLanding\x12#.codevault.catalog.v1.GetLandingRequest\x1a$.codevault.catalog.v1.GetLandingResponse\x12u\n" +
-	"\x14ListCategoryProducts\x12-.codevault.catalog.v1.ListCategoryProductsRequest\x1a..codevault.catalog.v1.ListCategoryProductsResponse\x12W\n" +
+	"GetLanding\x12'.codevault.catalog.v1.GetLandingRequest\x1a(.codevault.catalog.v1.GetLandingResponse\x12}\n" +
+	"\x14ListCategoryProducts\x121.codevault.catalog.v1.ListCategoryProductsRequest\x1a2.codevault.catalog.v1.ListCategoryProductsResponse\x12_\n" +
 	"\n" +
-	"GetProduct\x12#.codevault.catalog.v1.GetProductRequest\x1a$.codevault.catalog.v1.GetProductResponse\x12]\n" +
-	"\fListProducts\x12%.codevault.catalog.v1.ListProductsRequest\x1a&.codevault.catalog.v1.ListProductsResponseB\xcb\x01\n" +
-	"\x14com.codevault.catalog.v1B\x13CatalogServiceProtoP\x01Z<github.com/Trol/Codevault/backend/gen/codevault/catalog/v1;catalogv1\xa2\x02\x03ECX\xaa\x02\x10Codevault.Catalog.V1\xca\x02\x10Codevault\\Catalog\\V1\xe2\x02\x1cCodevault\\Catalog\\V1\\GPBMetadata\xea\x02\x12Codevault::Catalog::V1b\x06proto3"
+	"GetProduct\x12'.codevault.catalog.v1.GetProductRequest\x1a(.codevault.catalog.v1.GetProductResponse\x12e\n" +
+	"\fListProducts\x12).codevault.catalog.v1.ListProductsRequest\x1a*.codevault.catalog.v1.ListProductsResponseB\xe7\x01\n" +
+	"\x18com.codevault.catalog.v1B\x13CatalogServiceProtoP\x01ZDgithub.com/Trol/Codevault/backend/gen/codevault/catalog/v1;catalogv1\xa2\x02\x03CCX\xaa\x02\x14Codevault.Catalog.V1\xca\x02\x14Codevault\\Catalog\\V1\xe2\x02 Codevault\\Catalog\\V1\\GPBMetadata\xea\x02\x16Codevault::Catalog::V1b\x06proto3"
 
 var (
 	file_codevault_catalog_v1_catalog_service_proto_rawDescOnce sync.Once
