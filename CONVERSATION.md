@@ -509,3 +509,11 @@ Do those small cleanups (1-3)
 ## Claude
 
 Client count now counts names (Authenticator.Clients), CLIENT_KEYS fields are trimmed, and an unknown client id costs one hash compare like a known one. Tests added; backend green.
+
+## User
+
+let's do authenticated origin pulls sure
+
+## Claude
+
+Opened #32 and added an Authenticated Origin Pulls section to docs/deploy.md: enable in Cloudflare, Traefik TLS option requiring Cloudflare's client cert on the API router only, direct-to-IP verification, and the shared-certificate caveat.
