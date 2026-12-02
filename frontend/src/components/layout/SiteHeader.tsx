@@ -6,17 +6,23 @@ import {
 	SearchProvider,
 } from "@/components/search/Search";
 import type { Dictionary } from "@/i18n/dictionaries";
+import type { SessionUser } from "@/lib/auth/store";
+import { AccountMenu } from "./AccountMenu";
 import { CategoryNav } from "./CategoryNav";
 import { HeaderModeProvider } from "./HeaderMode";
 import { Logo } from "./Logo";
 import { MobileMenu } from "./MobileMenu";
 
-type SiteHeaderProps = { dict: Dictionary; lang: string };
+type SiteHeaderProps = {
+	dict: Dictionary;
+	lang: string;
+	user?: SessionUser | null;
+};
 
 const iconLink =
 	"flex size-10 items-center justify-center text-muted-2 hover:text-foreground";
 
-export function SiteHeader({ dict, lang }: SiteHeaderProps) {
+export function SiteHeader({ dict, lang, user }: SiteHeaderProps) {
 	const h = dict.header;
 	return (
 		<HeaderModeProvider>
@@ -54,29 +60,42 @@ export function SiteHeader({ dict, lang }: SiteHeaderProps) {
 								>
 									<ShoppingCart aria-hidden size={22} />
 								</Link>
-								<Link
-									href={`/${lang}/login`}
-									aria-label={h.login}
-									className={`${iconLink} -mr-2 auto-md:hidden wide:hidden`}
-								>
-									<User aria-hidden size={22} />
-								</Link>
+								{!user && (
+									<Link
+										href={`/${lang}/login`}
+										aria-label={h.login}
+										className={`${iconLink} -mr-2 auto-md:hidden wide:hidden`}
+									>
+										<User aria-hidden size={22} />
+									</Link>
+								)}
 							</div>
-							<div className="flex items-center gap-2 compact:hidden auto-sm:hidden text-sm font-bold whitespace-nowrap ">
-								<Link
-									href={`/${lang}/login`}
-									className="flex items-center gap-1.5 hover:text-primary"
-								>
-									<User aria-hidden size={20} />
-									{h.login}
-								</Link>
-								<span aria-hidden="true" className="text-muted">
-									|
-								</span>
-								<Link href={`/${lang}/register`} className="hover:text-primary">
-									{h.register}
-								</Link>
-							</div>
+							{user ? (
+								<AccountMenu
+									labels={dict.accountMenu}
+									lang={lang}
+									username={user.username}
+								/>
+							) : (
+								<div className="flex items-center gap-2 compact:hidden auto-sm:hidden text-sm font-bold whitespace-nowrap ">
+									<Link
+										href={`/${lang}/login`}
+										className="flex items-center gap-1.5 hover:text-primary"
+									>
+										<User aria-hidden size={20} />
+										{h.login}
+									</Link>
+									<span aria-hidden="true" className="text-muted">
+										|
+									</span>
+									<Link
+										href={`/${lang}/register`}
+										className="hover:text-primary"
+									>
+										{h.register}
+									</Link>
+								</div>
+							)}
 						</div>
 					</div>
 					<CategoryNav nav={dict.nav} lang={lang} />

@@ -1,11 +1,13 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CategoryNav } from "@/components/layout/CategoryNav";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import en from "@/i18n/dictionaries/en.json";
 import { BrandTile } from "./BrandTile";
 import { CategoryStrip } from "./CategoryStrip";
 import { GenreGrid } from "./GenreGrid";
+
+vi.mock("next/navigation", () => ({ usePathname: () => "/en" }));
 
 // Every category link points under /store.
 describe("category links", () => {

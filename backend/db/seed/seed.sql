@@ -82,6 +82,9 @@ INSERT INTO products (slug, name, type, platform, image_url, supported_countries
   ('apple-gift-card-25-eur-key-europe', 'Apple Gift Card 25 EUR', 'digital_key', 'other', '/placeholder/products/87r5m08h6a.png', ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], 'Apple Gift Card 25 EUR for your account: a mock catalog description. Redeem the key on the platform and start playing right away.', ARRAY['English', 'Lithuanian', 'Latvian', 'Estonian'], '2021-04-28', 'Starfold Publishing', ARRAY['Redbrook', 'Pinecrest'], NULL),
   ('spotify-premium-3-months-key-global', 'Spotify Premium 3 Months', 'direct_top_up', 'other', '/placeholder/products/yb8c7z8h5f.png', '{}', 'Spotify Premium 3 Months for your account: a mock catalog description. Redeem the key on the platform and start playing right away.', ARRAY['English', 'German', 'French', 'Spanish'], '2022-05-05', 'Northwind Interactive', ARRAY['Tidewater Labs'], NULL),
   ('netflix-gift-card-25-eur-key-europe', 'Netflix Gift Card 25 EUR', 'digital_key', 'other', '/placeholder/products/ke830zrp45.png', ARRAY['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'], 'Netflix Gift Card 25 EUR for your account: a mock catalog description. Redeem the key on the platform and start playing right away.', ARRAY['English', 'Polish', 'Russian'], '2023-06-10', 'Bluepeak Games', ARRAY['Pinecrest'], NULL),
+  ('codevault-gift-card-10-eur-key-global', 'Codevault Gift Card 10 EUR', 'digital_key', 'other', NULL, '{}', 'Codevault Gift Card 10 EUR: tops up your Codevault wallet balance. Mock catalog description.', ARRAY['English'], '2026-01-01', 'Codevault', ARRAY['Codevault'], NULL),
+  ('codevault-gift-card-25-eur-key-global', 'Codevault Gift Card 25 EUR', 'digital_key', 'other', NULL, '{}', 'Codevault Gift Card 25 EUR: tops up your Codevault wallet balance. Mock catalog description.', ARRAY['English'], '2026-01-01', 'Codevault', ARRAY['Codevault'], NULL),
+  ('codevault-gift-card-50-eur-key-global', 'Codevault Gift Card 50 EUR', 'digital_key', 'other', NULL, '{}', 'Codevault Gift Card 50 EUR: tops up your Codevault wallet balance. Mock catalog description.', ARRAY['English'], '2026-01-01', 'Codevault', ARRAY['Codevault'], NULL),
   ('offerless-test-game-pc-steam-key-global', 'Offerless Test Game', 'digital_key', 'steam', NULL, '{}', 'Mock product with no offers.', '{}', NULL, NULL, '{}', NULL);
 
 -- One offer per seller per product; extra sellers price at least 20% above the base offer.
@@ -130,6 +133,9 @@ FROM (VALUES
   ('apple-gift-card-25-eur-key-europe', ARRAY['itunes', 'app store', 'gift card']),
   ('spotify-premium-3-months-key-global', ARRAY['music', 'subscription']),
   ('netflix-gift-card-25-eur-key-europe', ARRAY['streaming', 'subscription', 'gift card']),
+  ('codevault-gift-card-10-eur-key-global', ARRAY['codevault', 'wallet', 'add funds', 'top up', 'gift card']),
+  ('codevault-gift-card-25-eur-key-global', ARRAY['codevault', 'wallet', 'add funds', 'top up', 'gift card']),
+  ('codevault-gift-card-50-eur-key-global', ARRAY['codevault', 'wallet', 'add funds', 'top up', 'gift card']),
   ('offerless-test-game-pc-steam-key-global', ARRAY['test'])
 ) AS k(slug, keywords)
 WHERE p.slug = k.slug;
@@ -320,7 +326,10 @@ SELECT p._id, s._id, v.price FROM (VALUES
   ('netflix-gift-card-25-eur-key-europe', 'GameNest', 2500),
   ('netflix-gift-card-25-eur-key-europe', 'ArcadeLane', 3000),
   ('netflix-gift-card-25-eur-key-europe', 'PixelVault', 3175),
-  ('netflix-gift-card-25-eur-key-europe', 'KeyHarbor', 3350)
+  ('netflix-gift-card-25-eur-key-europe', 'KeyHarbor', 3350),
+  ('codevault-gift-card-10-eur-key-global', 'GameNest', 1000),
+  ('codevault-gift-card-25-eur-key-global', 'GameNest', 2500),
+  ('codevault-gift-card-50-eur-key-global', 'GameNest', 5000)
 ) AS v(slug, seller, price)
 JOIN products p ON p.slug = v.slug
 JOIN sellers s ON s.name = v.seller;
@@ -400,7 +409,13 @@ SELECT p._id, c._id FROM (VALUES
   ('spotify-premium-3-months-key-global', 'gaming-ecards'),
   ('netflix-gift-card-25-eur-key-europe', 'netflix'),
   ('netflix-gift-card-25-eur-key-europe', 'egift-cards'),
-  ('netflix-gift-card-25-eur-key-europe', 'gaming-ecards')
+  ('netflix-gift-card-25-eur-key-europe', 'gaming-ecards'),
+  ('codevault-gift-card-10-eur-key-global', 'egift-cards'),
+  ('codevault-gift-card-10-eur-key-global', 'gaming-ecards'),
+  ('codevault-gift-card-25-eur-key-global', 'egift-cards'),
+  ('codevault-gift-card-25-eur-key-global', 'gaming-ecards'),
+  ('codevault-gift-card-50-eur-key-global', 'egift-cards'),
+  ('codevault-gift-card-50-eur-key-global', 'gaming-ecards')
 ) AS v(product_slug, category_slug)
 JOIN products p ON p.slug = v.product_slug
 JOIN categories c ON c.slug = v.category_slug;

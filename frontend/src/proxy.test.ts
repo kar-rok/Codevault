@@ -23,6 +23,13 @@ describe("proxy", () => {
 		expect(proxy(req("/en/x"))).toBeUndefined();
 	});
 
+	it("forwards the account path so the guard can build next", () => {
+		const res = proxy(req("/en/account/orders?x=1"));
+		expect(res?.headers.get("x-middleware-request-x-pathname")).toBe(
+			"/en/account/orders?x=1",
+		);
+	});
+
 	it("does not match assets", () => {
 		expect(matcher.test("/_next/static/a.js")).toBe(false);
 		expect(matcher.test("/favicon.ico")).toBe(false);

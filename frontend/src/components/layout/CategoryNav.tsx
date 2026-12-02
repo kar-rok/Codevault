@@ -1,5 +1,8 @@
+"use client";
+
 import { Menu } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { categoryHref } from "@/lib/routes";
 
 type CategoryNavProps = {
@@ -8,6 +11,8 @@ type CategoryNavProps = {
 };
 
 export function CategoryNav({ nav, lang }: CategoryNavProps) {
+	// The account area has its own sidebar; no store categories there.
+	if (usePathname().startsWith(`/${lang}/account`)) return null;
 	return (
 		<nav className="block bg-nav compact:hidden auto-sm:hidden">
 			<ul className="scrollbar-none flex gap-6 overflow-x-auto page-x py-3.5 text-base whitespace-nowrap text-muted-2">

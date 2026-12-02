@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { getDictionary, hasLocale, locales } from "@/i18n/dictionaries";
+import { getSession } from "@/lib/auth/session";
 import { metropolis } from "@/theme/fonts";
 import "../globals.css";
 
@@ -25,11 +26,11 @@ export default async function RootLayout({
 }: LayoutProps<"/[lang]">) {
 	const { lang } = await params;
 	if (!hasLocale(lang)) notFound();
-	const dict = await getDictionary(lang);
+	const [dict, user] = await Promise.all([getDictionary(lang), getSession()]);
 	return (
 		<html lang={lang} className={`${metropolis.variable} antialiased`}>
 			<body className="flex min-h-dvh flex-col overflow-x-hidden">
-				<SiteHeader dict={dict} lang={lang} />
+				<SiteHeader dict={dict} lang={lang} user={user} />
 				{children}
 				<SiteFooter dict={dict} lang={lang} />
 			</body>
