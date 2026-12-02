@@ -1,4 +1,5 @@
 import type { Dictionary } from "@/i18n/dictionaries";
+import { featuredOffer } from "@/lib/catalog/featured";
 import type { ProductDetailView, ProductPageView } from "@/lib/catalog/types";
 import { DetailList, DetailSection } from "./DetailSection";
 import { FeaturedOffer } from "./FeaturedOffer";
@@ -60,12 +61,13 @@ export function ProductContent({ page, dict, lang }: ProductContentProps) {
 }
 
 function Featured({ page, dict }: Pick<ProductContentProps, "page" | "dict">) {
-	const all = [...page.recommended, ...page.others];
-	if (all.length === 0) return null;
+	const offer = featuredOffer(page);
+	if (!offer) return null;
 	return (
 		<FeaturedOffer
-			offer={all[0]}
-			moreCount={all.length - 1}
+			slug={page.product.slug}
+			offer={offer}
+			moreCount={page.recommended.length + page.others.length - 1}
 			cheapest={page.product.final}
 			dict={dict}
 		/>
@@ -85,12 +87,14 @@ function Offers({
 	return (
 		<>
 			<OfferSection
+				slug={page.product.slug}
 				title={labels.recommended}
 				offers={page.recommended}
 				labels={labels}
 				featured
 			/>
 			<OfferSection
+				slug={page.product.slug}
 				title={labels.others}
 				offers={page.others}
 				labels={labels}

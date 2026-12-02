@@ -147,7 +147,27 @@
 		"viewOffers": "View offers",
 		"cashback": "Cashback: €0.00",
 		"incompatible": "Can't activate in your region",
-		"from": "From"
+		"from": "From",
+		"added": {
+			"title": "Added to cart",
+			"count": "You have {count} items in your cart",
+			"continue": "Continue shopping",
+			"viewCart": "View cart",
+			"close": "Close"
+		}
+	},
+	"cart": {
+		"open": "Shopping cart",
+		"title": "My shopping cart",
+		"close": "Close",
+		"emptyTitle": "Your shopping cart is empty",
+		"emptyText": "It seems you haven't chosen your products yet",
+		"total": "Total",
+		"viewCart": "View cart",
+		"soldBy": "Sold by {seller}",
+		"qty": "Qty: {qty}",
+		"unavailable": "No longer available",
+		"incompatible": "Can't activate in your region"
 	},
 	"carousel": {
 		"prev": "Previous",
@@ -558,5 +578,79 @@
 		"orders": "Orders",
 		"keys": "Keys library",
 		"logout": "Logout"
+	},
+	"checkout": {
+		"title": "Checkout",
+		"steps": {
+			"cart": "Cart",
+			"payment": "Payment",
+			"product": "Get your product",
+			"label": "Checkout progress"
+		},
+		"myCart": "My cart",
+		"digital": "Digital product",
+		"decrease": "Decrease quantity",
+		"increase": "Increase quantity",
+		"remove": "Remove",
+		"wishlist": "Add to wishlist",
+		"cashback": "Cashback: €0.00",
+		"summary": "Summary",
+		"proceed": "Proceed to checkout",
+		"product": "{count} product",
+		"products": "{count} products",
+		"serviceFee": "Service fee",
+		"serviceFeeHelp": "Charged by the payment provider for processing.",
+		"total": "Total",
+		"discount": "Got discount code?",
+		"discountInput": "Discount code",
+		"apply": "Apply",
+		"emptyTitle": "Your cart is empty",
+		"emptyText": "Looks like you haven't added anything yet. Find your next game!",
+		"backHome": "Back to Homepage",
+		"picks": "Inspired by your picks",
+		"removeUnavailable": "Remove unavailable products to continue.",
+		"payment": {
+			"title": "Payment method",
+			"orderSummary": "Order summary",
+			"subtotal": "Sub-total",
+			"cardNumber": "Card number",
+			"cardName": "Cardholder's name",
+			"cardExp": "Exp. date",
+			"cardCvc": "CVC",
+			"secure": "Your payment is secure",
+			"testHint": "Test mode: 4242 4242 4242 4242 succeeds, any other number declines.",
+			"onBehalf": "Payment collected on behalf of {seller}",
+			"multipleSellers": "multiple sellers",
+			"continue": "Continue",
+			"terms": "By clicking \"Continue\" you agree to the Terms and Conditions and Privacy Policy.",
+			"errorCard": "Invalid credit card data",
+			"errorCardText": "Please check your card details or try another payment method.",
+			"errorDeclined": "Payment was declined",
+			"errorDeclinedText": "The provider declined the payment. Try again or pick another method.",
+			"dismiss": "Dismiss"
+		},
+		"provider": {
+			"title": "Mock payment provider",
+			"text": "Stand-in for the real provider page. Nothing is charged.",
+			"amount": "Amount",
+			"approve": "Approve",
+			"decline": "Decline"
+		},
+		"complete": {
+			"waiting": "This may take a while…",
+			"arranging": "Arranging the products…",
+			"arrangingText": "We are carefully packing your products for the delivery.",
+			"getProduct": "Get your product",
+			"human": "Safety first, are you a real human being?",
+			"verify": "Verify you are human",
+			"verifying": "Verifying…",
+			"verified": "Success!",
+			"ready": "Your order is ready",
+			"readyText": "Your keys are waiting in your Keys library.",
+			"keys": "Go to Keys library",
+			"order": "Order {id}",
+			"issues": "Having issues?",
+			"ticket": "Create ticket"
+		}
 	}
 }

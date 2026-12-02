@@ -206,3 +206,29 @@ describe("account area", () => {
 		}
 	});
 });
+
+describe("orders from checkout", () => {
+	it("lists the user's checkout orders above the mock rows", async () => {
+		(globalThis as { __cvOrders?: unknown }).__cvOrders = undefined;
+		const { createOrder } = await import("@/lib/orders/store");
+		const mine = createOrder({
+			owner: "test_user",
+			lines: [
+				{ slug: "a", seller: "s", name: "Hades", qty: 1, unitCents: 999 },
+			],
+			subtotalCents: 999,
+			feeCents: 70,
+			totalCents: 1069,
+			method: "paypal",
+			status: "fulfilled",
+		});
+		createOrder({ ...mine, owner: "someone_else" });
+		render(await Orders(params));
+		const rows = screen.getAllByRole("row");
+		expect(rows).toHaveLength(mockOrders.length + 2);
+		expect(rows[1]).toHaveTextContent(mine.id);
+		expect(rows[1]).toHaveTextContent("Hades");
+		expect(rows[1]).toHaveTextContent("PayPal");
+		expect(rows[1]).toHaveTextContent("€10.69");
+	});
+});

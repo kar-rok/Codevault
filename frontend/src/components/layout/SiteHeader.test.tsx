@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { pricedCart, pricedLine } from "../../../test/cart-fixtures";
 import { SiteHeader } from "./SiteHeader";
 
 vi.mock("next/navigation", () => ({
@@ -47,5 +48,20 @@ describe("SiteHeader", () => {
 		).toHaveTextContent("test_user");
 		expect(screen.queryByRole("link", { name: en.header.register })).toBeNull();
 		expect(screen.queryByRole("link", { name: en.header.login })).toBeNull();
+	});
+});
+
+describe("SiteHeader cart", () => {
+	it("cart icon opens the mini-cart with a count badge", () => {
+		render(
+			<SiteHeader
+				dict={en}
+				lang="en"
+				cart={pricedCart([pricedLine({ qty: 2, lineCents: 2000 })])}
+			/>,
+		);
+		expect(
+			screen.getByRole("button", { name: en.cart.open }),
+		).toHaveTextContent("2");
 	});
 });

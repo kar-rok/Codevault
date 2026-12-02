@@ -63,6 +63,8 @@ export function offer(overrides: Partial<OfferView> = {}): OfferView {
 		verified: true,
 		original: "€10.18",
 		final: "€8.65",
+		originalCents: 1018,
+		finalCents: 865,
 		discountPercent: 15,
 		...overrides,
 	};

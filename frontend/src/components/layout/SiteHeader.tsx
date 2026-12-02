@@ -1,5 +1,6 @@
-import { Heart, ShoppingCart, User } from "lucide-react";
+import { Heart, User } from "lucide-react";
 import Link from "next/link";
+import { MiniCart } from "@/components/cart/MiniCart";
 import {
 	SearchInline,
 	SearchOverlay,
@@ -7,6 +8,7 @@ import {
 } from "@/components/search/Search";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { SessionUser } from "@/lib/auth/store";
+import type { PricedCart } from "@/lib/cart/price";
 import { AccountMenu } from "./AccountMenu";
 import { CategoryNav } from "./CategoryNav";
 import { HeaderModeProvider } from "./HeaderMode";
@@ -17,12 +19,27 @@ type SiteHeaderProps = {
 	dict: Dictionary;
 	lang: string;
 	user?: SessionUser | null;
+	/** Server-priced cart for the mini-cart. */
+	cart?: PricedCart;
+};
+
+const EMPTY_CART: PricedCart = {
+	lines: [],
+	count: 0,
+	subtotalCents: 0,
+	hasUnavailable: false,
+	sellers: [],
 };
 
 const iconLink =
 	"flex size-10 items-center justify-center text-muted-2 hover:text-foreground";
 
-export function SiteHeader({ dict, lang, user }: SiteHeaderProps) {
+export function SiteHeader({
+	dict,
+	lang,
+	user,
+	cart = EMPTY_CART,
+}: SiteHeaderProps) {
 	const h = dict.header;
 	return (
 		<HeaderModeProvider>
@@ -53,13 +70,7 @@ export function SiteHeader({ dict, lang, user }: SiteHeaderProps) {
 								>
 									<Heart aria-hidden size={22} />
 								</Link>
-								<Link
-									href={`/${lang}/cart`}
-									aria-label={h.cart}
-									className={iconLink}
-								>
-									<ShoppingCart aria-hidden size={22} />
-								</Link>
+								<MiniCart cart={cart} lang={lang} labels={dict.cart} />
 								{!user && (
 									<Link
 										href={`/${lang}/login`}

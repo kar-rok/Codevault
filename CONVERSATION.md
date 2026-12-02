@@ -437,3 +437,21 @@ Stub flows in 3 parts; start with account panel: magic-link login (real email la
 
 ## Claude
 Spec + plan (Next.js only, mock store behind lib/auth for Better Auth to replace). Built: magic-link/verify/logout routes (enumeration-safe, single-use hashed token, safe `next`), login/register/check pages with disabled OAuth buttons, guarded account area (overview, orders, keys, login history, settings, connected apps), header account menu. Fresh review: no critical; fixed per-page guard; 8 minors deferred (no-JS menu, logout CSRF, rate limit, etc.).
+
+## User
+Checkout stub (part 2/3) mirroring screenshots: cart, payment, mini-cart, empty states, post-payment loaders, failure, card form. Cookie cart for guests (1 day), account cart with a few days TTL; always refetch prices; region-locked allowed with warning; "Inspired by your picks" = top 3 bought together.
+
+## Claude
+Spec + plan, built natively with TDD: cookie/account cart (caps, TTL, merge on login), live re-pricing, mock fees, add-to-cart modal + buy now, header mini-cart, checkout shell with step bar, cart page with picks, payment page (card test numbers 4242 ok / others decline, mock provider for other methods), completion loaders + mock human check, orders in Account. Fresh review: 0 critical; fixed double-submit (one-time nonce) and stale provider approvals; browser run caught hidden modal (portaled). 4 minors deferred.
+
+## User
+Payment method items are flat; the card form is very bad UX. Why does it let me type more than 4×4 digits?
+
+## Claude
+Restyled the payment methods: raised dark cards, a yellow border on the selected one, white logo tiles. The card fields were invisible because the input background was the same colour as the panel. They now have a dark fill, a border, a yellow focus border and placeholders. The card number is capped at 16 digits and auto-spaced in groups of 4. The expiry date formats as `MM / YY` and the CVC accepts digits only.
+
+## User
+Going back to the home page keeps the checkout header. Going back (or to the same URL) shouldn't retry the purchase.
+
+## Claude
+The header stuck because layouts don't re-render on client navigation. The root layout now pre-renders both headers, and a client `SiteShell` picks one from `usePathname()`. The proxy no longer forwards `x-pathname` for checkout, which also removes the deferred "client-sent header switches the shell" minor. Retrying the purchase was already blocked: each payment page has a one-time token, and an emptied cart sends the payment page back to the cart. Checked in the browser: pay → home → back to the completed order → back to the cart page, showing empty, with no Continue button.

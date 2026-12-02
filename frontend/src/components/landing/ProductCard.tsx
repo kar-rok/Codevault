@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Button, buttonClasses } from "@/components/ui/Button";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProductView } from "@/lib/catalog/types";
 import { PlatformStrip } from "./PlatformStrip";
@@ -74,9 +75,15 @@ export function ProductCard({
 					data-actions
 					className="pointer-events-none relative z-10 flex h-[var(--actions-h)] flex-col gap-2 px-3 pb-3 transition-opacity can-hover:opacity-0 can-hover:group-hover:opacity-100 can-hover:group-focus-within:opacity-100"
 				>
-					<Button size="sm" className="pointer-events-auto">
+					<AddToCartButton
+						slug={product.slug}
+						seller={null}
+						mode="modal"
+						labels={labels.added}
+						className={buttonClasses("primary", "sm", "pointer-events-auto")}
+					>
 						{labels.addToCart}
-					</Button>
+					</AddToCartButton>
 					<Link
 						href={href}
 						className={buttonClasses("outline", "sm", "pointer-events-auto")}
