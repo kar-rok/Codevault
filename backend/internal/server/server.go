@@ -12,6 +12,7 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
+	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	randomv1 "github.com/Trol/Codevault/backend/gen/codevault/random/v1"
 	"github.com/Trol/Codevault/backend/internal/random"
 )
@@ -22,6 +23,8 @@ type Options struct {
 	Reflection bool
 	// Catalog is registered when set; nil leaves the service out (tests).
 	Catalog catalogv1.CatalogServiceServer
+	// Orders is registered when set; nil leaves the service out (tests).
+	Orders ordersv1.OrdersServiceServer
 }
 
 // New returns a gRPC server with validation and health registered.
@@ -34,6 +37,9 @@ func New(gen random.Generator, opts Options) (*grpc.Server, error) {
 	randomv1.RegisterRandomNumberServiceServer(srv, random.NewService(gen))
 	if opts.Catalog != nil {
 		catalogv1.RegisterCatalogServiceServer(srv, opts.Catalog)
+	}
+	if opts.Orders != nil {
+		ordersv1.RegisterOrdersServiceServer(srv, opts.Orders)
 	}
 	healthpb.RegisterHealthServer(srv, health.NewServer())
 	if opts.Reflection {

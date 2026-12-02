@@ -1,8 +1,9 @@
 "use client";
 
 import { Lock } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useFormStatus } from "react-dom";
+import { refreshHold } from "@/app/actions/hold";
 import { payOrder } from "@/app/actions/pay";
 import { CartLineRow } from "@/components/cart/CartLineRow";
 import { Summary } from "@/components/cart/Summary";
@@ -10,11 +11,14 @@ import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PricedCart } from "@/lib/cart/price";
 import { feeCents, METHODS, type MethodId } from "@/lib/checkout/fees";
+import type { Shortfall } from "@/lib/orders/backend";
 
 type PaymentFormProps = {
 	cart: PricedCart;
 	lang: string;
 	dict: Dictionary;
+	/** Guests type the email their keys go to; accounts use theirs. */
+	guest: boolean;
 	/** One-time token; the server refuses a second submit. */
 	nonce: string;
 };
@@ -71,9 +75,48 @@ function formatField(name: CardField, raw: string): string {
 	return raw;
 }
 
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// Holds the cart's keys on mount. null until the first answer; a failed
+// hold leaves the check to the server on submit.
+function useHold(): Shortfall[] | null {
+	const [short, setShort] = useState<Shortfall[] | null>(null);
+	useEffect(() => {
+		let live = true;
+		refreshHold().then((r) => {
+			if (live) setShort(r.ok ? r.short : []);
+		});
+		return () => {
+			live = false;
+		};
+	}, []);
+	return short;
+}
+
+function stockNote(
+	short: Shortfall[] | null,
+	slug: string,
+	vendor: string,
+	p: Dictionary["checkout"]["payment"],
+): string | undefined {
+	const s = short?.find((x) => x.slug === slug && x.vendor === vendor);
+	if (!s) return undefined;
+	return s.available === 0
+		? p.outOfStock
+		: p.onlyLeft
+				.replace("{n}", String(s.available))
+				.replace("{vendor}", vendor);
+}
+
 // Method picker + order summary. The shown fee is a preview; the server
 // re-prices and recomputes everything on submit.
-export function PaymentForm({ cart, lang, dict, nonce }: PaymentFormProps) {
+export function PaymentForm({
+	cart,
+	lang,
+	dict,
+	guest,
+	nonce,
+}: PaymentFormProps) {
 	const c = dict.checkout;
 	const p = c.payment;
 	const [method, setMethod] = useState<MethodId | null>(null);
@@ -83,13 +126,18 @@ export function PaymentForm({ cart, lang, dict, nonce }: PaymentFormProps) {
 		exp: "",
 		cvc: "",
 	});
+	const [email, setEmail] = useState("");
+	const short = useHold();
 	const isCard = method === "card";
 	const ready =
 		method !== null &&
 		!cart.hasUnavailable &&
+		short !== null &&
+		short.length === 0 &&
+		(!guest || EMAIL.test(email.trim())) &&
 		(!isCard || Object.values(card).every((v) => v.trim() !== ""));
-	const seller =
-		cart.sellers.length === 1 ? cart.sellers[0] : p.multipleSellers;
+	const vendor =
+		cart.vendors.length === 1 ? cart.vendors[0] : p.multipleVendors;
 
 	return (
 		<form
@@ -175,22 +223,38 @@ export function PaymentForm({ cart, lang, dict, nonce }: PaymentFormProps) {
 					<ul>
 						{cart.lines.map((line) => (
 							<CartLineRow
-								key={`${line.slug}|${line.seller}`}
+								key={`${line.slug}|${line.vendor}`}
 								line={line}
 								lang={lang}
 								dict={dict}
 								compact
+								notice={stockNote(short, line.slug, line.vendor, p)}
 							/>
 						))}
 					</ul>
 				</section>
+				{guest && (
+					<label className="flex flex-col gap-1.5 rounded bg-surface p-5 text-xs font-bold text-muted-2">
+						{p.email}
+						<input
+							type="email"
+							name="email"
+							required
+							autoComplete="email"
+							maxLength={254}
+							value={email}
+							onChange={(e) => setEmail(e.target.value)}
+							className="h-11 rounded-control border border-white/20 bg-card px-3 text-base font-normal text-foreground focus:border-primary focus:outline-none"
+						/>
+					</label>
+				)}
 				<Summary
 					cart={cart}
 					feeCents={method ? feeCents(method, cart.subtotalCents) : null}
 					labels={c}
 				>
 					<p className="text-xs text-muted">
-						{p.onBehalf.replace("{seller}", seller)}
+						{p.onBehalf.replace("{vendor}", vendor)}
 					</p>
 					<SubmitButton ready={ready} label={p.continue} />
 					<p className="text-xs text-muted">{p.terms}</p>

@@ -18,10 +18,11 @@ export function OfferCard({
 	labels,
 	featured = false,
 }: OfferCardProps) {
+	const soldOut = offer.inStock === 0;
 	return (
 		<article className="flex items-center justify-between gap-4 rounded border border-surface-2 bg-card p-4">
 			<div className="flex min-w-0 flex-col gap-1">
-				<p className="truncate font-bold">{offer.sellerName}</p>
+				<p className="truncate font-bold">{offer.vendorName}</p>
 				<p className="flex items-center gap-2 text-xs text-muted">
 					<span className="flex items-center gap-1" title={labels.rating}>
 						<Star aria-hidden="true" className="size-3.5 text-primary" />
@@ -45,6 +46,9 @@ export function OfferCard({
 							</span>
 						</p>
 					)}
+					{soldOut && (
+						<p className="text-xs font-bold text-danger">{labels.outOfStock}</p>
+					)}
 					<p
 						className={`font-mono font-bold tabular-nums ${featured ? "text-2xl" : "text-lg"}`}
 					>
@@ -53,8 +57,9 @@ export function OfferCard({
 				</div>
 				<AddToCartButton
 					slug={slug}
-					seller={offer.sellerName}
+					vendor={offer.vendorName}
 					mode="buy"
+					disabled={soldOut}
 					className={buttonClasses("primary", "sm")}
 				>
 					{labels.buy}

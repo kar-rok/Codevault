@@ -58,7 +58,7 @@ export const categories: CategoryView[] = [
 
 export function offer(overrides: Partial<OfferView> = {}): OfferView {
 	return {
-		sellerName: "PixelVault",
+		vendorName: "PixelVault",
 		rating: "9.80",
 		verified: true,
 		original: "€10.18",
@@ -66,6 +66,7 @@ export function offer(overrides: Partial<OfferView> = {}): OfferView {
 		originalCents: 1018,
 		finalCents: 865,
 		discountPercent: 15,
+		inStock: 5,
 		...overrides,
 	};
 }
@@ -93,10 +94,10 @@ export function productPage(
 		viewerCountry: "LT",
 		recommended: [
 			offer(),
-			offer({ sellerName: "NovaCodes", rating: "9.40", final: "€9.10" }),
+			offer({ vendorName: "NovaCodes", rating: "9.40", final: "€9.10" }),
 		],
 		others: [
-			offer({ sellerName: "KeyHarbor", verified: false, final: "€11.00" }),
+			offer({ vendorName: "KeyHarbor", verified: false, final: "€11.00" }),
 		],
 		...overrides,
 	};

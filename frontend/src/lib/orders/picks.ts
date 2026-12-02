@@ -1,10 +1,11 @@
-import type { Order } from "./store";
+/** The parts of a past order that co-purchase ranking needs. */
+export type PastOrder = { status: string; lines: { slug: string }[] };
 
 // Products most often bought together with any cart product.
 // TODO(checkout): same query in SQL over the orders table.
 export function boughtTogether(
 	cartSlugs: string[],
-	orders: Order[],
+	orders: PastOrder[],
 	limit = 3,
 ): string[] {
 	const cart = new Set(cartSlugs);

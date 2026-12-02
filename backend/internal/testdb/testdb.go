@@ -1,7 +1,7 @@
 //go:build integration
 
 // Package testdb starts a throwaway Postgres with the schema and seed loaded,
-// and a gRPC catalog client in front of it. Integration tests only.
+// and gRPC clients in front of it. Integration tests only.
 package testdb
 
 import (
@@ -24,8 +24,10 @@ import (
 	"google.golang.org/grpc/test/bufconn"
 
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
+	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/db"
+	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
 	"github.com/Trol/Codevault/backend/internal/server"
 )
@@ -104,20 +106,39 @@ func CatalogClient(t *testing.T, pool *pgxpool.Pool) catalogv1.CatalogServiceCli
 // CatalogClientAt is CatalogClient with an injected clock.
 func CatalogClientAt(t *testing.T, pool *pgxpool.Pool, now func() time.Time) catalogv1.CatalogServiceClient {
 	t.Helper()
-	return Serve(t, catalog.NewService(catalog.NewPGStore(db.New(pool)), now))
+	return Serve(t, catalog.NewService(catalog.NewPGStore(db.New(pool), now), now))
 }
 
 // CachedCatalogClient is CatalogClientAt with the Redis cache in front.
 func CachedCatalogClient(t *testing.T, pool *pgxpool.Pool, rdb *redis.Client, now func() time.Time) catalogv1.CatalogServiceClient {
 	t.Helper()
-	store := catalog.NewCachedStore(catalog.NewPGStore(db.New(pool)), rdb, catalog.DefaultCacheTTL)
+	store := catalog.NewCachedStore(catalog.NewPGStore(db.New(pool), now), rdb, catalog.DefaultCacheTTL)
 	return Serve(t, catalog.NewService(store, now))
 }
 
 // Serve runs svc behind the real gRPC server over bufconn and returns a client.
 func Serve(t *testing.T, svc *catalog.Service) catalogv1.CatalogServiceClient {
 	t.Helper()
-	srv, err := server.New(random.Uniform, server.Options{Catalog: svc})
+	return catalogv1.NewCatalogServiceClient(dial(t, server.Options{Catalog: svc}))
+}
+
+// noInvalidation is the orders Invalidator when no cache is involved.
+type noInvalidation struct{}
+
+func (noInvalidation) InvalidateProducts(context.Context, []string) error { return nil }
+
+// OrdersClient serves the real orders service (priced by the catalog) over bufconn.
+func OrdersClient(t *testing.T, pool *pgxpool.Pool) ordersv1.OrdersServiceClient {
+	t.Helper()
+	now := time.Now
+	catalogSvc := catalog.NewService(catalog.NewPGStore(db.New(pool), now), now)
+	svc := orders.NewService(orders.NewStore(pool, now, noInvalidation{}), catalogSvc.UnitPrices)
+	return ordersv1.NewOrdersServiceClient(dial(t, server.Options{Orders: svc}))
+}
+
+func dial(t *testing.T, opts server.Options) *grpc.ClientConn {
+	t.Helper()
+	srv, err := server.New(random.Uniform, opts)
 	if err != nil {
 		t.Fatalf("server: %v", err)
 	}
@@ -131,5 +152,5 @@ func Serve(t *testing.T, svc *catalog.Service) catalogv1.CatalogServiceClient {
 		t.Fatalf("client: %v", err)
 	}
 	t.Cleanup(func() { _ = conn.Close() })
-	return catalogv1.NewCatalogServiceClient(conn)
+	return conn
 }

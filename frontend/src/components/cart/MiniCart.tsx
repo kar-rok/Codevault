@@ -88,14 +88,14 @@ export function MiniCart({ cart, lang, labels }: MiniCartProps) {
 							<ul className="flex max-h-80 flex-col overflow-y-auto">
 								{cart.lines.map((line) => (
 									<li
-										key={`${line.slug}|${line.seller}`}
+										key={`${line.slug}|${line.vendor}`}
 										className="flex gap-3 border-b border-surface-2 p-4"
 									>
 										<LineThumb />
 										<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 											<p className="truncate text-sm font-bold">{line.name}</p>
 											<p className="text-xs text-muted">
-												{labels.soldBy.replace("{seller}", line.seller)}
+												{labels.soldBy.replace("{vendor}", line.vendor)}
 											</p>
 											<p className="text-xs text-muted">
 												{labels.qty.replace("{qty}", String(line.qty))}

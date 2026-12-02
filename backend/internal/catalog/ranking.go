@@ -10,10 +10,10 @@ import (
 // recommendedMax is how many offers the Recommended block shows.
 const recommendedMax = 3
 
-// OfferInput is one seller's offer with the seller stats ranking needs.
+// OfferInput is one vendor's offer with the vendor stats ranking needs.
 type OfferInput struct {
-	SellerID   uuid.UUID
-	SellerName string
+	VendorID   uuid.UUID
+	VendorName string
 	Rating     float64
 	Verified   bool
 	Refunds    int32
@@ -23,7 +23,8 @@ type OfferInput struct {
 
 // RankedOffer is an offer priced for this request.
 type RankedOffer struct {
-	SellerName string
+	VendorID   uuid.UUID
+	VendorName string
 	Rating     float64
 	Verified   bool
 	Price      Price
@@ -35,7 +36,7 @@ func lowRefund(o OfferInput) bool {
 }
 
 // RankOffers prices offers with the active sales and splits them:
-// recommended = low-refund sellers, verified first, each group by rating
+// recommended = low-refund vendors, verified first, each group by rating
 // (top 3); others = the rest, cheapest first.
 func RankOffers(productID uuid.UUID, offers []OfferInput, sales []Sale) (recommended, others []RankedOffer) {
 	type scored struct {
@@ -44,7 +45,7 @@ func RankOffers(productID uuid.UUID, offers []OfferInput, sales []Sale) (recomme
 	}
 	var cands, rest []scored
 	for _, o := range offers {
-		s := scored{o, BestPrice(productID, o.SellerID, o.PriceCents, sales)}
+		s := scored{o, BestPrice(productID, o.VendorID, o.PriceCents, sales)}
 		if lowRefund(o) {
 			cands = append(cands, s)
 		} else {
@@ -61,7 +62,7 @@ func RankOffers(productID uuid.UUID, offers []OfferInput, sales []Sale) (recomme
 		return cmp.Or(
 			cmp.Compare(b.in.Rating, a.in.Rating),
 			cmp.Compare(a.price.FinalCents, b.price.FinalCents),
-			cmp.Compare(a.in.SellerName, b.in.SellerName),
+			cmp.Compare(a.in.VendorName, b.in.VendorName),
 		)
 	})
 	if len(cands) > recommendedMax {
@@ -72,13 +73,13 @@ func RankOffers(productID uuid.UUID, offers []OfferInput, sales []Sale) (recomme
 		return cmp.Or(
 			cmp.Compare(a.price.FinalCents, b.price.FinalCents),
 			cmp.Compare(b.in.Rating, a.in.Rating),
-			cmp.Compare(a.in.SellerName, b.in.SellerName),
+			cmp.Compare(a.in.VendorName, b.in.VendorName),
 		)
 	})
 	rank := func(in []scored) []RankedOffer {
 		out := make([]RankedOffer, 0, len(in))
 		for _, s := range in {
-			out = append(out, RankedOffer{SellerName: s.in.SellerName, Rating: s.in.Rating, Verified: s.in.Verified, Price: s.price})
+			out = append(out, RankedOffer{VendorID: s.in.VendorID, VendorName: s.in.VendorName, Rating: s.in.Rating, Verified: s.in.Verified, Price: s.price})
 		}
 		return out
 	}

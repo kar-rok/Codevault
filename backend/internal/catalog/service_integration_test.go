@@ -4,16 +4,21 @@ package catalog_test
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
+	"github.com/Trol/Codevault/backend/internal/catalog"
+	"github.com/Trol/Codevault/backend/internal/db"
+	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/testdb"
 	"github.com/Trol/Codevault/backend/internal/testredis"
 )
@@ -77,7 +82,7 @@ func TestCatalogService(t *testing.T) {
 				t.Errorf("not sorted at %d", i)
 			}
 		}
-		// Elden Ring: PixelVault, 999 cents, 15% seller sale → 849 (849.15).
+		// Elden Ring: PixelVault, 999 cents, 15% vendor sale → 849 (849.15).
 		elden := find(products, "Elden Ring")
 		if elden.GetOriginalCents() != 999 || elden.GetFinalCents() != 849 || elden.GetDiscountPercent() != 15 {
 			t.Errorf("Elden Ring price = %d/%d/%d", elden.GetOriginalCents(), elden.GetFinalCents(), elden.GetDiscountPercent())
@@ -315,9 +320,9 @@ func TestCatalogServiceCached(t *testing.T) {
 			if !proto.Equal(pa, ca) {
 				t.Error("all products differs")
 			}
-			waitKey(t, rdb, "catalog:v2:category:games")
-			waitKey(t, rdb, "catalog:v2:landing-items")
-			waitKey(t, rdb, "catalog:v2:all-products")
+			waitKey(t, rdb, "catalog:v3:category:games")
+			waitKey(t, rdb, "catalog:v3:landing-items")
+			waitKey(t, rdb, "catalog:v3:all-products")
 		}
 	})
 
@@ -340,14 +345,14 @@ func TestCatalogServiceCached(t *testing.T) {
 				if cl.GetProduct().GetMinSpecs() == nil && slug != "minecraft-key-europe" {
 					t.Errorf("%s: min specs lost through cache", slug)
 				}
-				waitKey(t, rdb, "catalog:v2:product:"+slug)
+				waitKey(t, rdb, "catalog:v3:product:"+slug)
 			}
 		}
 	})
 
 	t.Run("warm cache serves without postgres", func(t *testing.T) {
 		for _, k := range []string{"landing-items", "brands", "sales", "regions", "category:games"} {
-			waitKey(t, rdb, "catalog:v2:"+k)
+			waitKey(t, rdb, "catalog:v3:"+k)
 		}
 		cachedPool.Close()
 		if _, err := cached.GetLanding(ctx, landing); err != nil {
@@ -386,10 +391,10 @@ func TestGetProduct(t *testing.T) {
 	get := func(slug string) (*catalogv1.GetProductResponse, error) {
 		return client.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: slug, ViewerCountry: "LT"})
 	}
-	sellers := func(offers []*catalogv1.Offer) []string {
+	vendors := func(offers []*catalogv1.Offer) []string {
 		out := []string{}
 		for _, o := range offers {
-			out = append(out, o.GetSellerName())
+			out = append(out, o.GetVendorName())
 		}
 		return out
 	}
@@ -401,14 +406,14 @@ func TestGetProduct(t *testing.T) {
 		}
 		// Verified + low refund by rating; KeyHarbor (3%), BytePort (6.7%) and
 		// QuestKeys (no purchases) are not low refund.
-		if got, want := sellers(resp.GetRecommended()), []string{"PixelVault", "NovaCodes", "LootDock"}; !slices.Equal(got, want) {
+		if got, want := vendors(resp.GetRecommended()), []string{"PixelVault", "NovaCodes", "LootDock"}; !slices.Equal(got, want) {
 			t.Errorf("recommended = %v, want %v", got, want)
 		}
-		if got, want := sellers(resp.GetOthers()), []string{"KeyHarbor", "ArcadeLane", "GameNest", "BytePort", "QuestKeys"}; !slices.Equal(got, want) {
+		if got, want := vendors(resp.GetOthers()), []string{"KeyHarbor", "ArcadeLane", "GameNest", "BytePort", "QuestKeys"}; !slices.Equal(got, want) {
 			t.Errorf("others = %v, want %v", got, want)
 		}
-		pv := resp.GetRecommended()[0] // PixelVault 15% seller sale
-		if pv.GetOriginalCents() != 6987 || pv.GetFinalCents() != 5939 || !pv.GetSellerVerified() || pv.GetSellerRating() != 9.8 {
+		pv := resp.GetRecommended()[0] // PixelVault 15% vendor sale
+		if pv.GetOriginalCents() != 6987 || pv.GetFinalCents() != 5939 || !pv.GetVendorVerified() || pv.GetVendorRating() != 9.8 {
 			t.Errorf("PixelVault offer = %+v", pv)
 		}
 		card := resp.GetProduct().GetCard()
@@ -505,13 +510,17 @@ func TestListProducts(t *testing.T) {
 	}
 	for _, g := range games.GetProducts() {
 		p, ok := bySlug[g.GetSlug()]
+		if !ok && g.GetSlug() == soldOutSlug {
+			continue
+		}
 		if !ok {
 			t.Errorf("%s missing from all products", g.GetSlug())
 			continue
 		}
-		// Cards carry no keywords; everything else must match.
+		// Cards carry no keywords or stock flag; everything else must match.
 		p = proto.CloneOf(p)
 		p.Keywords = nil
+		p.InStock = false
 		if !proto.Equal(p, g) {
 			t.Errorf("%s differs from games listing: %v vs %v", g.GetSlug(), p, g)
 		}
@@ -522,11 +531,159 @@ func TestListProducts(t *testing.T) {
 	}
 }
 
-func TestSellerNamesUnique(t *testing.T) {
+func TestVendorNamesUnique(t *testing.T) {
 	pool := testdb.Pool(t, testdb.Start(t))
 	_, err := pool.Exec(context.Background(),
-		`INSERT INTO sellers (name) SELECT name FROM sellers LIMIT 1`)
+		`INSERT INTO vendors (name) SELECT name FROM vendors LIMIT 1`)
 	if err == nil {
-		t.Fatal("duplicate seller name inserted, want unique violation")
+		t.Fatal("duplicate vendor name inserted, want unique violation")
+	}
+}
+
+func TestSeedStock(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	ctx := context.Background()
+
+	var total, malformed int
+	err := pool.QueryRow(ctx, `SELECT count(*),
+		count(*) FILTER (WHERE code !~ '^[A-Z0-9]{5}-[A-Z0-9]{5}-[A-Z0-9]{5}$') FROM key_stock`).Scan(&total, &malformed)
+	if err != nil {
+		t.Fatalf("query stock: %v", err)
+	}
+	if total == 0 {
+		t.Fatal("seed has no key stock")
+	}
+	if malformed != 0 {
+		t.Errorf("%d codes do not match XXXXX-XXXXX-XXXXX", malformed)
+	}
+
+	var soldOut int
+	err = pool.QueryRow(ctx, `SELECT count(*) FROM products p
+		WHERE EXISTS (SELECT 1 FROM offers o WHERE o.product_id = p._id)
+		AND NOT EXISTS (SELECT 1 FROM offers o JOIN key_stock ks ON ks.offer_id = o._id
+			WHERE o.product_id = p._id AND ks.state = 'available')`).Scan(&soldOut)
+	if err != nil {
+		t.Fatalf("query sold out: %v", err)
+	}
+	if soldOut == 0 {
+		t.Error("no product has zero free stock on every offer")
+	}
+}
+
+func TestKeyStockReuseAfterRefund(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	ctx := context.Background()
+	var stockID, itemID string
+	err := pool.QueryRow(ctx, `WITH o AS (
+		INSERT INTO orders (public_id, buyer_email, access_token_hash, method, subtotal_cents, fee_cents, total_cents)
+		VALUES ('o-test', 'a@b.c', '\x01', 'card', 1, 0, 1) RETURNING _id),
+		ks AS (SELECT _id, offer_id FROM key_stock LIMIT 1),
+		i AS (INSERT INTO order_items (order_id, offer_id, qty, unit_cents)
+			SELECT o._id, ks.offer_id, 1, 1 FROM o, ks RETURNING _id)
+		SELECT ks._id::text, i._id::text FROM ks, i`).Scan(&stockID, &itemID)
+	if err != nil {
+		t.Fatalf("setup: %v", err)
+	}
+	insert := func(publicID, state string) error {
+		_, err := pool.Exec(ctx, `INSERT INTO keys (public_id, order_item_id, stock_id, state) VALUES ($1, $2, $3, $4)`,
+			publicID, itemID, stockID, state)
+		return err
+	}
+	if err := insert("k-refunded", "refunded"); err != nil {
+		t.Fatalf("refunded key: %v", err)
+	}
+	if err := insert("k-live", "unrevealed"); err != nil {
+		t.Fatalf("live key after refunded one: %v", err)
+	}
+	var pgErr *pgconn.PgError
+	err = insert("k-dup", "revealed")
+	if !errors.As(err, &pgErr) || pgErr.Code != "23505" || pgErr.ConstraintName != "keys_stock_id_live_key" {
+		t.Fatalf("second non-refunded key on same stock: err = %v, want unique violation on keys_stock_id_live_key", err)
+	}
+}
+
+const soldOutSlug = "hades-pc-steam-key-europe"
+
+func TestGetProductStock(t *testing.T) {
+	ctx := context.Background()
+	client := testdb.CatalogClient(t, testdb.Pool(t, testdb.Start(t)))
+	get := func(slug string) *catalogv1.GetProductResponse {
+		t.Helper()
+		resp, err := client.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: slug, ViewerCountry: "LT"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return resp
+	}
+	offers := func(r *catalogv1.GetProductResponse) []*catalogv1.Offer {
+		return append(slices.Clone(r.GetRecommended()), r.GetOthers()...)
+	}
+
+	sold := get(soldOutSlug)
+	if sold.GetProduct().GetCard().GetInStock() {
+		t.Error("sold-out product reports in_stock")
+	}
+	for _, o := range offers(sold) {
+		if o.GetInStock() != 0 {
+			t.Errorf("%s in_stock = %d, want 0", o.GetVendorName(), o.GetInStock())
+		}
+	}
+	stocked := get("minecraft-key-europe")
+	if !stocked.GetProduct().GetCard().GetInStock() {
+		t.Error("stocked product reports out of stock")
+	}
+	for _, o := range offers(stocked) {
+		if o.GetInStock() != 5 {
+			t.Errorf("%s in_stock = %d, want 5", o.GetVendorName(), o.GetInStock())
+		}
+	}
+}
+
+func TestListProductsHidesOutOfStock(t *testing.T) {
+	ctx := context.Background()
+	client := testdb.CatalogClient(t, testdb.Pool(t, testdb.Start(t)))
+
+	resp, err := client.ListProducts(ctx, &catalogv1.ListProductsRequest{ViewerCountry: "LT"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range resp.GetProducts() {
+		if p.GetSlug() == soldOutSlug {
+			t.Fatal("sold-out product listed")
+		}
+		if !p.GetInStock() {
+			t.Errorf("%s listed with in_stock=false", p.GetSlug())
+		}
+	}
+	if _, err := client.GetProduct(ctx, &catalogv1.GetProductRequest{Slug: soldOutSlug, ViewerCountry: "LT"}); err != nil {
+		t.Errorf("GetProduct on sold-out slug: %v", err)
+	}
+}
+
+func TestUnitPrices(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Pool(t, testdb.Start(t))
+	svc := catalog.NewService(catalog.NewPGStore(db.New(pool), time.Now), time.Now)
+
+	got, err := svc.UnitPrices(ctx, []orders.Line{
+		{Slug: "minecraft-key-europe", Vendor: "PixelVault", Qty: 1},
+		{Slug: "minecraft-key-europe", Vendor: "KeyHarbor", Qty: 2},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got[0] != 5939 { // 6987 minus PixelVault's 15% vendor sale
+		t.Errorf("PixelVault = %d, want 5939", got[0])
+	}
+	if got[1] <= 0 {
+		t.Errorf("KeyHarbor = %d", got[1])
+	}
+	for _, l := range []orders.Line{
+		{Slug: "nope", Vendor: "PixelVault", Qty: 1},
+		{Slug: "minecraft-key-europe", Vendor: "Nobody", Qty: 1},
+	} {
+		if _, err := svc.UnitPrices(ctx, []orders.Line{l}); !errors.Is(err, orders.ErrInvalid) {
+			t.Errorf("%v: err = %v, want ErrInvalid", l, err)
+		}
 	}
 }

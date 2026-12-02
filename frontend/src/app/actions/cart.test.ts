@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { offer, productPage } from "../../../test/catalog-fixtures";
 
-const lines: { slug: string; seller: string; qty: number }[] = [];
+const lines: { slug: string; vendor: string; qty: number }[] = [];
 vi.mock("@/lib/cart", () => ({
-	addLine: vi.fn(async (slug: string, seller: string) => {
-		lines.push({ slug, seller, qty: 1 });
+	addLine: vi.fn(async (slug: string, vendor: string) => {
+		lines.push({ slug, vendor, qty: 1 });
 	}),
 	getCart: vi.fn(async () => lines),
 	setQty: vi.fn(async () => {}),
@@ -17,8 +17,8 @@ vi.mock("@/lib/catalog", () => ({
 			slug === "missing"
 				? null
 				: productPage({
-						recommended: [offer({ sellerName: "Top" })],
-						others: [offer({ sellerName: "Other" })],
+						recommended: [offer({ vendorName: "Top" })],
+						others: [offer({ vendorName: "Other" })],
 					}),
 	}),
 }));
@@ -35,15 +35,15 @@ describe("addToCart", () => {
 	beforeEach(() => {
 		lines.length = 0;
 	});
-	it("null seller adds the featured offer", async () => {
+	it("null vendor adds the featured offer", async () => {
 		expect(await addToCart("x", null, "modal", "en")).toEqual({ count: 1 });
-		expect(lines[0]).toMatchObject({ slug: "x", seller: "Top" });
+		expect(lines[0]).toMatchObject({ slug: "x", vendor: "Top" });
 	});
-	it("adds a named existing seller", async () => {
+	it("adds a named existing vendor", async () => {
 		await addToCart("x", "Other", "modal", "en");
-		expect(lines[0].seller).toBe("Other");
+		expect(lines[0].vendor).toBe("Other");
 	});
-	it("ignores unknown sellers and products", async () => {
+	it("ignores unknown vendors and products", async () => {
 		expect(await addToCart("x", "Nope", "modal", "en")).toEqual({ count: 0 });
 		expect(await addToCart("missing", null, "modal", "en")).toEqual({
 			count: 0,

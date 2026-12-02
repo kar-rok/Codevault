@@ -9,11 +9,11 @@ import { featuredOffer } from "@/lib/catalog/featured";
 
 const count = async () => (await getCart()).reduce((n, l) => n + l.qty, 0);
 
-// Adds one unit of a seller's offer; null seller = the product's featured offer.
-// Unknown products or sellers add nothing.
+// Adds one unit of a vendor's offer; null vendor = the product's featured offer.
+// Unknown products or vendors add nothing.
 export async function addToCart(
 	slug: string,
-	seller: string | null,
+	vendor: string | null,
 	mode: "modal" | "buy",
 	lang: string,
 ): Promise<{ count: number }> {
@@ -23,11 +23,11 @@ export async function addToCart(
 			: null;
 	const offers = page ? [...page.recommended, ...page.others] : [];
 	const offer =
-		seller === null && page
+		vendor === null && page
 			? featuredOffer(page)
-			: offers.find((o) => o.sellerName === seller);
+			: offers.find((o) => o.vendorName === vendor);
 	if (offer) {
-		await addLine(slug, offer.sellerName);
+		await addLine(slug, offer.vendorName);
 		revalidatePath("/", "layout");
 	}
 	if (mode === "buy" && offer) {
@@ -36,12 +36,12 @@ export async function addToCart(
 	return { count: await count() };
 }
 
-export async function updateQty(slug: string, seller: string, qty: number) {
-	await setQty(String(slug), String(seller), Number(qty));
+export async function updateQty(slug: string, vendor: string, qty: number) {
+	await setQty(String(slug), String(vendor), Number(qty));
 	revalidatePath("/", "layout");
 }
 
-export async function removeFromCart(slug: string, seller: string) {
-	await removeLine(String(slug), String(seller));
+export async function removeFromCart(slug: string, vendor: string) {
+	await removeLine(String(slug), String(vendor));
 	revalidatePath("/", "layout");
 }

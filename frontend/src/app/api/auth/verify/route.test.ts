@@ -13,7 +13,7 @@ describe("GET /api/auth/verify", () => {
 		const req = new NextRequest(link, {
 			headers: {
 				cookie: `cv_cart=${encodeURIComponent(
-					JSON.stringify([{ slug: "a", seller: "s", qty: 2 }]),
+					JSON.stringify([{ slug: "a", vendor: "s", qty: 2 }]),
 				)}`,
 			},
 		});
@@ -25,7 +25,7 @@ describe("GET /api/auth/verify", () => {
 			/cv_cart=;.*Max-Age=0|cv_cart=;.*Expires=Thu, 01 Jan 1970/,
 		);
 		expect(getAccountCart("test_user")).toEqual([
-			{ slug: "a", seller: "s", qty: 2 },
+			{ slug: "a", vendor: "s", qty: 2 },
 		]);
 	});
 });

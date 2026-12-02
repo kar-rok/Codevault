@@ -27,8 +27,8 @@ export function OfferSection({
 			</h2>
 			<ul className="flex flex-col gap-2">
 				{offers.map((offer) => (
-					// Seller names are unique (sellers_name_key).
-					<li key={offer.sellerName}>
+					// Vendor names are unique (vendors_name_key).
+					<li key={offer.vendorName}>
 						<OfferCard
 							slug={slug}
 							offer={offer}

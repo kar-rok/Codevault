@@ -9,7 +9,7 @@ import (
 
 func offer(name string, rating float64, verified bool, refunds, purchases, price int32) OfferInput {
 	return OfferInput{
-		SellerID: uuid.NewSHA1(uuid.Nil, []byte(name)), SellerName: name, Rating: rating,
+		VendorID: uuid.NewSHA1(uuid.Nil, []byte(name)), VendorName: name, Rating: rating,
 		Verified: verified, Refunds: refunds, Purchases: purchases, PriceCents: price,
 	}
 }
@@ -17,16 +17,16 @@ func offer(name string, rating float64, verified bool, refunds, purchases, price
 func names(offers []RankedOffer) []string {
 	out := []string{}
 	for _, o := range offers {
-		out = append(out, o.SellerName)
+		out = append(out, o.VendorName)
 	}
 	return out
 }
 
 func TestRankOffers(t *testing.T) {
 	product := uuid.New()
-	sellerSale := func(o OfferInput, pct int32) []Sale {
-		id := o.SellerID
-		return []Sale{{SellerID: &id, Kind: Percent, Value: pct}}
+	vendorSale := func(o OfferInput, pct int32) []Sale {
+		id := o.VendorID
+		return []Sale{{VendorID: &id, Kind: Percent, Value: pct}}
 	}
 	cheapHigh := offer("CheapHigh", 9.9, false, 10, 100, 500) // 10% refunds
 
@@ -78,12 +78,12 @@ func TestRankOffers(t *testing.T) {
 			rec: []string{"R1", "R2", "R3"}, other: []string{"CheapHigh", "R4"},
 		},
 		{
-			name: "seller sale reorders others by final price",
+			name: "vendor sale reorders others by final price",
 			offers: []OfferInput{
 				offer("X", 5, false, 50, 100, 1000),
 				offer("Y", 5, false, 50, 100, 1100),
 			},
-			sales: sellerSale(offer("Y", 0, false, 0, 0, 0), 50),
+			sales: vendorSale(offer("Y", 0, false, 0, 0, 0), 50),
 			rec:   []string{}, other: []string{"Y", "X"},
 		},
 		{name: "no offers", rec: []string{}, other: []string{}},
@@ -102,7 +102,7 @@ func TestRankOffers(t *testing.T) {
 
 	t.Run("prices carry the sale", func(t *testing.T) {
 		y := offer("Y", 9, true, 0, 100, 1000)
-		rec, _ := RankOffers(product, []OfferInput{y}, sellerSale(y, 50))
+		rec, _ := RankOffers(product, []OfferInput{y}, vendorSale(y, 50))
 		if rec[0].Price != (Price{OriginalCents: 1000, FinalCents: 500, DiscountPercent: 50}) {
 			t.Errorf("price = %+v", rec[0].Price)
 		}

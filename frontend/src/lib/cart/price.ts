@@ -11,7 +11,7 @@ export type PricedLine = CartLine & {
 	imageUrl: string | null;
 	platform: Platform;
 	compatible: boolean;
-	/** False when the product or the seller's offer is gone. */
+	/** False when the product or the vendor's offer is gone. */
 	available: boolean;
 	unitCents: number;
 	lineCents: number;
@@ -23,8 +23,8 @@ export type PricedCart = {
 	count: number;
 	subtotalCents: number;
 	hasUnavailable: boolean;
-	/** Distinct sellers of available lines. */
-	sellers: string[];
+	/** Distinct vendors of available lines. */
+	vendors: string[];
 };
 
 // Re-prices from the catalog on every call: carts never store prices.
@@ -45,7 +45,7 @@ export async function priceCart(
 		const page = pages.get(line.slug);
 		const offer = page
 			? [...page.recommended, ...page.others].find(
-					(o) => o.sellerName === line.seller,
+					(o) => o.vendorName === line.vendor,
 				)
 			: undefined;
 		const unitCents = offer?.finalCents ?? 0;
@@ -66,6 +66,6 @@ export async function priceCart(
 		count: ok.reduce((n, l) => n + l.qty, 0),
 		subtotalCents: ok.reduce((n, l) => n + l.lineCents, 0),
 		hasUnavailable: ok.length < priced.length,
-		sellers: [...new Set(ok.map((l) => l.seller))],
+		vendors: [...new Set(ok.map((l) => l.vendor))],
 	};
 }

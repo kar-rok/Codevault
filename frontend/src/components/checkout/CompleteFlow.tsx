@@ -2,7 +2,7 @@
 
 import { CircleCheck, KeyRound, LoaderCircle, PackageOpen } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 
@@ -11,6 +11,8 @@ type Phase = "waiting" | "arranging" | "verify" | "verifying" | "ready";
 type CompleteFlowProps = {
 	lang: string;
 	labels: Dictionary["checkout"]["complete"];
+	/** The order's key cards, shown once the human check passes. */
+	children?: ReactNode;
 };
 
 const STEP_MS = 1500;
@@ -21,8 +23,8 @@ const next: Partial<Record<Phase, Phase>> = {
 };
 
 // Post-payment screens: loaders, a mock human check, then the order is ready.
-// TODO(keys): real Turnstile and key reveal (part 3).
-export function CompleteFlow({ lang, labels }: CompleteFlowProps) {
+// TODO(keys): real Turnstile.
+export function CompleteFlow({ lang, labels, children }: CompleteFlowProps) {
 	const [phase, setPhase] = useState<Phase>("waiting");
 
 	useEffect(() => {
@@ -59,6 +61,7 @@ export function CompleteFlow({ lang, labels }: CompleteFlowProps) {
 				<CircleCheck aria-hidden="true" className="size-12 text-success" />
 				<p className="text-xl font-bold">{labels.ready}</p>
 				<p className="text-muted">{labels.readyText}</p>
+				{children}
 				<Link
 					href={`/${lang}/account/keys`}
 					className={buttonClasses("primary", "md", "mt-2 gap-2")}

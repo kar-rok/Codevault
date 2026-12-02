@@ -57,6 +57,8 @@ message Product {
   bool compatible = 10;
   // Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
   repeated string keywords = 12;
+  // Whether any offer has a free key. Only filled by ListProducts and GetProduct.
+  bool in_stock = 13;
 }
 
 // LandingRow is one curated landing collection.
@@ -170,15 +172,17 @@ message MinSpecs {
   string storage = 5;
 }
 
-// Offer is one seller's offer. Prices are EUR cents.
+// Offer is one vendor's offer. Prices are EUR cents.
 message Offer {
-  string seller_name = 1;
+  string vendor_name = 1;
   // 0.00 to 10.00.
-  double seller_rating = 2;
-  bool seller_verified = 3;
+  double vendor_rating = 2;
+  bool vendor_verified = 3;
   int32 original_cents = 4;
   int32 final_cents = 5;
   int32 discount_percent = 6;
+  // Free keys: available, or held by an expired hold.
+  int32 in_stock = 7;
 }
 
 // ListProductsRequest asks for every offered product.

@@ -455,3 +455,33 @@ Going back to the home page keeps the checkout header. Going back (or to the sam
 
 ## Claude
 The header stuck because layouts don't re-render on client navigation. The root layout now pre-renders both headers, and a client `SiteShell` picks one from `usePathname()`. The proxy no longer forwards `x-pathname` for checkout, which also removes the deferred "client-sent header switches the shell" minor. Retrying the purchase was already blocked: each payment page has a one-time token, and an emptied cart sends the payment page back to the cart. Checked in the browser: pay → home → back to the completed order → back to the cart page, showing empty, with no Continue button.
+
+## User
+Key delivery (part 3/3): "Key is ready" → click to unscratch (ends instant return unless the key doesn't work) → animation → key visible. Keys also reachable from the purchase confirmation and "order ready" emails, with a Return button. Join seller→vendor and build the real Postgres schema now. No two buyers may get the same key: reserve on checkout, 15-minute hold, "Out of stock" message. Sold-out products hidden from search but reachable by slug. Plain-text account until Better Auth; refunds to the original payment method.
+
+## Claude
+Spec + plan, built subagent-driven with a review per task. One migration renames sellers to vendors and adds holds, key_stock, orders, order_items and keys. Seed: 5 codes per offer, one product fully sold out. A Go `orders` package holds stock with `FOR UPDATE SKIP LOCKED` (20 buyers on 5 keys → exactly 5), creates and settles orders, and reveals and returns keys atomically. A returned key's code goes back on sale; `keys.stock_id` uniqueness only covers non-refunded keys (schema refinement, flagged for sign-off). New gRPC `OrdersService` with every input in the SQL-injection suite; error messages are fixed strings. Catalog offers carry free stock, and search hides sold-out products. Frontend: payment page holds the cart and shows per-line stock messages; guest email field; mock emails in the server console; scratch-card KeyCard on the completion page, `/keys/{token}` and Account → Keys; Account → Orders shows declined and refunded; "Out of stock" offers. Reviews caught: resale blocked by the unique index, internal ids in error messages, double submit after removing the nonce, uncaught settle errors, and a reveal animation that never painted. Browser run passed all 7 flow checks.
+
+## User
+Fix the extra unpaid orders; buyer identity should come from the session (Better Auth); note the lost "Inspired by your picks" data; prefer in-stock featured offers; are prices refetched at checkout?
+
+## Claude
+A new payment attempt on a hold now declines the hold's earlier unsettled order, so two tabs or PayPal-then-card leave no order stuck unpaid. Checkout prices now read Postgres directly instead of the 60 s catalog cache. The featured offer prefers in-stock offers and only falls back to a sold-out one when nothing is left. Session-verified buyer identity stays `TODO(auth)` for Better Auth; the lost picks data stays `TODO(orders)`, both noted in the TODO list.
+
+## User
+"View key" in the account dashboard should link to the same reveal page; if already revealed, just show it.
+
+## Claude
+Account → Keys now lists real keys as table rows (date, order, product, vendor, price) above the mock rows, each with a "View key" link to `/{lang}/account/keys/{keyId}`. That page shows the scratch card for an unrevealed key and the code straight away for a revealed one; a bad id or someone else's key is a 404. Codes never appear in the list.
+
+## User
+"View key" should work on the mock products too.
+
+## Claude
+The mock key rows now link to the same key page. They're past purchases, so the page shows them as already revealed, with a mock code and Copy.
+
+## User
+"View key" should replay the post-checkout page (loaders, human check, keys) instead of a separate key page.
+
+## Claude
+"View key" on every row, real or mock, now opens `/{lang}/checkout/complete/{orderId}`: the same loaders and mock human check, then the order's key cards (scratch card if unrevealed, code if revealed). Signed-in users' mock past orders resolve to revealed keys; guests can't open them. The separate key page is gone.

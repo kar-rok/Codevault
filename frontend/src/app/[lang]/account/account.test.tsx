@@ -2,10 +2,20 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import { mockKeys, mockOrders } from "@/lib/account/mock";
+import type { KeyView, OrderView } from "@/lib/orders/backend";
 
 let session: { username: string; email: string } | null = null;
 let pathname = "/en/account/orders";
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
+let backendOrders: OrderView[] = [];
+const listOrders = vi.fn(async () => backendOrders);
+let backendKeys: KeyView[] = [];
+const listKeys = vi.fn(async () => backendKeys);
+vi.mock("@/lib/orders/backend", () => ({ listOrders, listKeys }));
+vi.mock("@/app/actions/keys", () => ({
+	revealKey: vi.fn(),
+	returnKey: vi.fn(),
+}));
 vi.mock("next/headers", () => ({
 	headers: async () => new Headers({ "x-pathname": pathname }),
 }));
@@ -162,10 +172,10 @@ describe("account area", () => {
 		expect(screen.getAllByText(t.status.incomplete).length).toBeGreaterThan(0);
 	});
 
-	it("keys library lists keys with seller", async () => {
+	it("keys library lists keys with vendor", async () => {
 		render(await Keys(params));
 		expect(screen.getAllByRole("row")).toHaveLength(mockKeys.length + 1);
-		expect(screen.getByText(mockKeys[0].seller)).toBeInTheDocument();
+		expect(screen.getByText(mockKeys[0].vendor)).toBeInTheDocument();
 	});
 
 	it("balance, tickets and mfa render their stubs", async () => {
@@ -208,27 +218,135 @@ describe("account area", () => {
 });
 
 describe("orders from checkout", () => {
-	it("lists the user's checkout orders above the mock rows", async () => {
-		(globalThis as { __cvOrders?: unknown }).__cvOrders = undefined;
-		const { createOrder } = await import("@/lib/orders/store");
-		const mine = createOrder({
-			owner: "test_user",
-			lines: [
-				{ slug: "a", seller: "s", name: "Hades", qty: 1, unitCents: 999 },
-			],
-			subtotalCents: 999,
-			feeCents: 70,
-			totalCents: 1069,
-			method: "paypal",
-			status: "fulfilled",
-		});
-		createOrder({ ...mine, owner: "someone_else" });
+	it("lists the user's backend orders above the mock rows", async () => {
+		backendOrders = [
+			{
+				id: "o-abcdefabcdef",
+				status: "fulfilled",
+				method: "paypal",
+				email: "a@b.lt",
+				subtotalCents: 999,
+				feeCents: 70,
+				totalCents: 1069,
+				createdAt: "2026-12-02T10:00:00.000Z",
+				items: [
+					{ slug: "a", name: "Hades", vendor: "s", qty: 1, unitCents: 999 },
+				],
+				keys: [],
+			},
+		];
 		render(await Orders(params));
+		backendOrders = [];
+		expect(listOrders).toHaveBeenCalledWith("test_user");
 		const rows = screen.getAllByRole("row");
 		expect(rows).toHaveLength(mockOrders.length + 2);
-		expect(rows[1]).toHaveTextContent(mine.id);
+		expect(rows[1]).toHaveTextContent("o-abcdefabcdef");
 		expect(rows[1]).toHaveTextContent("Hades");
 		expect(rows[1]).toHaveTextContent("PayPal");
 		expect(rows[1]).toHaveTextContent("€10.69");
+	});
+
+	const order = (over: Partial<OrderView>): OrderView => ({
+		id: "o-abcdefabcdef",
+		status: "fulfilled",
+		method: "paypal",
+		email: "a@b.lt",
+		subtotalCents: 999,
+		feeCents: 70,
+		totalCents: 1069,
+		createdAt: "2026-12-02T10:00:00.000Z",
+		items: [{ slug: "a", name: "Hades", vendor: "s", qty: 1, unitCents: 999 }],
+		keys: [],
+		...over,
+	});
+
+	it("shows declined orders as declined", async () => {
+		backendOrders = [order({ status: "declined" })];
+		render(await Orders(params));
+		backendOrders = [];
+		expect(screen.getAllByRole("row")[1]).toHaveTextContent(t.status.declined);
+	});
+
+	it("notes the refunded amount on an order with a returned key", async () => {
+		backendOrders = [
+			order({
+				keys: [
+					{
+						id: "k1",
+						productName: "Hades",
+						vendor: "s",
+						unitCents: 999,
+						state: "refunded",
+						code: "",
+					},
+				],
+			}),
+		];
+		render(await Orders(params));
+		backendOrders = [];
+		expect(screen.getAllByRole("row")[1]).toHaveTextContent(
+			en.keys.returned.replace("{amount}", "€9.99"),
+		);
+	});
+});
+
+describe("keys from checkout", () => {
+	const key = (over: Partial<KeyView>): KeyView => ({
+		id: "k-aaaaaaaaaaaa",
+		productName: "Hades",
+		vendor: "PixelVault",
+		unitCents: 999,
+		state: "unrevealed",
+		code: "",
+		...over,
+	});
+
+	it("lists backend keys as rows linking to their order's key page", async () => {
+		backendOrders = [
+			{
+				id: "o-abcdefabcdef",
+				status: "fulfilled",
+				method: "card",
+				email: "a@b.lt",
+				subtotalCents: 1499,
+				feeCents: 0,
+				totalCents: 1499,
+				createdAt: "2026-12-02T10:00:00.000Z",
+				items: [],
+				keys: [
+					key({}),
+					key({
+						id: "k-bbbbbbbbbbbb",
+						productName: "Celeste",
+						unitCents: 500,
+						state: "revealed",
+						code: "ABCDE-FGHIJ-KLMNO",
+					}),
+				],
+			},
+		];
+		render(await Keys(params));
+		backendOrders = [];
+		expect(listOrders).toHaveBeenCalledWith("test_user");
+		const rows = screen.getAllByRole("row");
+		expect(rows).toHaveLength(mockKeys.length + 3);
+		expect(rows[1]).toHaveTextContent("o-abcdefabcdef");
+		expect(rows[1]).toHaveTextContent("Hades");
+		expect(rows[1]).toHaveTextContent("€9.99");
+		for (const row of [rows[1], rows[2]]) {
+			expect(
+				within(row).getByRole("link", { name: t.viewKey }),
+			).toHaveAttribute("href", "/en/checkout/complete/o-abcdefabcdef");
+		}
+		expect(screen.queryByText("ABCDE-FGHIJ-KLMNO")).toBeNull();
+	});
+
+	it("mock rows link to their mock order's key page", async () => {
+		render(await Keys(params));
+		const row = screen.getAllByRole("row")[1];
+		expect(within(row).getByRole("link", { name: t.viewKey })).toHaveAttribute(
+			"href",
+			`/en/checkout/complete/${mockKeys[0].orderId}`,
+		);
 	});
 });

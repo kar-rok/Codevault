@@ -3,17 +3,23 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompleteFlow } from "@/components/checkout/CompleteFlow";
 import en from "@/i18n/dictionaries/en.json";
-import { createOrder, type Order } from "@/lib/orders/store";
+import type { OrderView } from "@/lib/orders/backend";
 
-let session: { username: string; email: string } | null = null;
-const jar = new Map<string, string>();
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
-vi.mock("next/headers", () => ({
-	cookies: async () => ({
-		get: (n: string) => (jar.has(n) ? { value: jar.get(n) } : undefined),
-	}),
+// The backend decides ownership; this stands in for GetOrder.
+let visible: OrderView | null = null;
+vi.mock("@/lib/orders/backend", () => ({
+	viewableOrder: async (id: string) => (visible?.id === id ? visible : null),
+}));
+vi.mock("@/components/checkout/HoldRefresher", () => ({
+	HoldRefresher: () => null,
 }));
 vi.mock("@/app/actions/pay", () => ({ resolveProvider: vi.fn() }));
+vi.mock("@/app/actions/keys", () => ({
+	revealKey: vi.fn(),
+	returnKey: vi.fn(),
+}));
+let session: { username: string; email: string } | null = null;
+vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/navigation", () => ({
 	redirect: (to: string) => {
@@ -28,16 +34,27 @@ const { default: Complete } = await import("./[orderId]/page");
 const { default: Provider } = await import("../provider/page");
 const c = en.checkout.complete;
 
-const make = (owner: string | null, status: Order["status"]) =>
-	createOrder({
-		owner,
-		lines: [{ slug: "a", seller: "s", name: "Hades", qty: 1, unitCents: 1000 }],
-		subtotalCents: 1000,
-		feeCents: 85,
-		totalCents: 1085,
-		method: "paypal",
-		status,
-	});
+const make = (status: OrderView["status"]): OrderView => ({
+	id: "o-abcdefabcdef",
+	status,
+	method: "paypal",
+	email: "g@example.com",
+	subtotalCents: 1000,
+	feeCents: 85,
+	totalCents: 1085,
+	createdAt: "2026-12-02T10:00:00.000Z",
+	items: [{ slug: "a", name: "Hades", vendor: "s", qty: 1, unitCents: 1000 }],
+	keys: [
+		{
+			id: "k1",
+			productName: "Hades",
+			vendor: "s",
+			unitCents: 1000,
+			state: "unrevealed",
+			code: "",
+		},
+	],
+});
 const complete = (orderId: string) =>
 	Complete({
 		params: Promise.resolve({ lang: "en", orderId }),
@@ -50,26 +67,20 @@ const provider = (order: string) =>
 
 describe("complete page access", () => {
 	beforeEach(() => {
-		(globalThis as { __cvOrders?: unknown }).__cvOrders = undefined;
-		session = null;
-		jar.clear();
+		visible = null;
 	});
 
 	it("redirects unknown, foreign and incomplete orders", async () => {
-		await expect(complete("o-nope00")).rejects.toThrow("REDIRECT /en/checkout");
-		const other = make("someone", "fulfilled");
-		session = { username: "me", email: "m@x" };
-		await expect(complete(other.id)).rejects.toThrow("REDIRECT /en/checkout");
-		const guest = make(null, "incomplete");
-		session = null;
-		jar.set("cv_last_order", guest.id);
-		await expect(complete(guest.id)).rejects.toThrow("REDIRECT /en/checkout");
+		await expect(complete("o-nope00nope00")).rejects.toThrow(
+			"REDIRECT /en/checkout",
+		);
+		visible = make("incomplete");
+		await expect(complete(visible.id)).rejects.toThrow("REDIRECT /en/checkout");
 	});
 
-	it("guest with the last-order cookie sees it", async () => {
-		const o = make(null, "fulfilled");
-		jar.set("cv_last_order", o.id);
-		render(await complete(o.id));
+	it("a visible fulfilled order shows the flow", async () => {
+		visible = make("fulfilled");
+		render(await complete(visible.id));
 		expect(screen.getByText(c.waiting)).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: c.ticket })).toHaveAttribute(
 			"href",
@@ -77,11 +88,12 @@ describe("complete page access", () => {
 		);
 	});
 
-	it("provider page: only the payer's incomplete order", async () => {
-		const o = make(null, "incomplete");
-		await expect(provider(o.id)).rejects.toThrow("REDIRECT /en/checkout");
-		jar.set("cv_last_order", o.id);
-		render(await provider(o.id));
+	it("provider page: only a visible incomplete order", async () => {
+		await expect(provider("o-abcdefabcdef")).rejects.toThrow(
+			"REDIRECT /en/checkout",
+		);
+		visible = make("incomplete");
+		render(await provider(visible.id));
 		expect(screen.getByText(en.checkout.provider.title)).toBeInTheDocument();
 		expect(screen.getByText("€10.85")).toBeInTheDocument();
 		expect(
@@ -112,6 +124,43 @@ describe("CompleteFlow", () => {
 		expect(screen.getByRole("link", { name: c.keys })).toHaveAttribute(
 			"href",
 			"/en/account/keys",
+		);
+	});
+
+	it("shows the order's key cards after the check", async () => {
+		render(
+			<CompleteFlow lang="en" labels={c}>
+				<p>KEY CARDS</p>
+			</CompleteFlow>,
+		);
+		expect(screen.queryByText("KEY CARDS")).toBeNull();
+		await act(() => vi.advanceTimersByTimeAsync(2000));
+		await act(() => vi.advanceTimersByTimeAsync(2000));
+		await userEvent.click(screen.getByRole("checkbox", { name: c.verify }));
+		await act(() => vi.advanceTimersByTimeAsync(2000));
+		expect(screen.getByText("KEY CARDS")).toBeInTheDocument();
+	});
+});
+
+describe("mock past orders", () => {
+	afterEach(() => {
+		session = null;
+	});
+
+	it("replays the key flow for a signed-in user's mock order, revealed", async () => {
+		const { mockKeys } = await import("@/lib/account/mock");
+		session = { username: "test_user", email: "a@b.lt" };
+		const page = await complete(mockKeys[0].orderId);
+		render(page);
+		expect(
+			screen.getByText(c.order.replace("{id}", mockKeys[0].orderId)),
+		).toBeInTheDocument();
+	});
+
+	it("redirects a guest away from a mock order", async () => {
+		const { mockKeys } = await import("@/lib/account/mock");
+		await expect(complete(mockKeys[0].orderId)).rejects.toThrow(
+			"REDIRECT /en/checkout",
 		);
 	});
 });

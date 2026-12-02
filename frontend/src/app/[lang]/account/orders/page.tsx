@@ -1,27 +1,36 @@
 import { type MockOrder, mockOrders } from "@/lib/account/mock";
 import { formatEur } from "@/lib/catalog/format";
 import { METHODS } from "@/lib/checkout/fees";
-import { listOrders, type Order } from "@/lib/orders/store";
+import { listOrders, type OrderView } from "@/lib/orders/backend";
 import { accountContext, PageHeader, td, th } from "../shared";
 
+const refundedCents = (o: OrderView) =>
+	o.keys
+		.filter((k) => k.state === "refunded")
+		.reduce((sum, k) => sum + k.unitCents, 0);
+
 // Checkout orders become rows like the static mock ones.
-function toRow(o: Order): MockOrder {
+function toRow(o: OrderView): MockOrder {
 	return {
 		id: o.id,
 		date: o.createdAt.slice(0, 16).replace("T", " "),
 		status: o.status,
-		title: o.lines.map((l) => l.name).join(", "),
+		title: o.items.map((l) => l.name).join(", "),
 		payment: METHODS.find((m) => m.id === o.method)?.label ?? o.method,
 		total: formatEur(o.totalCents),
+		refundedCents: refundedCents(o),
 	};
 }
 
-// TODO(checkout): real orders; search and details are inert for now.
+// Search and details are inert for now.
 export default async function OrdersPage({
 	params,
 }: PageProps<"/[lang]/account/orders">) {
 	const { t, user } = await accountContext(params);
-	const orders = [...listOrders(user.username).map(toRow), ...mockOrders];
+	const orders = [
+		...(await listOrders(user.username)).map(toRow),
+		...mockOrders,
+	];
 	return (
 		<>
 			<PageHeader section={t.nav.myAccount} title={t.nav.orders} />
@@ -63,7 +72,17 @@ export default async function OrdersPage({
 								>
 									{t.status[o.status]}
 								</td>
-								<td className={td}>{o.title}</td>
+								<td className={td}>
+									{o.title}
+									{o.refundedCents ? (
+										<p className="text-xs font-bold text-success">
+											{t.returned.replace(
+												"{amount}",
+												formatEur(o.refundedCents),
+											)}
+										</p>
+									) : null}
+								</td>
 								<td className={`${td} font-mono text-xs`}>{o.id}</td>
 								<td className={td}>{o.payment}</td>
 								<td className={`${td} text-right font-bold`}>{o.total}</td>

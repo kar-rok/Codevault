@@ -4,6 +4,7 @@ import (
 	"context"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Trol/Codevault/backend/internal/db"
@@ -15,10 +16,12 @@ type CategoryPage struct {
 	Products []db.ListCategoryProductsRow
 }
 
-// ProductPage is a product with its offers and their sellers' stats.
+// ProductPage is a product with its offers and their vendors' stats.
 type ProductPage struct {
 	Product db.GetProductBySlugRow
 	Offers  []db.ListProductOffersRow
+	// Free is the free key count per offer id.
+	Free map[uuid.UUID]int32
 }
 
 // Store is the catalog data the service reads. Implementations return raw
@@ -37,10 +40,14 @@ type Store interface {
 	ProductPage(ctx context.Context, slug string) (ProductPage, error)
 }
 
-type pgStore struct{ q *db.Queries }
+type pgStore struct {
+	q   *db.Queries
+	now func() time.Time
+}
 
-// NewPGStore reads the catalog straight from Postgres.
-func NewPGStore(q *db.Queries) Store { return pgStore{q} }
+// NewPGStore reads the catalog straight from Postgres. now decides which
+// holds count as expired when stock is counted.
+func NewPGStore(q *db.Queries, now func() time.Time) Store { return pgStore{q, now} }
 
 func (s pgStore) LandingItems(ctx context.Context) ([]db.ListCollectionProductsRow, error) {
 	return s.q.ListCollectionProducts(ctx)
@@ -51,7 +58,7 @@ func (s pgStore) Brands(ctx context.Context) ([]db.ListBrandsRow, error) {
 }
 
 func (s pgStore) AllProducts(ctx context.Context) ([]db.ListAllProductsRow, error) {
-	return s.q.ListAllProducts(ctx)
+	return s.q.ListAllProducts(ctx, timestamptz(s.now()))
 }
 
 func (s pgStore) CategoryPage(ctx context.Context, slug string) (CategoryPage, error) {
@@ -67,7 +74,7 @@ func (s pgStore) CategoryPage(ctx context.Context, slug string) (CategoryPage, e
 }
 
 func (s pgStore) Sales(ctx context.Context, now time.Time) ([]db.ListUpcomingGlobalSalesRow, error) {
-	return s.q.ListUpcomingGlobalSales(ctx, pgtype.Timestamptz{Time: now, Valid: true})
+	return s.q.ListUpcomingGlobalSales(ctx, timestamptz(now))
 }
 
 func (s pgStore) Regions(ctx context.Context) ([]db.ListRegionsRow, error) {
@@ -83,5 +90,27 @@ func (s pgStore) ProductPage(ctx context.Context, slug string) (ProductPage, err
 	if err != nil {
 		return ProductPage{}, err
 	}
-	return ProductPage{Product: product, Offers: offers}, nil
+	free, err := s.freeByOffer(ctx, product.ID)
+	if err != nil {
+		return ProductPage{}, err
+	}
+	return ProductPage{Product: product, Offers: offers, Free: free}, nil
+}
+
+func (s pgStore) freeByOffer(ctx context.Context, productID uuid.UUID) (map[uuid.UUID]int32, error) {
+	rows, err := s.q.CountFreeStockByOffer(ctx, db.CountFreeStockByOfferParams{
+		Now: timestamptz(s.now()), ProductIds: []uuid.UUID{productID},
+	})
+	if err != nil {
+		return nil, err
+	}
+	free := make(map[uuid.UUID]int32, len(rows))
+	for _, r := range rows {
+		free[r.OfferID] = r.Free
+	}
+	return free, nil
+}
+
+func timestamptz(t time.Time) pgtype.Timestamptz {
+	return pgtype.Timestamptz{Time: t, Valid: true}
 }

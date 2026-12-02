@@ -51,7 +51,7 @@ export default async function CheckoutPage({
 					<ul>
 						{cart.lines.map((line) => (
 							<CartLineRow
-								key={`${line.slug}|${line.seller}`}
+								key={`${line.slug}|${line.vendor}`}
 								line={line}
 								lang={lang}
 								dict={dict}

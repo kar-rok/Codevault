@@ -25,6 +25,7 @@ export function FeaturedOffer({
 }: FeaturedOfferProps) {
 	const labels = dict.product;
 	const headingId = useId();
+	const soldOut = offer.inStock === 0;
 	return (
 		<section
 			aria-labelledby={headingId}
@@ -48,9 +49,13 @@ export function FeaturedOffer({
 				<p className="font-mono text-4xl font-bold tabular-nums">
 					{offer.final}
 				</p>
-				<p className="text-sm font-bold text-success">{labels.cashback}</p>
+				{soldOut ? (
+					<p className="text-sm font-bold text-danger">{labels.outOfStock}</p>
+				) : (
+					<p className="text-sm font-bold text-success">{labels.cashback}</p>
+				)}
 				<p className="flex items-center gap-2 text-xs text-muted-2">
-					<span>{offer.sellerName}</span>
+					<span>{offer.vendorName}</span>
 					{offer.verified && (
 						<span className="flex items-center gap-1 font-bold text-success">
 							<BadgeCheck aria-hidden="true" className="size-3.5" />
@@ -62,16 +67,18 @@ export function FeaturedOffer({
 			<div className="flex gap-2">
 				<AddToCartButton
 					slug={slug}
-					seller={offer.sellerName}
+					vendor={offer.vendorName}
 					mode="buy"
+					disabled={soldOut}
 					className={buttonClasses("primary", "md", "flex-1")}
 				>
 					{labels.buy}
 				</AddToCartButton>
 				<AddToCartButton
 					slug={slug}
-					seller={offer.sellerName}
+					vendor={offer.vendorName}
 					mode="modal"
+					disabled={soldOut}
 					labels={dict.card.added}
 					aria-label={dict.card.addToCart}
 					className={buttonClasses("outline")}

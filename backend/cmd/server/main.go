@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"syscall"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/db"
+	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
 	"github.com/Trol/Codevault/backend/internal/server"
 )
@@ -33,21 +35,26 @@ func run() error {
 	if dsn == "" {
 		return errors.New("DATABASE_URL is not set")
 	}
-	pool, err := pgxpool.New(context.Background(), dsn)
+	pool, err := openPool(context.Background(), dsn)
 	if err != nil {
 		return fmt.Errorf("connect database: %w", err)
 	}
 	defer pool.Close()
 
-	store, closeStore, err := catalogStore(db.New(pool))
+	store, inv, closeStore, err := catalogStore(db.New(pool))
 	if err != nil {
 		return err
 	}
 	defer closeStore()
+	catalogSvc := catalog.NewService(store, time.Now)
+	// Checkout prices skip the cache: an order is always priced from Postgres.
+	pricing := catalog.NewService(catalog.NewPGStore(db.New(pool), time.Now), time.Now)
+	ordersSvc := orders.NewService(orders.NewStore(pool, time.Now, inv), pricing.UnitPrices)
 
 	srv, err := server.New(random.Uniform, server.Options{
 		Reflection: isDevelopment(),
-		Catalog:    catalog.NewService(store, time.Now),
+		Catalog:    catalogSvc,
+		Orders:     ordersSvc,
 	})
 	if err != nil {
 		return err
@@ -68,21 +75,44 @@ func run() error {
 	return srv.Serve(lis)
 }
 
-// catalogStore puts Redis in front of Postgres when REDIS_URL is set.
-func catalogStore(q *db.Queries) (catalog.Store, func(), error) {
-	pg := catalog.NewPGStore(q)
+// openPool connects to Postgres, capping connections at DB_MAX_CONNS when set.
+func openPool(ctx context.Context, dsn string) (*pgxpool.Pool, error) {
+	cfg, err := pgxpool.ParseConfig(dsn)
+	if err != nil {
+		return nil, fmt.Errorf("parse DATABASE_URL: %w", err)
+	}
+	if v := os.Getenv("DB_MAX_CONNS"); v != "" {
+		n, err := strconv.ParseInt(v, 10, 32)
+		if err != nil || n < 1 {
+			return nil, fmt.Errorf("DB_MAX_CONNS must be a positive integer, got %q", v)
+		}
+		cfg.MaxConns = int32(n)
+	}
+	return pgxpool.NewWithConfig(ctx, cfg)
+}
+
+// noInvalidation is the orders invalidator when no cache is configured.
+type noInvalidation struct{}
+
+func (noInvalidation) InvalidateProducts(context.Context, []string) error { return nil }
+
+// catalogStore puts Redis in front of Postgres when REDIS_URL is set. The
+// returned invalidator drops cached products whose stock changed.
+func catalogStore(q *db.Queries) (catalog.Store, orders.Invalidator, func(), error) {
+	pg := catalog.NewPGStore(q, time.Now)
 	url := os.Getenv("REDIS_URL")
 	if url == "" {
 		log.Print("catalog cache: disabled (REDIS_URL unset)")
-		return pg, func() {}, nil
+		return pg, noInvalidation{}, func() {}, nil
 	}
 	opts, err := redis.ParseURL(url)
 	if err != nil {
-		return nil, nil, fmt.Errorf("parse REDIS_URL: %w", err)
+		return nil, nil, nil, fmt.Errorf("parse REDIS_URL: %w", err)
 	}
 	rdb := redis.NewClient(catalog.RedisOptions(opts, catalog.DefaultCacheTTL))
 	log.Printf("catalog cache: redis at %s", opts.Addr)
-	return catalog.NewCachedStore(pg, rdb, catalog.DefaultCacheTTL), func() { _ = rdb.Close() }, nil
+	cached := catalog.NewCachedStore(pg, rdb, catalog.DefaultCacheTTL)
+	return cached, cached, func() { _ = rdb.Close() }, nil
 }
 
 func listenAddr() string {

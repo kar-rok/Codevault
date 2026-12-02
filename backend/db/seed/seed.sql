@@ -1,9 +1,9 @@
 -- Mock catalog data: stand-in for the CMS. Idempotent: truncates, then inserts.
 -- Regenerate deliberately; every schema change must update this file.
 BEGIN;
-TRUNCATE offers, sale_products, sales, collection_items, collections, product_categories, products, regions, categories, sellers CASCADE;
+TRUNCATE offers, sale_products, sales, collection_items, collections, product_categories, products, regions, categories, vendors, holds, key_stock, orders CASCADE;
 
-INSERT INTO sellers (name, rating, refund_count, purchase_count, verified) VALUES
+INSERT INTO vendors (name, rating, refund_count, purchase_count, verified) VALUES
   ('PixelVault', 9.80, 12, 2000, true),
   ('KeyHarbor', 9.10, 30, 1000, true),
   ('GameNest', 9.60, 5, 800, false),
@@ -87,7 +87,7 @@ INSERT INTO products (slug, name, type, platform, image_url, supported_countries
   ('codevault-gift-card-50-eur-key-global', 'Codevault Gift Card 50 EUR', 'digital_key', 'other', NULL, '{}', 'Codevault Gift Card 50 EUR: tops up your Codevault wallet balance. Mock catalog description.', ARRAY['English'], '2026-01-01', 'Codevault', ARRAY['Codevault'], NULL),
   ('offerless-test-game-pc-steam-key-global', 'Offerless Test Game', 'digital_key', 'steam', NULL, '{}', 'Mock product with no offers.', '{}', NULL, NULL, '{}', NULL);
 
--- One offer per seller per product; extra sellers price at least 20% above the base offer.
+-- One offer per vendor per product; extra vendors price at least 20% above the base offer.
 -- Search keywords: abbreviations and alternate names (mock).
 UPDATE products p SET keywords = k.keywords
 FROM (VALUES
@@ -140,8 +140,8 @@ FROM (VALUES
 ) AS k(slug, keywords)
 WHERE p.slug = k.slug;
 
-INSERT INTO offers (product_id, seller_id, price_cents)
-SELECT p._id, s._id, v.price FROM (VALUES
+INSERT INTO offers (product_id, vendor_id, price_cents)
+SELECT p._id, vd._id, v.price FROM (VALUES
   ('elden-ring-pc-steam-key-global', 'PixelVault', 999),
   ('cyberpunk-2077-pc-steam-key-europe', 'KeyHarbor', 1730),
   ('cyberpunk-2077-pc-steam-key-europe', 'GameNest', 2076),
@@ -330,9 +330,20 @@ SELECT p._id, s._id, v.price FROM (VALUES
   ('codevault-gift-card-10-eur-key-global', 'GameNest', 1000),
   ('codevault-gift-card-25-eur-key-global', 'GameNest', 2500),
   ('codevault-gift-card-50-eur-key-global', 'GameNest', 5000)
-) AS v(slug, seller, price)
+) AS v(slug, vendor, price)
 JOIN products p ON p.slug = v.slug
-JOIN sellers s ON s.name = v.seller;
+JOIN vendors vd ON vd.name = v.vendor;
+
+-- Key stock: 5 deterministic codes (XXXXX-XXXXX-XXXXX) per offer. Offers of
+-- hades-pc-steam-key-europe get none, so that product is out of stock everywhere.
+INSERT INTO key_stock (offer_id, code)
+SELECT o._id,
+       upper(substr(h, 1, 5) || '-' || substr(h, 6, 5) || '-' || substr(h, 11, 5))
+FROM offers o
+JOIN products p ON p._id = o.product_id
+CROSS JOIN generate_series(1, 5) AS n
+CROSS JOIN LATERAL (SELECT md5(o._id::text || n::text) AS h) AS m
+WHERE p.slug <> 'hades-pc-steam-key-europe';
 
 INSERT INTO product_categories (product_id, category_id)
 SELECT p._id, c._id FROM (VALUES
@@ -481,8 +492,8 @@ JOIN collections c ON c.key = v.key
 JOIN products p ON p.slug = v.slug;
 
 -- Sales. Windows are relative to now() so the seed stays "live".
-INSERT INTO sales (kind, discount_kind, discount_value, seller_id, starts_at, ends_at) VALUES
-  ('global', 'percent', 15, (SELECT _id FROM sellers WHERE name = 'PixelVault'), now() - interval '30 days', now() + interval '365 days'),
+INSERT INTO sales (kind, discount_kind, discount_value, vendor_id, starts_at, ends_at) VALUES
+  ('global', 'percent', 15, (SELECT _id FROM vendors WHERE name = 'PixelVault'), now() - interval '30 days', now() + interval '365 days'),
   ('global', 'amount_off', 300, NULL, now() - interval '30 days', now() + interval '365 days'),
   ('global', 'percent', 90, NULL, now() - interval '60 days', now() - interval '1 day');
 INSERT INTO sale_products (sale_id, product_id)

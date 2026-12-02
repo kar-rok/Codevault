@@ -13,7 +13,7 @@ import (
 )
 
 const countAllTables = `-- name: CountAllTables :one
-SELECT (SELECT count(*) FROM sellers) AS sellers,
+SELECT (SELECT count(*) FROM vendors) AS vendors,
        (SELECT count(*) FROM categories) AS categories,
        (SELECT count(*) FROM regions) AS regions,
        (SELECT count(*) FROM products) AS products,
@@ -26,7 +26,7 @@ SELECT (SELECT count(*) FROM sellers) AS sellers,
 `
 
 type CountAllTablesRow struct {
-	Sellers           int64
+	Vendors           int64
 	Categories        int64
 	Regions           int64
 	Products          int64
@@ -42,7 +42,7 @@ func (q *Queries) CountAllTables(ctx context.Context) (CountAllTablesRow, error)
 	row := q.db.QueryRow(ctx, countAllTables)
 	var i CountAllTablesRow
 	err := row.Scan(
-		&i.Sellers,
+		&i.Vendors,
 		&i.Categories,
 		&i.Regions,
 		&i.Products,
@@ -118,8 +118,15 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (GetProduct
 
 const listAllProducts = `-- name: ListAllProducts :many
 SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       EXISTS (
+           SELECT 1 FROM offers fo
+           JOIN key_stock ks ON ks.offer_id = fo._id
+           LEFT JOIN holds h ON h._id = ks.hold_id
+           WHERE fo.product_id = p._id
+             AND (ks.state = 'available' OR (ks.state = 'reserved' AND h.expires_at <= $1::timestamptz))
+       ) AS in_stock,
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
 JOIN offers o ON o.product_id = p._id
 GROUP BY p._id
@@ -135,13 +142,15 @@ type ListAllProductsRow struct {
 	ImageUrl           pgtype.Text
 	SupportedCountries []string
 	Keywords           []string
-	OfferSellerIds     []uuid.UUID
+	InStock            bool
+	OfferVendorIds     []uuid.UUID
 	OfferPrices        []int32
 }
 
-// Every product with at least one offer; same shape as ListCategoryProducts.
-func (q *Queries) ListAllProducts(ctx context.Context) ([]ListAllProductsRow, error) {
-	rows, err := q.db.Query(ctx, listAllProducts)
+// Every product with at least one offer; same shape as ListCategoryProducts,
+// plus whether any offer has a free key (available, or held by an expired hold).
+func (q *Queries) ListAllProducts(ctx context.Context, now pgtype.Timestamptz) ([]ListAllProductsRow, error) {
+	rows, err := q.db.Query(ctx, listAllProducts, now)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +167,8 @@ func (q *Queries) ListAllProducts(ctx context.Context) ([]ListAllProductsRow, er
 			&i.ImageUrl,
 			&i.SupportedCountries,
 			&i.Keywords,
-			&i.OfferSellerIds,
+			&i.InStock,
+			&i.OfferVendorIds,
 			&i.OfferPrices,
 		); err != nil {
 			return nil, err
@@ -205,8 +215,8 @@ func (q *Queries) ListBrands(ctx context.Context) ([]ListBrandsRow, error) {
 
 const listCategoryProducts = `-- name: ListCategoryProducts :many
 SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
 JOIN product_categories pc ON pc.product_id = p._id
 JOIN offers o ON o.product_id = p._id
@@ -223,11 +233,11 @@ type ListCategoryProductsRow struct {
 	Platform           Platform
 	ImageUrl           pgtype.Text
 	SupportedCountries []string
-	OfferSellerIds     []uuid.UUID
+	OfferVendorIds     []uuid.UUID
 	OfferPrices        []int32
 }
 
-// Products with at least one offer; offer arrays are parallel (seller, price).
+// Products with at least one offer; offer arrays are parallel (vendor, price).
 func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID) ([]ListCategoryProductsRow, error) {
 	rows, err := q.db.Query(ctx, listCategoryProducts, categoryID)
 	if err != nil {
@@ -245,7 +255,7 @@ func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID
 			&i.Platform,
 			&i.ImageUrl,
 			&i.SupportedCountries,
-			&i.OfferSellerIds,
+			&i.OfferVendorIds,
 			&i.OfferPrices,
 		); err != nil {
 			return nil, err
@@ -261,8 +271,8 @@ func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID
 const listCollectionProducts = `-- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
        p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
-       array_agg(o.seller_id ORDER BY o.price_cents, o.seller_id)::uuid[] AS offer_seller_ids,
-       array_agg(o.price_cents ORDER BY o.price_cents, o.seller_id)::int[] AS offer_prices
+       array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
+       array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM collection_items ci
 JOIN collections c ON c._id = ci.collection_id
 JOIN products p ON p._id = ci.product_id
@@ -282,7 +292,7 @@ type ListCollectionProductsRow struct {
 	Platform           Platform
 	ImageUrl           pgtype.Text
 	SupportedCountries []string
-	OfferSellerIds     []uuid.UUID
+	OfferVendorIds     []uuid.UUID
 	OfferPrices        []int32
 }
 
@@ -306,7 +316,7 @@ func (q *Queries) ListCollectionProducts(ctx context.Context) ([]ListCollectionP
 			&i.Platform,
 			&i.ImageUrl,
 			&i.SupportedCountries,
-			&i.OfferSellerIds,
+			&i.OfferVendorIds,
 			&i.OfferPrices,
 		); err != nil {
 			return nil, err
@@ -320,19 +330,20 @@ func (q *Queries) ListCollectionProducts(ctx context.Context) ([]ListCollectionP
 }
 
 const listProductOffers = `-- name: ListProductOffers :many
-SELECT o.seller_id, o.price_cents, s.name AS seller_name, s.rating::float8 AS seller_rating,
-       s.verified, s.refund_count, s.purchase_count
+SELECT o._id AS offer_id, o.vendor_id, o.price_cents, v.name AS vendor_name, v.rating::float8 AS vendor_rating,
+       v.verified, v.refund_count, v.purchase_count
 FROM offers o
-JOIN sellers s ON s._id = o.seller_id
+JOIN vendors v ON v._id = o.vendor_id
 WHERE o.product_id = $1
-ORDER BY o.price_cents, s.name
+ORDER BY o.price_cents, v.name
 `
 
 type ListProductOffersRow struct {
-	SellerID      uuid.UUID
+	OfferID       uuid.UUID
+	VendorID      uuid.UUID
 	PriceCents    int32
-	SellerName    string
-	SellerRating  float64
+	VendorName    string
+	VendorRating  float64
 	Verified      bool
 	RefundCount   int32
 	PurchaseCount int32
@@ -348,10 +359,11 @@ func (q *Queries) ListProductOffers(ctx context.Context, productID uuid.UUID) ([
 	for rows.Next() {
 		var i ListProductOffersRow
 		if err := rows.Scan(
-			&i.SellerID,
+			&i.OfferID,
+			&i.VendorID,
 			&i.PriceCents,
-			&i.SellerName,
-			&i.SellerRating,
+			&i.VendorName,
+			&i.VendorRating,
 			&i.Verified,
 			&i.RefundCount,
 			&i.PurchaseCount,
@@ -397,7 +409,7 @@ func (q *Queries) ListRegions(ctx context.Context) ([]ListRegionsRow, error) {
 }
 
 const listUpcomingGlobalSales = `-- name: ListUpcomingGlobalSales :many
-SELECT s._id, s.seller_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
+SELECT s._id, s.vendor_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
        COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
 FROM sales s
 LEFT JOIN sale_products sp ON sp.sale_id = s._id
@@ -407,7 +419,7 @@ GROUP BY s._id
 
 type ListUpcomingGlobalSalesRow struct {
 	ID            uuid.UUID
-	SellerID      uuid.NullUUID
+	VendorID      uuid.NullUUID
 	DiscountKind  DiscountKind
 	DiscountValue int32
 	StartsAt      pgtype.Timestamptz
@@ -427,7 +439,7 @@ func (q *Queries) ListUpcomingGlobalSales(ctx context.Context, now pgtype.Timest
 		var i ListUpcomingGlobalSalesRow
 		if err := rows.Scan(
 			&i.ID,
-			&i.SellerID,
+			&i.VendorID,
 			&i.DiscountKind,
 			&i.DiscountValue,
 			&i.StartsAt,

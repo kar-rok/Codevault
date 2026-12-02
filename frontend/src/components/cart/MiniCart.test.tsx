@@ -31,7 +31,7 @@ describe("MiniCart", () => {
 				slug: "lock",
 				name: "Locked",
 				compatible: false,
-				seller: "B",
+				vendor: "B",
 			}),
 		]);
 		render(<MiniCart cart={cart} lang="en" labels={en.cart} />);

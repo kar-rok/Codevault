@@ -9,7 +9,7 @@ const cart = (count: number): PricedCart => ({
 	count,
 	subtotalCents: 1000,
 	hasUnavailable: false,
-	sellers: [],
+	vendors: [],
 });
 
 describe("Summary", () => {
