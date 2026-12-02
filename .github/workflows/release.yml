@@ -1,0 +1,40 @@
+name: Release
+
+on:
+  push:
+    branches: [prod]
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag and release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          # shellcheck disable=SC2086
+          subjects=$(git log --no-merges --format=%s ${last:+$last..}HEAD)
+          if [ -z "$subjects" ]; then
+            echo "No new commits since ${last:-start}; nothing to release."
+            exit 0
+          fi
+          next=$(printf '%s\n' "$subjects" | bash scripts/next-version.sh "$last")
+          if git rev-parse -q --verify "refs/tags/v$next" >/dev/null \
+            || gh release view "v$next" >/dev/null 2>&1; then
+            echo "v$next already exists; skipping."
+            exit 0
+          fi
+          notes=$(printf '%s\n' "$subjects" | sed 's/^/- /')
+          gh release create "v$next" --target "$GITHUB_SHA" --title "v$next" --notes "$notes"

@@ -7,7 +7,7 @@ REDIS_URL ?= redis://localhost:6379/0
 MIGRATIONS := db/migrations
 GOOSE := goose -dir $(MIGRATIONS) postgres "$(DATABASE_URL)"
 
-.PHONY: dev run db-up db-migrate db-seed db-reset sqlc
+.PHONY: dev docker-build run db-up db-migrate db-seed db-reset sqlc
 
 # Start Postgres and Redis, apply migrations, then run the gRPC server.
 dev: db-up db-migrate run
@@ -35,3 +35,6 @@ db-reset:
 
 sqlc:
 	sqlc generate
+
+docker-build:
+	docker build -t codevault-backend .

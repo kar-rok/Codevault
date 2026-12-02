@@ -15,7 +15,9 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/Trol/Codevault/backend/internal/bootstrap"
 	"github.com/Trol/Codevault/backend/internal/catalog"
+	"github.com/Trol/Codevault/backend/internal/clientauth"
 	"github.com/Trol/Codevault/backend/internal/db"
 	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
@@ -35,6 +37,24 @@ func run() error {
 	if dsn == "" {
 		return errors.New("DATABASE_URL is not set")
 	}
+	auth, err := clientauth.FromEnv(os.Getenv("APP_ENV"), os.Getenv("CLIENT_KEYS"))
+	if err != nil {
+		return fmt.Errorf("client auth: %w", err)
+	}
+	if auth == nil {
+		log.Print("client auth: off")
+	} else {
+		log.Printf("client auth: on (%d clients)", auth.Clients())
+	}
+
+	err = bootstrap.Run(context.Background(), dsn, bootstrap.Options{
+		WaitTimeout: 60 * time.Second,
+		Seed:        os.Getenv("SEED_ON_FIRST_RUN") != "false",
+	})
+	if err != nil {
+		return fmt.Errorf("bootstrap: %w", err)
+	}
+
 	pool, err := openPool(context.Background(), dsn)
 	if err != nil {
 		return fmt.Errorf("connect database: %w", err)
@@ -55,6 +75,7 @@ func run() error {
 		Reflection: isDevelopment(),
 		Catalog:    catalogSvc,
 		Orders:     ordersSvc,
+		Auth:       auth,
 	})
 	if err != nil {
 		return err
