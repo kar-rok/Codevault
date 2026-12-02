@@ -408,5 +408,52 @@
 		"title": "Results for “{query}”",
 		"empty": "No results for “{query}”",
 		"tooShort": "Type at least 3 characters to search"
+	},
+	"auth": {
+		"loginTitle": "Log in",
+		"registerTitle": "Create an account",
+		"loginLead": "We'll email you a magic link. No password needed.",
+		"registerLead": "Enter your email and we'll send a link to finish signing up.",
+		"email": "Email address",
+		"send": "Send magic link",
+		"or": "or",
+		"continueWith": "Continue with {provider}",
+		"comingSoon": "coming soon",
+		"toRegister": "New here? Create an account",
+		"toLogin": "Already have an account? Log in",
+		"errorEmail": "Enter a valid email address.",
+		"errorLink": "That link is invalid or expired. Request a new one.",
+		"checkTitle": "Check your inbox",
+		"checkBody": "If the address is valid, a sign-in link is on its way. It expires in 5 minutes.",
+		"checkDev": "Mock mode: the link is printed in the server console.",
+		"back": "Back to log in"
+	},
+	"account": {
+		"nav": {
+			"label": "Account",
+			"overview": "Overview",
+			"orders": "Orders",
+			"keys": "Keys library",
+			"loginHistory": "Login history",
+			"settings": "Personal info",
+			"connectedApps": "Connected apps"
+		},
+		"overviewTitle": "Hello, {username}",
+		"overviewEmail": "Signed in as {email}",
+		"ordersEmpty": "No orders yet.",
+		"keysEmpty": "Your keys library is empty.",
+		"loginHistoryLead": "Recent sign-ins to your account.",
+		"loginHistoryRow": "Magic link · this device",
+		"settingsLead": "Your profile details.",
+		"username": "Username",
+		"connectedLead": "Link an account to sign in faster.",
+		"connect": "Connect"
+	},
+	"accountMenu": {
+		"open": "Account menu",
+		"account": "My account",
+		"orders": "Orders",
+		"keys": "Keys library",
+		"logout": "Log out"
 	}
 }
