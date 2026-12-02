@@ -177,6 +177,8 @@ describe("grpc catalog source", () => {
 				original: "€10.18",
 				final: "€8.65",
 				discountPercent: 15,
+				originalCents: 1018,
+				finalCents: 865,
 			},
 		]);
 		expect(view?.others[0]).toMatchObject({

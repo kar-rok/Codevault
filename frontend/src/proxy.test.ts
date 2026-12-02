@@ -21,6 +21,7 @@ describe("proxy", () => {
 	it("leaves localized paths alone", () => {
 		expect(proxy(req("/en"))).toBeUndefined();
 		expect(proxy(req("/en/x"))).toBeUndefined();
+		expect(proxy(req("/en/checkout/payment"))).toBeUndefined();
 	});
 
 	it("forwards the account path so the guard can build next", () => {

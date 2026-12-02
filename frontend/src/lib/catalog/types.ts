@@ -66,6 +66,8 @@ export type OfferView = {
 	verified: boolean;
 	original: string;
 	final: string;
+	originalCents: number;
+	finalCents: number;
 	discountPercent: number;
 };
 

@@ -4,6 +4,7 @@ import type { OfferView } from "@/lib/catalog/types";
 import { OfferCard } from "./OfferCard";
 
 type OfferSectionProps = {
+	slug: string;
 	title: string;
 	offers: OfferView[];
 	labels: Dictionary["product"];
@@ -11,6 +12,7 @@ type OfferSectionProps = {
 };
 
 export function OfferSection({
+	slug,
 	title,
 	offers,
 	labels,
@@ -27,7 +29,12 @@ export function OfferSection({
 				{offers.map((offer) => (
 					// Seller names are unique (sellers_name_key).
 					<li key={offer.sellerName}>
-						<OfferCard offer={offer} labels={labels} featured={featured} />
+						<OfferCard
+							slug={slug}
+							offer={offer}
+							labels={labels}
+							featured={featured}
+						/>
 					</li>
 				))}
 			</ul>

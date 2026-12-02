@@ -1,10 +1,12 @@
 import { BadgeCheck, ShoppingCart } from "lucide-react";
 import { useId } from "react";
-import { Button } from "@/components/ui/Button";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { OfferView } from "@/lib/catalog/types";
 
 type FeaturedOfferProps = {
+	slug: string;
 	offer: OfferView;
 	/** Offers besides the featured one. */
 	moreCount: number;
@@ -15,6 +17,7 @@ type FeaturedOfferProps = {
 
 // Side panel offer, like the reference store's: the top-ranked offer with buy actions.
 export function FeaturedOffer({
+	slug,
 	offer,
 	moreCount,
 	cheapest,
@@ -57,10 +60,24 @@ export function FeaturedOffer({
 				</p>
 			</div>
 			<div className="flex gap-2">
-				<Button className="flex-1">{labels.buy}</Button>
-				<Button variant="outline" aria-label={dict.card.addToCart}>
+				<AddToCartButton
+					slug={slug}
+					seller={offer.sellerName}
+					mode="buy"
+					className={buttonClasses("primary", "md", "flex-1")}
+				>
+					{labels.buy}
+				</AddToCartButton>
+				<AddToCartButton
+					slug={slug}
+					seller={offer.sellerName}
+					mode="modal"
+					labels={dict.card.added}
+					aria-label={dict.card.addToCart}
+					className={buttonClasses("outline")}
+				>
 					<ShoppingCart aria-hidden="true" className="size-5" />
-				</Button>
+				</AddToCartButton>
 			</div>
 			{moreCount > 0 && (
 				<p className="border-t border-bg-1 pt-3 text-center text-sm text-primary">

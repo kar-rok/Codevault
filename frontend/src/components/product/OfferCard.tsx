@@ -1,16 +1,23 @@
 import { BadgeCheck, Star } from "lucide-react";
-import { Button } from "@/components/ui/Button";
+import { AddToCartButton } from "@/components/cart/AddToCartButton";
+import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { OfferView } from "@/lib/catalog/types";
 
 type OfferCardProps = {
+	slug: string;
 	offer: OfferView;
 	labels: Dictionary["product"];
 	/** Recommended offers get a larger price. */
 	featured?: boolean;
 };
 
-export function OfferCard({ offer, labels, featured = false }: OfferCardProps) {
+export function OfferCard({
+	slug,
+	offer,
+	labels,
+	featured = false,
+}: OfferCardProps) {
 	return (
 		<article className="flex items-center justify-between gap-4 rounded border border-surface-2 bg-card p-4">
 			<div className="flex min-w-0 flex-col gap-1">
@@ -44,7 +51,14 @@ export function OfferCard({ offer, labels, featured = false }: OfferCardProps) {
 						{offer.final}
 					</p>
 				</div>
-				<Button size="sm">{labels.buy}</Button>
+				<AddToCartButton
+					slug={slug}
+					seller={offer.sellerName}
+					mode="buy"
+					className={buttonClasses("primary", "sm")}
+				>
+					{labels.buy}
+				</AddToCartButton>
 			</div>
 		</article>
 	);

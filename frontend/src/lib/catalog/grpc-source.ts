@@ -57,6 +57,8 @@ function toOffer(o: Offer): OfferView {
 		verified: o.sellerVerified,
 		original: formatEur(o.originalCents),
 		final: formatEur(o.finalCents),
+		originalCents: o.originalCents,
+		finalCents: o.finalCents,
 		discountPercent: o.discountPercent,
 	};
 }

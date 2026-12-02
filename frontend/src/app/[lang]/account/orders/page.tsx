@@ -1,11 +1,27 @@
-import { mockOrders } from "@/lib/account/mock";
+import { type MockOrder, mockOrders } from "@/lib/account/mock";
+import { formatEur } from "@/lib/catalog/format";
+import { METHODS } from "@/lib/checkout/fees";
+import { listOrders, type Order } from "@/lib/orders/store";
 import { accountContext, PageHeader, td, th } from "../shared";
+
+// Checkout orders become rows like the static mock ones.
+function toRow(o: Order): MockOrder {
+	return {
+		id: o.id,
+		date: o.createdAt.slice(0, 16).replace("T", " "),
+		status: o.status,
+		title: o.lines.map((l) => l.name).join(", "),
+		payment: METHODS.find((m) => m.id === o.method)?.label ?? o.method,
+		total: formatEur(o.totalCents),
+	};
+}
 
 // TODO(checkout): real orders; search and details are inert for now.
 export default async function OrdersPage({
 	params,
 }: PageProps<"/[lang]/account/orders">) {
-	const { t } = await accountContext(params);
+	const { t, user } = await accountContext(params);
+	const orders = [...listOrders(user.username).map(toRow), ...mockOrders];
 	return (
 		<>
 			<PageHeader section={t.nav.myAccount} title={t.nav.orders} />
@@ -39,7 +55,7 @@ export default async function OrdersPage({
 						</tr>
 					</thead>
 					<tbody>
-						{mockOrders.map((o) => (
+						{orders.map((o) => (
 							<tr key={o.id} className="border-t border-white/10">
 								<td className={td}>{o.date}</td>
 								<td
