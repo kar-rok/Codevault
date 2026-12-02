@@ -431,3 +431,9 @@ Rename all "Eneba" references to something generic, history rewrite OK. Name: Co
 
 ## Claude
 git filter-repo rewrote every commit (contents, paths, messages: Eneba→Codevault); proto package codevault.*, module github.com/Trol/Codevault. Generated code regenerated (text replace corrupts embedded descriptors, so pre-rename-fix commits don't build). Comments about the reference site reworded. Backup mirror kept in scratchpad.
+
+## User
+Stub flows in 3 parts; start with account panel: magic-link login (real email later) with OAuth hints; for now log in as "test_user" and print the link in the console. Option B (check-inbox page, link in server console). Separate my.<domain> host out of scope. Link TTL 5 min.
+
+## Claude
+Spec + plan (Next.js only, mock store behind lib/auth for Better Auth to replace). Built: magic-link/verify/logout routes (enumeration-safe, single-use hashed token, safe `next`), login/register/check pages with disabled OAuth buttons, guarded account area (overview, orders, keys, login history, settings, connected apps), header account menu. Fresh review: no critical; fixed per-page guard; 8 minors deferred (no-JS menu, logout CSRF, rate limit, etc.).
