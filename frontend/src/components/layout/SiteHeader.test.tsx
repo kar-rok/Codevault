@@ -5,10 +5,25 @@ import { SiteHeader } from "./SiteHeader";
 
 vi.mock("next/navigation", () => ({
 	useRouter: () => ({ push: vi.fn() }),
-	usePathname: () => "/en",
+	usePathname: () => pathname,
 }));
 
+let pathname = "/en";
+
 describe("SiteHeader", () => {
+	it("shows category nav on store pages, hides it in the account area", () => {
+		pathname = "/en";
+		const { unmount } = render(<SiteHeader dict={en} lang="en" />);
+		expect(
+			screen.getByRole("link", { name: en.nav[1].label }),
+		).toBeInTheDocument();
+		unmount();
+		pathname = "/en/account/orders";
+		render(<SiteHeader dict={en} lang="en" />);
+		expect(screen.queryByRole("link", { name: en.nav[1].label })).toBeNull();
+		pathname = "/en";
+	});
+
 	it("logged out: log in and register links", () => {
 		render(<SiteHeader dict={en} lang="en" />);
 		expect(
