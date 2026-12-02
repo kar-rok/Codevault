@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Cookie `cv_session`: httpOnly, SameSite=Lax, path `/`, `secure` in production.
-- Token: 32 random bytes base64url; stored as SHA-256 hash; TTL 15 min; single use.
+- Token: 32 random bytes base64url; stored as SHA-256 hash; TTL 5 min; single use.
 - Mock user: username `test_user`, email as entered (trimmed, lowercased).
 - Magic-link POST always lands on `/{lang}/login/check` for a valid email (no enumeration).
 - `next` accepted only if it starts with `/{lang}/` and not `//`; otherwise `/{lang}/account`.
@@ -40,7 +40,7 @@
 - `lookupSession(id: string | undefined): { username: string; email: string } | null`; `dropSession(id)`.
 - `session.ts`: `getSession()` (reads `cookies()`), `SESSION_COOKIE = "cv_session"`.
 
-- [ ] **Step 1:** Tests: link contains token, logged once; consume → session with test_user + lowercased email; second consume null; after 15 min null; unknown null; lookup unknown null; drop removes.
+- [ ] **Step 1:** Tests: link contains token, logged once; consume → session with test_user + lowercased email; second consume null; after 5 min null; unknown null; lookup unknown null; drop removes.
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Commit `feat(frontend/auth): add mock magic link store`.
 

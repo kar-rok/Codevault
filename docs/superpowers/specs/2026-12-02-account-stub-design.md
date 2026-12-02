@@ -38,7 +38,7 @@ logged-in header. Everything is mock; the shape is real.
 ## Anti-goals
 
 - The response or page revealing whether an email "exists".
-- A magic token usable twice or after 15 minutes.
+- A magic token usable twice or after 5 minutes.
 - An open redirect via `next` (only same-site paths under `/{lang}/`).
 - Session readable from JavaScript (cookie is httpOnly, SameSite=Lax).
 
@@ -54,7 +54,7 @@ logged-in header. Everything is mock; the shape is real.
 ## Design
 
 - `lib/auth/` (server-only): `requestMagicLink(email, next) → url` (random
-  32-byte token, stored hashed with expiry 15 min, logs the URL),
+  32-byte token, stored hashed with expiry 5 min (engineer), logs the URL),
   `consumeMagicLink(token) → session id | null` (single use),
   `getSession() → {username, email} | null` (reads cookie), `endSession()`.
   Store on `globalThis` so dev's separate module graphs share it; restart
