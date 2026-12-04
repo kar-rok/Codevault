@@ -77,10 +77,11 @@ whichever your version offers. Without it, gRPC calls fail with protocol errors.
 | `APP_ENV` | `production` (already the image default) |
 | `GRPC_ADDR` | `:50051` (already the image default) |
 | `DATABASE_URL` | `postgres://<user>:<password>@<postgres-internal-host>:5432/<db>?sslmode=disable` |
-| `REDIS_URL` | `redis://<redis-internal-host>:6379/0` |
+| `REDIS_URL` | `redis://<redis-internal-host>:6379/0`. Required for sign-in: without it every magic-link request is refused. Redis 7 or newer. |
 | `CLIENT_KEYS` | `frontend:frontend:<sha256-hash>` (see step 1). Required in production. |
 | `SEED_ON_FIRST_RUN` | default on. Set `false` to skip seeding a fresh database. |
 | `DB_MAX_CONNS` | optional cap on Postgres connections |
+| `EMAIL_MONTHLY_CAP` | real sign-in emails per calendar month (UTC), site-wide. Default `10`. A whole number ≥ 0; anything else fails startup. |
 
 Use the internal hostnames Coolify shows on the Postgres and Redis resources,
 not public addresses.
@@ -214,6 +215,49 @@ Environment variables (Production):
 In production the frontend throws if `BACKEND_GRPC_URL` or `BACKEND_CLIENT_KEY`
 is missing, or if `BACKEND_WAF_HEADER` is not `name:value`.
 
+Sign-in variables (Production, all required):
+
+| Var | Value |
+|---|---|
+| `BETTER_AUTH_SECRET` | `openssl rand -base64 32` |
+| `BETTER_AUTH_URL` | the public frontend URL, e.g. `https://www.example.com` |
+| `RESEND_API_KEY` | Resend API key with sending access, limited to your domain |
+| `EMAIL_FROM` | sender on a Resend-verified domain, e.g. `Codevault <no-reply@example.com>` |
+| `TURNSTILE_SITE_KEY` | Cloudflare Turnstile site key (read on the server only) |
+| `TURNSTILE_SECRET_KEY` | Cloudflare Turnstile secret key |
+
+In production the frontend refuses to run sign-in if any of these is missing,
+or if a Turnstile key is one of Cloudflare's test keys (`1x…`, `2x…`, `3x…`;
+real keys start `0x4AAAA`). The check runs on the first request that touches
+auth, which is every page, so a misconfigured deploy answers 500 everywhere
+and the error log names the variable. In development, with no Resend key the magic link is logged to the
+server console, and Turnstile uses Cloudflare's always-pass test keys.
+
+Resend: add and verify the sending domain. Its DNS records must be DNS-only
+(grey cloud) in Cloudflare.
+
+Turnstile: Cloudflare dashboard, Turnstile, add a widget. Mode Managed,
+hostnames = the production domain.
+
+Sign-in limits (enforced in the backend, backed by Redis):
+
+| Limit | Value |
+|---|---|
+| Emails per address | 3 per 15 minutes |
+| Emails per IP (IPv6 counted per /64) | 10 per hour |
+| Emails site-wide | `EMAIL_MONTHLY_CAP` per calendar month (default 10) |
+
+A request over any limit gets the same "check your email" answer and nothing
+is sent. Only requests that pass the first two count toward the monthly cap.
+
+Demo account: typing `test@codevault` on the login form signs in at once,
+with no email. It is one shared mock account, created on first use. Turnstile
+still guards it. Its sessions keep no IP or user agent and last a day, and it
+cannot sign other visitors out or change its name.
+
+The visitor IP comes from Vercel's `x-real-ip` header. Expired sessions and
+magic-link records are swept hourly.
+
 ## 5. Releases
 
 1. Work lands on `dev` through PRs.
@@ -230,10 +274,45 @@ while below 1.0.0 and the major after. The first release is `v0.1.0`.
 gh release create v1.0.0 --target prod --title v1.0.0 --generate-notes
 ```
 
+### Upgrading from v0.1.0
+
+- Take a database backup before deploying. Migration 0006 clears the owners
+  of the old mock orders irreversibly; its Down restores the column, not the
+  values.
+- Deploy the backend and the frontend together. The orders proto changed, so
+  a mismatched pair fails on order calls.
+- Do not roll back the backend alone. Roll back both, and restore the backup
+  if migration 0006 has run.
+- The backend now refuses to start in production (`APP_ENV=production`)
+  without `REDIS_URL`. Set it before deploying.
+
 ## Known limits
 
-- Sessions and the form nonce are in memory on the frontend. They do not
-  survive across Vercel instances until Better Auth and Stripe replace them.
+- Sessions live in Postgres. Account and guest carts and the form nonce are
+  still in memory on the frontend and do not survive across Vercel instances
+  until Stripe replaces them.
+- Sign-in needs JavaScript (Turnstile).
+- Sign-in fails closed: if Redis is unreachable or `REDIS_URL` is unset, no
+  magic link is sent.
+- The monthly email cap is small on purpose: one visitor solving ten
+  Turnstiles from one IP within an hour can use up the default cap of 10.
+  After that, magic links stop until the next month; the demo account
+  `test@codevault` still works.
 - The health check is the only unauthenticated RPC.
 - The backend, Postgres and Redis are self-hosted, not on a free tier. See the
   known trade-off in `docs/research/integrations-and-deployment.md`.
+
+## Troubleshooting
+
+- **Frontend can't reach the backend.** Check the spelling of the hostname in
+  `BACKEND_GRPC_URL`, the DNS record and the WAF rule before anything else.
+  During the first deploy an hour went into debugging a connection that failed
+  only because the hostname said `coolvault` instead of `codevault`.
+- **Turnstile fails on the sign-in page.** Check the widget's hostnames include
+  the production domain, and that `TURNSTILE_SITE_KEY` and
+  `TURNSTILE_SECRET_KEY` belong to the same widget.
+- **No sign-in email.** Check the Resend domain is verified and `EMAIL_FROM`
+  uses it, `REDIS_URL` is set on the backend (Redis 7 or newer), and the rate
+  limits above have not been hit, including the monthly cap. In development
+  the cap counts too: raise `EMAIL_MONTHLY_CAP` or delete the
+  `rl:email:month:*` key in the dev Redis, or sign in as `test@codevault`.

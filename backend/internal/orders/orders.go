@@ -19,10 +19,10 @@ import (
 type PriceFunc func(ctx context.Context, lines []Line) ([]int32, error)
 
 type NewOrder struct {
-	HoldID         string
-	Lines          []Line
-	Method         Method
-	Email, Account string
+	HoldID        string
+	Lines         []Line
+	Method        Method
+	Email, UserID string
 }
 
 // Created holds the new order, or only Short when stock ran out.
@@ -134,7 +134,7 @@ func insertOrder(ctx context.Context, q *db.Queries, in NewOrder, units []int32,
 	row, err := q.InsertOrder(ctx, db.InsertOrderParams{
 		PublicID:        publicID,
 		BuyerEmail:      in.Email,
-		Account:         pgtype.Text{String: in.Account, Valid: in.Account != ""},
+		UserID:          pgtype.Text{String: in.UserID, Valid: in.UserID != ""},
 		AccessTokenHash: tokenHash,
 		Method:          string(in.Method),
 		SubtotalCents:   subtotal,

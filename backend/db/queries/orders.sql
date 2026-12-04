@@ -66,9 +66,9 @@ WHERE o.product_id = ANY(sqlc.arg(product_ids)::uuid[])
 GROUP BY o.product_id, o._id;
 
 -- name: InsertOrder :one
-INSERT INTO orders (public_id, buyer_email, account, access_token_hash, method,
+INSERT INTO orders (public_id, buyer_email, user_id, access_token_hash, method,
                     subtotal_cents, fee_cents, total_cents, hold_id)
-VALUES (sqlc.arg(public_id), sqlc.arg(buyer_email), sqlc.narg(account), sqlc.arg(access_token_hash),
+VALUES (sqlc.arg(public_id), sqlc.arg(buyer_email), sqlc.narg(user_id), sqlc.arg(access_token_hash),
         sqlc.arg(method), sqlc.arg(subtotal_cents), sqlc.arg(fee_cents), sqlc.arg(total_cents),
         sqlc.narg(hold_id))
 RETURNING _id, created_at;
@@ -92,8 +92,8 @@ SELECT * FROM orders WHERE public_id = sqlc.arg(public_id);
 -- name: GetOrderByTokenHash :one
 SELECT * FROM orders WHERE access_token_hash = sqlc.arg(access_token_hash);
 
--- name: ListOrdersByAccount :many
-SELECT * FROM orders WHERE account = sqlc.arg(account)
+-- name: ListOrdersByUser :many
+SELECT * FROM orders WHERE user_id = sqlc.arg(user_id)
 ORDER BY created_at DESC, _id;
 
 -- name: ListOrderItems :many
@@ -119,7 +119,7 @@ JOIN vendors v ON v._id = o.vendor_id
 WHERE oi.order_id = sqlc.arg(order_id)
 ORDER BY k._id;
 
--- name: ListKeysByAccount :many
+-- name: ListKeysByUser :many
 SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
        oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
@@ -131,14 +131,14 @@ JOIN orders ord ON ord._id = oi.order_id
 JOIN offers o ON o._id = oi.offer_id
 JOIN products p ON p._id = o.product_id
 JOIN vendors v ON v._id = o.vendor_id
-WHERE ord.account = sqlc.arg(account)
+WHERE ord.user_id = sqlc.arg(user_id)
 ORDER BY ord.created_at DESC, k._id;
 
 -- name: GetKeyByPublicID :one
 SELECT k._id, k.public_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
        oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
-       ord._id AS order_id, ord.public_id AS order_public_id, ord.account AS order_account,
+       ord._id AS order_id, ord.public_id AS order_public_id, ord.user_id AS order_user_id,
        ord.access_token_hash AS order_token_hash
 FROM keys k
 JOIN key_stock ks ON ks._id = k.stock_id

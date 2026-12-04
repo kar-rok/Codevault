@@ -50,9 +50,9 @@ type OrdersServiceClient interface {
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*GetOrderResponse, error)
 	// GetOrderByToken returns the order opened by an emailed access token.
 	GetOrderByToken(ctx context.Context, in *GetOrderByTokenRequest, opts ...grpc.CallOption) (*GetOrderByTokenResponse, error)
-	// ListOrders returns an account's orders, newest first.
+	// ListOrders returns the signed-in user's orders, newest first.
 	ListOrders(ctx context.Context, in *ListOrdersRequest, opts ...grpc.CallOption) (*ListOrdersResponse, error)
-	// ListKeys returns an account's keys; codes are only filled once revealed.
+	// ListKeys returns the signed-in user's keys; codes are only filled once revealed.
 	ListKeys(ctx context.Context, in *ListKeysRequest, opts ...grpc.CallOption) (*ListKeysResponse, error)
 	// RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
 	RevealKey(ctx context.Context, in *RevealKeyRequest, opts ...grpc.CallOption) (*RevealKeyResponse, error)
@@ -187,9 +187,9 @@ type OrdersServiceServer interface {
 	GetOrder(context.Context, *GetOrderRequest) (*GetOrderResponse, error)
 	// GetOrderByToken returns the order opened by an emailed access token.
 	GetOrderByToken(context.Context, *GetOrderByTokenRequest) (*GetOrderByTokenResponse, error)
-	// ListOrders returns an account's orders, newest first.
+	// ListOrders returns the signed-in user's orders, newest first.
 	ListOrders(context.Context, *ListOrdersRequest) (*ListOrdersResponse, error)
-	// ListKeys returns an account's keys; codes are only filled once revealed.
+	// ListKeys returns the signed-in user's keys; codes are only filled once revealed.
 	ListKeys(context.Context, *ListKeysRequest) (*ListKeysResponse, error)
 	// RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
 	RevealKey(context.Context, *RevealKeyRequest) (*RevealKeyResponse, error)

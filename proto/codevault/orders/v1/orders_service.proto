@@ -20,9 +20,9 @@ service OrdersService {
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
   // GetOrderByToken returns the order opened by an emailed access token.
   rpc GetOrderByToken(GetOrderByTokenRequest) returns (GetOrderByTokenResponse);
-  // ListOrders returns an account's orders, newest first.
+  // ListOrders returns the signed-in user's orders, newest first.
   rpc ListOrders(ListOrdersRequest) returns (ListOrdersResponse);
-  // ListKeys returns an account's keys; codes are only filled once revealed.
+  // ListKeys returns the signed-in user's keys; codes are only filled once revealed.
   rpc ListKeys(ListKeysRequest) returns (ListKeysResponse);
   // RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
   rpc RevealKey(RevealKeyRequest) returns (RevealKeyResponse);
@@ -58,9 +58,10 @@ message Shortfall {
 }
 
 // Owner carries the proofs a caller has; any one that fits the order is enough.
+// The signed-in user comes from the session, never from the request.
 message Owner {
-  // Signed-in account, or empty.
-  string account = 1 [(buf.validate.field).string.pattern = "^([a-z0-9_]{1,32})?$"];
+  reserved 1;
+  reserved "account";
   // Order id of the browser's last guest checkout, or empty.
   string order_id = 2 [(buf.validate.field).string.pattern = "^(o-[0-9a-z]{12})?$"];
   // Emailed access token, or empty.
@@ -113,8 +114,8 @@ message CreateOrderRequest {
     (buf.validate.field).string.email = true,
     (buf.validate.field).string.max_len = 254
   ];
-  // Signed-in account, or empty for a guest order.
-  string account = 5 [(buf.validate.field).string.pattern = "^([a-z0-9_]{1,32})?$"];
+  reserved 5;
+  reserved "account";
 }
 
 // CreateOrderResponse holds the new order, or only shortfalls when stock ran out.
@@ -190,7 +191,8 @@ message GetOrderByTokenResponse {
 }
 
 message ListOrdersRequest {
-  string account = 1 [(buf.validate.field).string.pattern = "^[a-z0-9_]{1,32}$"];
+  reserved 1;
+  reserved "account";
 }
 
 message ListOrdersResponse {
@@ -198,7 +200,8 @@ message ListOrdersResponse {
 }
 
 message ListKeysRequest {
-  string account = 1 [(buf.validate.field).string.pattern = "^[a-z0-9_]{1,32}$"];
+  reserved 1;
+  reserved "account";
 }
 
 message ListKeysResponse {

@@ -111,7 +111,7 @@ const getKeyByPublicID = `-- name: GetKeyByPublicID :one
 SELECT k._id, k.public_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
        oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
-       ord._id AS order_id, ord.public_id AS order_public_id, ord.account AS order_account,
+       ord._id AS order_id, ord.public_id AS order_public_id, ord.user_id AS order_user_id,
        ord.access_token_hash AS order_token_hash
 FROM keys k
 JOIN key_stock ks ON ks._id = k.stock_id
@@ -136,7 +136,7 @@ type GetKeyByPublicIDRow struct {
 	VendorName     string
 	OrderID        uuid.UUID
 	OrderPublicID  string
-	OrderAccount   pgtype.Text
+	OrderUserID    pgtype.Text
 	OrderTokenHash []byte
 }
 
@@ -156,14 +156,14 @@ func (q *Queries) GetKeyByPublicID(ctx context.Context, publicID string) (GetKey
 		&i.VendorName,
 		&i.OrderID,
 		&i.OrderPublicID,
-		&i.OrderAccount,
+		&i.OrderUserID,
 		&i.OrderTokenHash,
 	)
 	return i, err
 }
 
 const getOrderByPublicID = `-- name: GetOrderByPublicID :one
-SELECT _id, public_id, created_at, buyer_email, account, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE public_id = $1
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE public_id = $1
 `
 
 func (q *Queries) GetOrderByPublicID(ctx context.Context, publicID string) (Order, error) {
@@ -174,7 +174,7 @@ func (q *Queries) GetOrderByPublicID(ctx context.Context, publicID string) (Orde
 		&i.PublicID,
 		&i.CreatedAt,
 		&i.BuyerEmail,
-		&i.Account,
+		&i.UserID,
 		&i.AccessTokenHash,
 		&i.Method,
 		&i.SubtotalCents,
@@ -187,7 +187,7 @@ func (q *Queries) GetOrderByPublicID(ctx context.Context, publicID string) (Orde
 }
 
 const getOrderByTokenHash = `-- name: GetOrderByTokenHash :one
-SELECT _id, public_id, created_at, buyer_email, account, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE access_token_hash = $1
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE access_token_hash = $1
 `
 
 func (q *Queries) GetOrderByTokenHash(ctx context.Context, accessTokenHash []byte) (Order, error) {
@@ -198,7 +198,7 @@ func (q *Queries) GetOrderByTokenHash(ctx context.Context, accessTokenHash []byt
 		&i.PublicID,
 		&i.CreatedAt,
 		&i.BuyerEmail,
-		&i.Account,
+		&i.UserID,
 		&i.AccessTokenHash,
 		&i.Method,
 		&i.SubtotalCents,
@@ -230,7 +230,7 @@ func (q *Queries) InsertKey(ctx context.Context, arg InsertKeyParams) (uuid.UUID
 }
 
 const insertOrder = `-- name: InsertOrder :one
-INSERT INTO orders (public_id, buyer_email, account, access_token_hash, method,
+INSERT INTO orders (public_id, buyer_email, user_id, access_token_hash, method,
                     subtotal_cents, fee_cents, total_cents, hold_id)
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
@@ -241,7 +241,7 @@ RETURNING _id, created_at
 type InsertOrderParams struct {
 	PublicID        string
 	BuyerEmail      string
-	Account         pgtype.Text
+	UserID          pgtype.Text
 	AccessTokenHash []byte
 	Method          string
 	SubtotalCents   int32
@@ -259,7 +259,7 @@ func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) (Inser
 	row := q.db.QueryRow(ctx, insertOrder,
 		arg.PublicID,
 		arg.BuyerEmail,
-		arg.Account,
+		arg.UserID,
 		arg.AccessTokenHash,
 		arg.Method,
 		arg.SubtotalCents,
@@ -333,72 +333,6 @@ func (q *Queries) ListHeldStock(ctx context.Context, holdID uuid.NullUUID) ([]Li
 	return items, nil
 }
 
-const listKeysByAccount = `-- name: ListKeysByAccount :many
-SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
-       COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
-       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
-       ord.public_id AS order_public_id, ord.created_at AS order_created_at
-FROM keys k
-JOIN key_stock ks ON ks._id = k.stock_id
-JOIN order_items oi ON oi._id = k.order_item_id
-JOIN orders ord ON ord._id = oi.order_id
-JOIN offers o ON o._id = oi.offer_id
-JOIN products p ON p._id = o.product_id
-JOIN vendors v ON v._id = o.vendor_id
-WHERE ord.account = $1
-ORDER BY ord.created_at DESC, k._id
-`
-
-type ListKeysByAccountRow struct {
-	ID             uuid.UUID
-	PublicID       string
-	OrderItemID    uuid.UUID
-	State          string
-	RevealedAt     pgtype.Timestamptz
-	RefundedAt     pgtype.Timestamptz
-	Code           string
-	UnitCents      int32
-	ProductSlug    string
-	ProductName    string
-	VendorName     string
-	OrderPublicID  string
-	OrderCreatedAt pgtype.Timestamptz
-}
-
-func (q *Queries) ListKeysByAccount(ctx context.Context, account pgtype.Text) ([]ListKeysByAccountRow, error) {
-	rows, err := q.db.Query(ctx, listKeysByAccount, account)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []ListKeysByAccountRow
-	for rows.Next() {
-		var i ListKeysByAccountRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.PublicID,
-			&i.OrderItemID,
-			&i.State,
-			&i.RevealedAt,
-			&i.RefundedAt,
-			&i.Code,
-			&i.UnitCents,
-			&i.ProductSlug,
-			&i.ProductName,
-			&i.VendorName,
-			&i.OrderPublicID,
-			&i.OrderCreatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const listKeysByOrder = `-- name: ListKeysByOrder :many
 SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
@@ -459,6 +393,72 @@ func (q *Queries) ListKeysByOrder(ctx context.Context, orderID uuid.UUID) ([]Lis
 	return items, nil
 }
 
+const listKeysByUser = `-- name: ListKeysByUser :many
+SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
+       COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
+       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
+       ord.public_id AS order_public_id, ord.created_at AS order_created_at
+FROM keys k
+JOIN key_stock ks ON ks._id = k.stock_id
+JOIN order_items oi ON oi._id = k.order_item_id
+JOIN orders ord ON ord._id = oi.order_id
+JOIN offers o ON o._id = oi.offer_id
+JOIN products p ON p._id = o.product_id
+JOIN vendors v ON v._id = o.vendor_id
+WHERE ord.user_id = $1
+ORDER BY ord.created_at DESC, k._id
+`
+
+type ListKeysByUserRow struct {
+	ID             uuid.UUID
+	PublicID       string
+	OrderItemID    uuid.UUID
+	State          string
+	RevealedAt     pgtype.Timestamptz
+	RefundedAt     pgtype.Timestamptz
+	Code           string
+	UnitCents      int32
+	ProductSlug    string
+	ProductName    string
+	VendorName     string
+	OrderPublicID  string
+	OrderCreatedAt pgtype.Timestamptz
+}
+
+func (q *Queries) ListKeysByUser(ctx context.Context, userID pgtype.Text) ([]ListKeysByUserRow, error) {
+	rows, err := q.db.Query(ctx, listKeysByUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListKeysByUserRow
+	for rows.Next() {
+		var i ListKeysByUserRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PublicID,
+			&i.OrderItemID,
+			&i.State,
+			&i.RevealedAt,
+			&i.RefundedAt,
+			&i.Code,
+			&i.UnitCents,
+			&i.ProductSlug,
+			&i.ProductName,
+			&i.VendorName,
+			&i.OrderPublicID,
+			&i.OrderCreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT oi._id, oi.offer_id, oi.qty, oi.unit_cents,
        p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name
@@ -508,13 +508,13 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID uuid.UUID) ([]List
 	return items, nil
 }
 
-const listOrdersByAccount = `-- name: ListOrdersByAccount :many
-SELECT _id, public_id, created_at, buyer_email, account, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE account = $1
+const listOrdersByUser = `-- name: ListOrdersByUser :many
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE user_id = $1
 ORDER BY created_at DESC, _id
 `
 
-func (q *Queries) ListOrdersByAccount(ctx context.Context, account pgtype.Text) ([]Order, error) {
-	rows, err := q.db.Query(ctx, listOrdersByAccount, account)
+func (q *Queries) ListOrdersByUser(ctx context.Context, userID pgtype.Text) ([]Order, error) {
+	rows, err := q.db.Query(ctx, listOrdersByUser, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -527,7 +527,7 @@ func (q *Queries) ListOrdersByAccount(ctx context.Context, account pgtype.Text) 
 			&i.PublicID,
 			&i.CreatedAt,
 			&i.BuyerEmail,
-			&i.Account,
+			&i.UserID,
 			&i.AccessTokenHash,
 			&i.Method,
 			&i.SubtotalCents,

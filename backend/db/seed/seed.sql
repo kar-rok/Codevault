@@ -1,7 +1,10 @@
 -- Mock catalog data: stand-in for the CMS. Idempotent: truncates, then inserts.
 -- Regenerate deliberately; every schema change must update this file.
 BEGIN;
-TRUNCATE offers, sale_products, sales, collection_items, collections, product_categories, products, regions, categories, vendors, holds, key_stock, orders CASCADE;
+TRUNCATE offers, sale_products, sales, collection_items, collections, product_categories, products, regions, categories, vendors, holds, key_stock, orders, users, sessions, accounts, verifications CASCADE;
+
+INSERT INTO users (id, name, email, email_verified) VALUES
+  ('u-test-user', 'test_user', 'test_user@example.com', true);
 
 INSERT INTO vendors (name, rating, refund_count, purchase_count, verified) VALUES
   ('PixelVault', 9.80, 12, 2000, true),

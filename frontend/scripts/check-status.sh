@@ -5,7 +5,17 @@
 set -euo pipefail
 
 PORT="${PORT:-3123}"
-BACKEND_GRPC_URL="http://127.0.0.1:1" PORT="$PORT" bun run start >/dev/null 2>&1 &
+# Dummy production env: every required variable set (no real secrets, and no
+# Turnstile test keys, which production refuses), backend unreachable.
+BACKEND_GRPC_URL="http://127.0.0.1:1" \
+	BACKEND_CLIENT_KEY="status-check" \
+	BETTER_AUTH_SECRET="status-check-only-not-a-real-secret-0123456789" \
+	BETTER_AUTH_URL="http://localhost:$PORT" \
+	TURNSTILE_SITE_KEY="0x4AAAAAAAstatus-check" \
+	TURNSTILE_SECRET_KEY="0x4AAAAAAAstatus-check-secret" \
+	RESEND_API_KEY="re_status_check" \
+	EMAIL_FROM="Codevault <no-reply@example.com>" \
+	PORT="$PORT" bun run start >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
 

@@ -19,7 +19,7 @@ vi.mock("@/app/actions/cart", () => ({
 }));
 vi.mock("@/app/actions/pay", () => ({ payOrder: vi.fn() }));
 let short: { slug: string; vendor: string; available: number }[] = [];
-let session: { username: string; email: string } | null = null;
+let session: { id: string; email: string; name: string } | null = null;
 const jar = new Map<string, string>();
 const holdCart = vi.fn(async () => ({ holdId: "h-aaaaaaaaaaaa", short }));
 vi.mock("@/lib/orders/backend", () => ({ HOLD_COOKIE: "cv_hold", holdCart }));
@@ -105,7 +105,7 @@ describe("payment page", () => {
 		await userEvent.type(screen.getByLabelText(p.email), "g@example.com");
 		await waitFor(() => expect(cont()).toBeEnabled());
 		cleanup();
-		session = { username: "u", email: "u@example.com" };
+		session = { id: "user-u", email: "u@example.com", name: "u" };
 		await show();
 		expect(screen.queryByLabelText(p.email)).toBeNull();
 		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
@@ -126,7 +126,7 @@ describe("payment page", () => {
 	});
 
 	it("card needs all four fields", async () => {
-		session = { username: "u", email: "u@example.com" };
+		session = { id: "user-u", email: "u@example.com", name: "u" };
 		await show();
 		await userEvent.click(
 			screen.getByRole("radio", { name: /Credit or debit card/ }),
@@ -145,7 +145,7 @@ describe("payment page", () => {
 	});
 
 	it("PayPal fee updates the total", async () => {
-		session = { username: "u", email: "u@example.com" };
+		session = { id: "user-u", email: "u@example.com", name: "u" };
 		await show();
 		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
 		await waitFor(() => expect(cont()).toBeEnabled());

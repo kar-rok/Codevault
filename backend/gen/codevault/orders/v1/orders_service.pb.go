@@ -148,10 +148,9 @@ func (x *Shortfall) GetAvailable() int32 {
 }
 
 // Owner carries the proofs a caller has; any one that fits the order is enough.
+// The signed-in user comes from the session, never from the request.
 type Owner struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Signed-in account, or empty.
-	Account string `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
 	// Order id of the browser's last guest checkout, or empty.
 	OrderId string `protobuf:"bytes,2,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
 	// Emailed access token, or empty.
@@ -188,13 +187,6 @@ func (x *Owner) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Owner.ProtoReflect.Descriptor instead.
 func (*Owner) Descriptor() ([]byte, []int) {
 	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *Owner) GetAccount() string {
-	if x != nil {
-		return x.Account
-	}
-	return ""
 }
 
 func (x *Owner) GetOrderId() string {
@@ -403,10 +395,8 @@ type CreateOrderRequest struct {
 	HoldId string                 `protobuf:"bytes,1,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
 	Lines  []*CartLine            `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
 	// Payment method id.
-	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
-	Email  string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
-	// Signed-in account, or empty for a guest order.
-	Account       string `protobuf:"bytes,5,opt,name=account,proto3" json:"account,omitempty"`
+	Method        string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
+	Email         string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -465,13 +455,6 @@ func (x *CreateOrderRequest) GetMethod() string {
 func (x *CreateOrderRequest) GetEmail() string {
 	if x != nil {
 		return x.Email
-	}
-	return ""
-}
-
-func (x *CreateOrderRequest) GetAccount() string {
-	if x != nil {
-		return x.Account
 	}
 	return ""
 }
@@ -1126,7 +1109,6 @@ func (x *GetOrderByTokenResponse) GetOrder() *Order {
 
 type ListOrdersRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Account       string                 `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1159,13 +1141,6 @@ func (x *ListOrdersRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListOrdersRequest.ProtoReflect.Descriptor instead.
 func (*ListOrdersRequest) Descriptor() ([]byte, []int) {
 	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{18}
-}
-
-func (x *ListOrdersRequest) GetAccount() string {
-	if x != nil {
-		return x.Account
-	}
-	return ""
 }
 
 type ListOrdersResponse struct {
@@ -1214,7 +1189,6 @@ func (x *ListOrdersResponse) GetOrders() []*Order {
 
 type ListKeysRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Account       string                 `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1247,13 +1221,6 @@ func (x *ListKeysRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListKeysRequest.ProtoReflect.Descriptor instead.
 func (*ListKeysRequest) Descriptor() ([]byte, []int) {
 	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{20}
-}
-
-func (x *ListKeysRequest) GetAccount() string {
-	if x != nil {
-		return x.Account
-	}
-	return ""
 }
 
 type ListKeysResponse struct {
@@ -1505,11 +1472,10 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"\tShortfall\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x16\n" +
 	"\x06vendor\x18\x02 \x01(\tR\x06vendor\x12\x1c\n" +
-	"\tavailable\x18\x03 \x01(\x05R\tavailable\"\xaa\x01\n" +
+	"\tavailable\x18\x03 \x01(\x05R\tavailable\"\x82\x01\n" +
 	"\x05Owner\x125\n" +
-	"\aaccount\x18\x01 \x01(\tB\x1b\xbaH\x18r\x162\x14^([a-z0-9_]{1,32})?$R\aaccount\x125\n" +
 	"\border_id\x18\x02 \x01(\tB\x1a\xbaH\x17r\x152\x13^(o-[0-9a-z]{12})?$R\aorderId\x123\n" +
-	"\x05token\x18\x03 \x01(\tB\x1d\xbaH\x1ar\x182\x16^([A-Za-z0-9_-]{43})?$R\x05token\"\x85\x01\n" +
+	"\x05token\x18\x03 \x01(\tB\x1d\xbaH\x1ar\x182\x16^([A-Za-z0-9_-]{43})?$R\x05tokenJ\x04\b\x01\x10\x02R\aaccount\"\x85\x01\n" +
 	"\x0fHoldCartRequest\x123\n" +
 	"\ahold_id\x18\x01 \x01(\tB\x1a\xbaH\x17r\x152\x13^(h-[0-9a-z]{12})?$R\x06holdId\x12=\n" +
 	"\x05lines\x18\x02 \x03(\v2\x1d.codevault.orders.v1.CartLineB\b\xbaH\x05\x92\x01\x02\x10\x14R\x05lines\"k\n" +
@@ -1520,15 +1486,14 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"shortfalls\"I\n" +
 	"\x12ReleaseHoldRequest\x123\n" +
 	"\ahold_id\x18\x01 \x01(\tB\x1a\xbaH\x17\xc8\x01\x01r\x122\x10^h-[0-9a-z]{12}$R\x06holdId\"\x15\n" +
-	"\x13ReleaseHoldResponse\"\xd6\x02\n" +
+	"\x13ReleaseHoldResponse\"\xae\x02\n" +
 	"\x12CreateOrderRequest\x123\n" +
 	"\ahold_id\x18\x01 \x01(\tB\x1a\xbaH\x17r\x152\x13^(h-[0-9a-z]{12})?$R\x06holdId\x12?\n" +
 	"\x05lines\x18\x02 \x03(\v2\x1d.codevault.orders.v1.CartLineB\n" +
 	"\xbaH\a\x92\x01\x04\b\x01\x10\x14R\x05lines\x12q\n" +
 	"\x06method\x18\x03 \x01(\tBY\xbaHVrTR\x04cardR\x05appleR\x06googleR\x06paypalR\rbank-swedbankR\bbank-sebR\fbank-luminorR\x06cryptoR\x06walletR\x06method\x12 \n" +
 	"\x05email\x18\x04 \x01(\tB\n" +
-	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05email\x125\n" +
-	"\aaccount\x18\x05 \x01(\tB\x1b\xbaH\x18r\x162\x14^([a-z0-9_]{1,32})?$R\aaccount\"\x93\x01\n" +
+	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05emailJ\x04\b\x05\x10\x06R\aaccount\"\x93\x01\n" +
 	"\x13CreateOrderResponse\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12!\n" +
 	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12>\n" +
@@ -1582,13 +1547,11 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"\x16GetOrderByTokenRequest\x120\n" +
 	"\x05token\x18\x01 \x01(\tB\x1a\xbaH\x17r\x152\x13^[A-Za-z0-9_-]{43}$R\x05token\"K\n" +
 	"\x17GetOrderByTokenResponse\x120\n" +
-	"\x05order\x18\x01 \x01(\v2\x1a.codevault.orders.v1.OrderR\x05order\"G\n" +
-	"\x11ListOrdersRequest\x122\n" +
-	"\aaccount\x18\x01 \x01(\tB\x18\xbaH\x15r\x132\x11^[a-z0-9_]{1,32}$R\aaccount\"H\n" +
+	"\x05order\x18\x01 \x01(\v2\x1a.codevault.orders.v1.OrderR\x05order\"\"\n" +
+	"\x11ListOrdersRequestJ\x04\b\x01\x10\x02R\aaccount\"H\n" +
 	"\x12ListOrdersResponse\x122\n" +
-	"\x06orders\x18\x01 \x03(\v2\x1a.codevault.orders.v1.OrderR\x06orders\"E\n" +
-	"\x0fListKeysRequest\x122\n" +
-	"\aaccount\x18\x01 \x01(\tB\x18\xbaH\x15r\x132\x11^[a-z0-9_]{1,32}$R\aaccount\"@\n" +
+	"\x06orders\x18\x01 \x03(\v2\x1a.codevault.orders.v1.OrderR\x06orders\" \n" +
+	"\x0fListKeysRequestJ\x04\b\x01\x10\x02R\aaccount\"@\n" +
 	"\x10ListKeysResponse\x12,\n" +
 	"\x04keys\x18\x01 \x03(\v2\x18.codevault.orders.v1.KeyR\x04keys\"|\n" +
 	"\x10RevealKeyRequest\x12.\n" +

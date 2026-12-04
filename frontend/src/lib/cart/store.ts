@@ -1,4 +1,4 @@
-import type { CartLine } from "./line";
+import { type CartLine, mergeLines, parseCookie } from "./line";
 
 // Account carts in memory. TODO(cart): move to Redis with EXPIRE.
 export const ACCOUNT_TTL_MS = 3 * 86_400_000;
@@ -28,4 +28,11 @@ export function setAccountCart(
 ) {
 	if (lines.length === 0) store().delete(user);
 	else store().set(user, { lines, expires: now + ACCOUNT_TTL_MS });
+}
+
+// On sign-in: guest lines join the account cart. Caller clears the cookie.
+export function mergeGuestCart(userId: string, cookieValue?: string) {
+	const guest = parseCookie(cookieValue);
+	if (guest.length === 0) return;
+	setAccountCart(userId, mergeLines(getAccountCart(userId), guest));
 }

@@ -11,6 +11,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
+	"github.com/Trol/Codevault/backend/internal/session"
 )
 
 // Service implements ordersv1.OrdersServiceServer over a Store.
@@ -41,12 +42,13 @@ func (s *Service) ReleaseHold(ctx context.Context, req *ordersv1.ReleaseHoldRequ
 }
 
 func (s *Service) CreateOrder(ctx context.Context, req *ordersv1.CreateOrderRequest) (*ordersv1.CreateOrderResponse, error) {
+	userID, _ := session.UserFrom(ctx)
 	created, err := s.store.CreateOrder(ctx, NewOrder{
-		HoldID:  req.GetHoldId(),
-		Lines:   linesFromProto(req.GetLines()),
-		Method:  Method(req.GetMethod()),
-		Email:   req.GetEmail(),
-		Account: req.GetAccount(),
+		HoldID: req.GetHoldId(),
+		Lines:  linesFromProto(req.GetLines()),
+		Method: Method(req.GetMethod()),
+		Email:  req.GetEmail(),
+		UserID: userID,
 	}, s.prices)
 	if err != nil {
 		return nil, mapError(err)
@@ -66,7 +68,7 @@ func (s *Service) SettleOrder(ctx context.Context, req *ordersv1.SettleOrderRequ
 }
 
 func (s *Service) GetOrder(ctx context.Context, req *ordersv1.GetOrderRequest) (*ordersv1.GetOrderResponse, error) {
-	view, err := s.store.GetOrder(ctx, req.GetOrderId(), ownerFromProto(req.GetOwner()))
+	view, err := s.store.GetOrder(ctx, req.GetOrderId(), ownerFromProto(ctx, req.GetOwner()))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -82,7 +84,11 @@ func (s *Service) GetOrderByToken(ctx context.Context, req *ordersv1.GetOrderByT
 }
 
 func (s *Service) ListOrders(ctx context.Context, req *ordersv1.ListOrdersRequest) (*ordersv1.ListOrdersResponse, error) {
-	views, err := s.store.ListOrders(ctx, req.GetAccount())
+	userID, ok := session.UserFrom(ctx)
+	if !ok {
+		return nil, errUnauthenticated
+	}
+	views, err := s.store.ListOrders(ctx, userID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -94,7 +100,11 @@ func (s *Service) ListOrders(ctx context.Context, req *ordersv1.ListOrdersReques
 }
 
 func (s *Service) ListKeys(ctx context.Context, req *ordersv1.ListKeysRequest) (*ordersv1.ListKeysResponse, error) {
-	keys, err := s.store.ListKeys(ctx, req.GetAccount())
+	userID, ok := session.UserFrom(ctx)
+	if !ok {
+		return nil, errUnauthenticated
+	}
+	keys, err := s.store.ListKeys(ctx, userID)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -102,7 +112,7 @@ func (s *Service) ListKeys(ctx context.Context, req *ordersv1.ListKeysRequest) (
 }
 
 func (s *Service) RevealKey(ctx context.Context, req *ordersv1.RevealKeyRequest) (*ordersv1.RevealKeyResponse, error) {
-	key, err := s.store.RevealKey(ctx, req.GetKeyId(), ownerFromProto(req.GetOwner()))
+	key, err := s.store.RevealKey(ctx, req.GetKeyId(), ownerFromProto(ctx, req.GetOwner()))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -110,12 +120,14 @@ func (s *Service) RevealKey(ctx context.Context, req *ordersv1.RevealKeyRequest)
 }
 
 func (s *Service) ReturnKey(ctx context.Context, req *ordersv1.ReturnKeyRequest) (*ordersv1.ReturnKeyResponse, error) {
-	key, err := s.store.ReturnKey(ctx, req.GetKeyId(), ownerFromProto(req.GetOwner()))
+	key, err := s.store.ReturnKey(ctx, req.GetKeyId(), ownerFromProto(ctx, req.GetOwner()))
 	if err != nil {
 		return nil, mapError(err)
 	}
 	return &ordersv1.ReturnKeyResponse{Key: keyToProto(key)}, nil
 }
+
+var errUnauthenticated = status.Error(codes.Unauthenticated, "unauthenticated")
 
 // mapError turns domain errors into status codes with fixed messages; the
 // full error is logged server-side so no internal detail reaches clients.
@@ -148,8 +160,10 @@ func shortfallsToProto(in []Shortfall) []*ordersv1.Shortfall {
 	return out
 }
 
-func ownerFromProto(o *ordersv1.Owner) Owner {
-	return Owner{Account: o.GetAccount(), OrderID: o.GetOrderId(), Token: o.GetToken()}
+// ownerFromProto adds the session user, which only the interceptor may set.
+func ownerFromProto(ctx context.Context, o *ordersv1.Owner) Owner {
+	userID, _ := session.UserFrom(ctx)
+	return Owner{UserID: userID, OrderID: o.GetOrderId(), Token: o.GetToken()}
 }
 
 func orderToProto(v OrderView) *ordersv1.Order {

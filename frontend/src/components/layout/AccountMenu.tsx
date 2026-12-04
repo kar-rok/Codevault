@@ -10,19 +10,21 @@ import {
 	Wallet,
 } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
+import { authClient } from "@/lib/auth/auth-client";
 
 type Props = {
 	labels: Dictionary["accountMenu"];
 	lang: string;
-	username: string;
+	name: string;
 };
 
 const item =
 	"flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface";
 
-export function AccountMenu({ labels, lang, username }: Props) {
+export function AccountMenu({ labels, lang, name }: Props) {
 	const [open, setOpen] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
@@ -47,6 +49,13 @@ export function AccountMenu({ labels, lang, username }: Props) {
 	}, [open]);
 
 	const close = () => setOpen(false);
+	const router = useRouter();
+	const signOut = async () => {
+		close();
+		await authClient.signOut();
+		router.push(`/${lang}`);
+		router.refresh();
+	};
 	const base = `/${lang}/account`;
 
 	return (
@@ -54,7 +63,7 @@ export function AccountMenu({ labels, lang, username }: Props) {
 			<button
 				ref={button}
 				type="button"
-				aria-label={`${labels.open}: ${username}`}
+				aria-label={`${labels.open}: ${name}`}
 				aria-haspopup="menu"
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
@@ -62,7 +71,7 @@ export function AccountMenu({ labels, lang, username }: Props) {
 				className="flex h-10 items-center gap-1.5 text-sm font-bold whitespace-nowrap hover:text-primary"
 			>
 				<User aria-hidden size={20} />
-				<span className="max-w-32 truncate max-md:sr-only">{username}</span>
+				<span className="max-w-32 truncate max-md:sr-only">{name}</span>
 				<ChevronDown aria-hidden size={16} className="max-md:hidden" />
 			</button>
 			{open && (
@@ -75,7 +84,7 @@ export function AccountMenu({ labels, lang, username }: Props) {
 						<span className="flex size-8 items-center justify-center rounded-full bg-surface">
 							<User aria-hidden size={16} />
 						</span>
-						<span className="truncate text-sm font-bold">{username}</span>
+						<span className="truncate text-sm font-bold">{name}</span>
 					</div>
 					<Link
 						role="menuitem"
@@ -119,17 +128,15 @@ export function AccountMenu({ labels, lang, username }: Props) {
 						<Gamepad2 aria-hidden size={18} />
 						{labels.keys}
 					</Link>
-					<form action="/api/auth/logout" method="post">
-						<input type="hidden" name="lang" value={lang} />
-						<button
-							role="menuitem"
-							type="submit"
-							className={`${item} font-bold`}
-						>
-							<LogOut aria-hidden size={18} />
-							{labels.logout}
-						</button>
-					</form>
+					<button
+						role="menuitem"
+						type="button"
+						onClick={signOut}
+						className={`${item} font-bold`}
+					>
+						<LogOut aria-hidden size={18} />
+						{labels.logout}
+					</button>
 				</div>
 			)}
 		</div>

@@ -11,11 +11,13 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 	"google.golang.org/grpc/reflection"
 
+	authv1 "github.com/Trol/Codevault/backend/gen/codevault/auth/v1"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	randomv1 "github.com/Trol/Codevault/backend/gen/codevault/random/v1"
 	"github.com/Trol/Codevault/backend/internal/clientauth"
 	"github.com/Trol/Codevault/backend/internal/random"
+	"github.com/Trol/Codevault/backend/internal/session"
 )
 
 // Options configures optional server features.
@@ -26,8 +28,12 @@ type Options struct {
 	Catalog catalogv1.CatalogServiceServer
 	// Orders is registered when set; nil leaves the service out (tests).
 	Orders ordersv1.OrdersServiceServer
+	// AuthStore is registered when set; nil leaves the service out (tests).
+	AuthStore authv1.AuthStoreServiceServer
 	// Auth enforces client keys when set; nil disables authentication.
 	Auth *clientauth.Authenticator
+	// Session resolves session tokens to users; nil leaves every caller anonymous.
+	Session session.Lookup
 }
 
 // New returns a gRPC server with validation and health registered.
@@ -36,12 +42,17 @@ func New(gen random.Generator, opts Options) (*grpc.Server, error) {
 	if err != nil {
 		return nil, fmt.Errorf("server: create validator: %w", err)
 	}
-	unary := []grpc.UnaryServerInterceptor{protovalidatemw.UnaryServerInterceptor(validator)}
+	var unary []grpc.UnaryServerInterceptor
 	var stream []grpc.StreamServerInterceptor
 	if opts.Auth != nil {
-		unary = append([]grpc.UnaryServerInterceptor{opts.Auth.Unary()}, unary...)
+		unary = append(unary, opts.Auth.Unary())
 		stream = append(stream, opts.Auth.Stream())
 	}
+	if opts.Session != nil {
+		unary = append(unary, session.Unary(opts.Session, opts.Auth != nil))
+		stream = append(stream, session.Stream(opts.Session, opts.Auth != nil))
+	}
+	unary = append(unary, protovalidatemw.UnaryServerInterceptor(validator))
 	srv := grpc.NewServer(grpc.ChainUnaryInterceptor(unary...), grpc.ChainStreamInterceptor(stream...))
 	randomv1.RegisterRandomNumberServiceServer(srv, random.NewService(gen))
 	if opts.Catalog != nil {
@@ -49,6 +60,9 @@ func New(gen random.Generator, opts Options) (*grpc.Server, error) {
 	}
 	if opts.Orders != nil {
 		ordersv1.RegisterOrdersServiceServer(srv, opts.Orders)
+	}
+	if opts.AuthStore != nil {
+		authv1.RegisterAuthStoreServiceServer(srv, opts.AuthStore)
 	}
 	healthpb.RegisterHealthServer(srv, health.NewServer())
 	if opts.Reflection {

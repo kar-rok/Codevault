@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const ORDER = "o-abcdefabcdef";
 const TOKEN = "t".repeat(43);
-let session: { username: string } | null = null;
 const backend = {
 	revealKey: vi.fn(),
 	returnKey: vi.fn(),
@@ -12,7 +11,6 @@ const backend = {
 	keyOwner: vi.fn(),
 };
 vi.mock("@/lib/orders/backend", () => backend);
-vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 
 const { revealKey, returnKey } = await import("./keys");
 const key = { id: "k1", state: "revealed", code: "X" };
@@ -20,9 +18,7 @@ const key = { id: "k1", state: "revealed", code: "X" };
 describe("key actions", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
-		session = null;
 		backend.keyOwner.mockImplementation(async (token: string) => ({
-			account: session?.username ?? "",
 			orderId: ORDER,
 			token,
 		}));
@@ -30,14 +26,12 @@ describe("key actions", () => {
 
 	it("builds the owner on the server, passing only the url token", async () => {
 		backend.revealKey.mockResolvedValue(key);
-		session = { username: "ann" };
 		const res = await revealKey("k1", {
 			token: TOKEN,
-			account: "mallory",
+			orderId: "o-000000000000",
 		} as never);
 		expect(res).toEqual(key);
 		expect(backend.revealKey).toHaveBeenCalledWith("k1", {
-			account: "ann",
 			orderId: ORDER,
 			token: TOKEN,
 		});

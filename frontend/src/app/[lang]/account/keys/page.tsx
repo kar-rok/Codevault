@@ -7,8 +7,8 @@ import { accountContext, PageHeader, td, th } from "../shared";
 export default async function KeysPage({
 	params,
 }: PageProps<"/[lang]/account/keys">) {
-	const { t, lang, user } = await accountContext(params);
-	const keys = (await listOrders(user.username)).flatMap((o) =>
+	const { t, lang } = await accountContext(params);
+	const keys = (await listOrders()).flatMap((o) =>
 		o.keys.map((k) => ({
 			...k,
 			orderId: o.id,
