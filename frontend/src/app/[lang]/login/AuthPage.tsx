@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
+import { authEnv } from "@/lib/auth/auth-env";
 import { safeNext } from "@/lib/auth/next-path";
 import { getSession } from "@/lib/auth/session";
 
@@ -32,6 +33,7 @@ export async function AuthPage({
 				mode={mode}
 				next={next ? safeNext(lang, next) : undefined}
 				error={error}
+				turnstileSiteKey={authEnv(process.env).turnstileSiteKey}
 			/>
 		</main>
 	);

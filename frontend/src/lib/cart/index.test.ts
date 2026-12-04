@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 type Set = { name: string; value: string; opts?: Record<string, unknown> };
 const jar = new Map<string, string>();
 const sets: Set[] = [];
-let session: { username: string; email: string } | null = null;
+let session: { id: string; email: string; name: string } | null = null;
 
 vi.mock("next/headers", () => ({
 	cookies: async () => ({
@@ -48,10 +48,12 @@ describe("lib/cart", () => {
 	});
 
 	it("logged-in cart lives in the store", async () => {
-		session = { username: "u", email: "u@x" };
+		session = { id: "user-u", email: "u@x", name: "u" };
 		await addLine("a", "s");
 		expect(sets).toHaveLength(0);
-		expect(getAccountCart("u")).toEqual([{ slug: "a", vendor: "s", qty: 1 }]);
+		expect(getAccountCart("user-u")).toEqual([
+			{ slug: "a", vendor: "s", qty: 1 },
+		]);
 		await clearCart();
 		expect(await getCart()).toEqual([]);
 	});

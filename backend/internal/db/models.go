@@ -228,6 +228,22 @@ func (e SaleKind) Valid() bool {
 	return false
 }
 
+type Account struct {
+	ID                    string
+	UserID                string
+	AccountID             string
+	ProviderID            string
+	AccessToken           pgtype.Text
+	RefreshToken          pgtype.Text
+	IDToken               pgtype.Text
+	AccessTokenExpiresAt  pgtype.Timestamptz
+	RefreshTokenExpiresAt pgtype.Timestamptz
+	Scope                 pgtype.Text
+	Password              pgtype.Text
+	CreatedAt             pgtype.Timestamptz
+	UpdatedAt             pgtype.Timestamptz
+}
+
 type Category struct {
 	ID       uuid.UUID
 	Slug     string
@@ -285,7 +301,7 @@ type Order struct {
 	PublicID        string
 	CreatedAt       pgtype.Timestamptz
 	BuyerEmail      string
-	Account         pgtype.Text
+	UserID          pgtype.Text
 	AccessTokenHash []byte
 	Method          string
 	SubtotalCents   int32
@@ -350,6 +366,27 @@ type SaleProduct struct {
 	ProductID uuid.UUID
 }
 
+type Session struct {
+	ID        string
+	UserID    string
+	Token     string
+	ExpiresAt pgtype.Timestamptz
+	IpAddress pgtype.Text
+	UserAgent pgtype.Text
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type User struct {
+	ID            string
+	Name          string
+	Email         string
+	EmailVerified bool
+	Image         pgtype.Text
+	CreatedAt     pgtype.Timestamptz
+	UpdatedAt     pgtype.Timestamptz
+}
+
 type Vendor struct {
 	ID            uuid.UUID
 	Name          string
@@ -357,4 +394,13 @@ type Vendor struct {
 	RefundCount   int32
 	PurchaseCount int32
 	Verified      bool
+}
+
+type Verification struct {
+	ID         string
+	Identifier string
+	Value      string
+	ExpiresAt  pgtype.Timestamptz
+	CreatedAt  pgtype.Timestamptz
+	UpdatedAt  pgtype.Timestamptz
 }

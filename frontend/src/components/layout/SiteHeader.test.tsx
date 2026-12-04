@@ -40,7 +40,7 @@ describe("SiteHeader", () => {
 			<SiteHeader
 				dict={en}
 				lang="en"
-				user={{ username: "test_user", email: "a@b.lt" }}
+				user={{ id: "user-test_user", email: "a@b.lt", name: "test_user" }}
 			/>,
 		);
 		expect(

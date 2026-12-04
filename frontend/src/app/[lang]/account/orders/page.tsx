@@ -26,11 +26,8 @@ function toRow(o: OrderView): MockOrder {
 export default async function OrdersPage({
 	params,
 }: PageProps<"/[lang]/account/orders">) {
-	const { t, user } = await accountContext(params);
-	const orders = [
-		...(await listOrders(user.username)).map(toRow),
-		...mockOrders,
-	];
+	const { t } = await accountContext(params);
+	const orders = [...(await listOrders()).map(toRow), ...mockOrders];
 	return (
 		<>
 			<PageHeader section={t.nav.myAccount} title={t.nav.orders} />

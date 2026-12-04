@@ -10,7 +10,7 @@ function Field({ label, value }: { label: string; value: string }) {
 	);
 }
 
-// TODO(auth): editable profile backed by Better Auth user fields.
+// TODO(auth): editable profile (Better Auth updateUser), not yet enabled.
 export default async function PersonalInfoPage({
 	params,
 }: PageProps<"/[lang]/account/settings">) {
@@ -30,7 +30,7 @@ export default async function PersonalInfoPage({
 			<PageHeader section={t.nav.settings} title={t.nav.personal} />
 			<div className="flex max-w-3xl flex-col gap-4">
 				<Card title={t.username} action={edit}>
-					<p className="text-sm">{user.username}</p>
+					<p className="text-sm">{user.name}</p>
 				</Card>
 				<Card title={t.personalDetails} action={edit}>
 					<div className="grid grid-cols-2 gap-4">

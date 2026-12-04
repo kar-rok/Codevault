@@ -54,3 +54,16 @@ The engineer chose this knowingly. Mitigation: the README explains the split, an
 - **Caching:** served via a custom domain with the Cloudflare cache in front, one-year immutable cache; a new image gets a new key.
 - **Free tier:** about 150 covers × ~30 KB ≈ 5 MB, against R2's 10 GB storage and 10M reads/month; egress is free.
 - **Terms:** IGDB is free for non-commercial use under the Twitch Developer Service Agreement; the copying terms weren't readable.
+
+## Rejected: better-auth-go (2026-12-02)
+
+The engineer found [better-auth-go](https://github.com/eadwinCode/better-auth-go)
+by hand and suggested it as a Go-side Better Auth. Rejected:
+
+- No magic link (listed as missing in its own compatibility docs); our login is magic-link only.
+- It serves HTTP (`/api/auth`), while the backend is gRPC-only behind Cloudflare and client keys.
+- One maintainer, 3 stars, created July 2026: too young for the auth trust it would carry.
+- Its Postgres adapter builds its own SQL, breaking the sqlc-only rule.
+
+Picked instead: the official TypeScript Better Auth on Vercel with a custom
+database adapter that calls backend RPCs backed by fixed sqlc queries.

@@ -18,7 +18,7 @@ vi.mock("@/app/actions/keys", () => ({
 	revealKey: vi.fn(),
 	returnKey: vi.fn(),
 }));
-let session: { username: string; email: string } | null = null;
+let session: { id: string; email: string; name: string } | null = null;
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 vi.mock("next/server", () => ({ connection: async () => {} }));
 vi.mock("next/navigation", () => ({
@@ -149,7 +149,7 @@ describe("mock past orders", () => {
 
 	it("replays the key flow for a signed-in user's mock order, revealed", async () => {
 		const { mockKeys } = await import("@/lib/account/mock");
-		session = { username: "test_user", email: "a@b.lt" };
+		session = { id: "user-test_user", email: "a@b.lt", name: "test_user" };
 		const page = await complete(mockKeys[0].orderId);
 		render(page);
 		expect(

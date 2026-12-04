@@ -15,16 +15,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/Trol/Codevault/backend/internal/authstore"
 	"github.com/Trol/Codevault/backend/internal/bootstrap"
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/clientauth"
 	"github.com/Trol/Codevault/backend/internal/db"
 	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
+	"github.com/Trol/Codevault/backend/internal/ratelimit"
 	"github.com/Trol/Codevault/backend/internal/server"
 )
 
-const defaultAddr = ":50051"
+const (
+	defaultAddr            = ":50051"
+	defaultEmailMonthlyCap = 10
+)
 
 func main() {
 	if err := run(); err != nil {
@@ -61,20 +66,39 @@ func run() error {
 	}
 	defer pool.Close()
 
-	store, inv, closeStore, err := catalogStore(db.New(pool))
+	rdb, err := openRedis()
 	if err != nil {
 		return err
 	}
-	defer closeStore()
+	if rdb != nil {
+		defer func() { _ = rdb.Close() }()
+	}
+	if err := requireRedis(os.Getenv("APP_ENV"), rdb); err != nil {
+		return err
+	}
+	store, inv := catalogStore(db.New(pool), rdb)
 	catalogSvc := catalog.NewService(store, time.Now)
 	// Checkout prices skip the cache: an order is always priced from Postgres.
 	pricing := catalog.NewService(catalog.NewPGStore(db.New(pool), time.Now), time.Now)
 	ordersSvc := orders.NewService(orders.NewStore(pool, time.Now, inv), pricing.UnitPrices)
 
+	authStore := authstore.NewStore(db.New(pool))
+	monthlyCap, err := emailMonthlyCap(os.Getenv("EMAIL_MONTHLY_CAP"))
+	if err != nil {
+		return err
+	}
+	var limiter authstore.EmailLimiter
+	if rdb != nil {
+		limiter = ratelimit.New(rdb, monthlyCap, time.Now)
+	} else {
+		log.Print("email rate limit: REDIS_URL unset, magic-link requests will be denied")
+	}
 	srv, err := server.New(random.Uniform, server.Options{
 		Reflection: isDevelopment(),
 		Catalog:    catalogSvc,
 		Orders:     ordersSvc,
+		AuthStore:  authstore.NewService(authStore, limiter),
+		Session:    authStore.LookupSession,
 		Auth:       auth,
 	})
 	if err != nil {
@@ -87,6 +111,7 @@ func run() error {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	go authStore.Sweep(ctx, authstore.SweepInterval)
 	go func() {
 		<-ctx.Done()
 		srv.GracefulStop()
@@ -117,23 +142,30 @@ type noInvalidation struct{}
 
 func (noInvalidation) InvalidateProducts(context.Context, []string) error { return nil }
 
-// catalogStore puts Redis in front of Postgres when REDIS_URL is set. The
-// returned invalidator drops cached products whose stock changed.
-func catalogStore(q *db.Queries) (catalog.Store, orders.Invalidator, func(), error) {
-	pg := catalog.NewPGStore(q, time.Now)
+// openRedis connects to REDIS_URL, or returns nil when it is unset.
+func openRedis() (*redis.Client, error) {
 	url := os.Getenv("REDIS_URL")
 	if url == "" {
-		log.Print("catalog cache: disabled (REDIS_URL unset)")
-		return pg, noInvalidation{}, func() {}, nil
+		return nil, nil
 	}
 	opts, err := redis.ParseURL(url)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("parse REDIS_URL: %w", err)
+		return nil, fmt.Errorf("parse REDIS_URL: %w", err)
 	}
-	rdb := redis.NewClient(catalog.RedisOptions(opts, catalog.DefaultCacheTTL))
-	log.Printf("catalog cache: redis at %s", opts.Addr)
+	log.Printf("redis at %s", opts.Addr)
+	return redis.NewClient(catalog.RedisOptions(opts, catalog.DefaultCacheTTL)), nil
+}
+
+// catalogStore puts Redis in front of Postgres when rdb is set. The returned
+// invalidator drops cached products whose stock changed.
+func catalogStore(q *db.Queries, rdb *redis.Client) (catalog.Store, orders.Invalidator) {
+	pg := catalog.NewPGStore(q, time.Now)
+	if rdb == nil {
+		log.Print("catalog cache: disabled (REDIS_URL unset)")
+		return pg, noInvalidation{}
+	}
 	cached := catalog.NewCachedStore(pg, rdb, catalog.DefaultCacheTTL)
-	return cached, cached, func() { _ = rdb.Close() }, nil
+	return cached, cached
 }
 
 func listenAddr() string {
@@ -141,6 +173,28 @@ func listenAddr() string {
 		return addr
 	}
 	return defaultAddr
+}
+
+// requireRedis fails startup in production without Redis: the email rate limit
+// lives there, and without it every magic-link request would be denied.
+func requireRedis(appEnv string, rdb *redis.Client) error {
+	if appEnv == "production" && rdb == nil {
+		return errors.New("REDIS_URL must be set in production")
+	}
+	return nil
+}
+
+// emailMonthlyCap parses EMAIL_MONTHLY_CAP: real emails sent per calendar
+// month, site-wide. Unset means defaultEmailMonthlyCap.
+func emailMonthlyCap(raw string) (int64, error) {
+	if raw == "" {
+		return defaultEmailMonthlyCap, nil
+	}
+	n, err := strconv.ParseInt(raw, 10, 64)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("EMAIL_MONTHLY_CAP must be a whole number >= 0, got %q", raw)
+	}
+	return n, nil
 }
 
 func isDevelopment() bool {

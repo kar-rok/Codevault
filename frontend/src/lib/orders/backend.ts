@@ -3,7 +3,6 @@ import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { cookies } from "next/headers";
 import type { Key, Order } from "@/gen/codevault/orders/v1/orders_service_pb";
-import { getSession } from "@/lib/auth/session";
 import { type CartLine, getCart } from "@/lib/cart";
 import type { MethodId } from "@/lib/checkout/fees";
 import { ordersClient } from "@/lib/grpc/client";
@@ -27,7 +26,7 @@ export type KeyView = {
 	code: string;
 };
 
-export type KeyOwner = { account: string; orderId: string; token: string };
+export type KeyOwner = { orderId: string; token: string };
 
 export type OrderView = {
 	id: string;
@@ -122,17 +121,12 @@ export async function createOrder(input: {
 	method: MethodId;
 	email: string;
 }): Promise<{ orderId: string; token: string } | { short: Shortfall[] }> {
-	const [lines, user, holdId] = await Promise.all([
-		getCart(),
-		getSession(),
-		holdIdCookie(),
-	]);
+	const [lines, holdId] = await Promise.all([getCart(), holdIdCookie()]);
 	const res = await ordersClient().createOrder({
 		holdId,
 		lines: toLines(lines),
 		method: input.method,
 		email: input.email,
-		account: user?.username ?? "",
 	});
 	if (res.shortfalls.length > 0) return { short: toShort(res.shortfalls) };
 	return { orderId: res.orderId, token: res.accessToken };
@@ -149,10 +143,9 @@ export async function settleOrder(
 // The order if this visitor may see it: its account, or the guest browser that paid.
 export async function viewableOrder(id: string): Promise<OrderView | null> {
 	if (!ORDER_ID.test(id)) return null;
-	const [user, jar] = await Promise.all([getSession(), cookies()]);
+	const jar = await cookies();
 	const last = jar.get(LAST_ORDER_COOKIE)?.value ?? "";
 	const owner = {
-		account: user?.username ?? "",
 		orderId: ORDER_ID.test(last) ? last : "",
 		token: "",
 	};
@@ -168,13 +161,14 @@ export async function orderByToken(token: string): Promise<OrderView | null> {
 	return res?.order ? toView(res.order) : null;
 }
 
-export async function listOrders(account: string): Promise<OrderView[]> {
-	const res = await ordersClient().listOrders({ account });
+// The backend lists the session user's orders.
+export async function listOrders(): Promise<OrderView[]> {
+	const res = await ordersClient().listOrders({});
 	return res.orders.map(toView);
 }
 
-export async function listKeys(account: string): Promise<KeyView[]> {
-	const res = await ordersClient().listKeys({ account });
+export async function listKeys(): Promise<KeyView[]> {
+	const res = await ordersClient().listKeys({});
 	return res.keys.map(toKeyView);
 }
 
@@ -201,13 +195,12 @@ export const revealKey = (keyId: string, owner: KeyOwner) =>
 export const returnKey = (keyId: string, owner: KeyOwner) =>
 	keyOutcome(() => ordersClient().returnKey({ keyId, owner }));
 
-// Who is asking: the session's account and this browser's last order. A token
+// Who is asking: this browser's last order (the session rides in headers). A token
 // comes only from the key page URL and is checked for shape here.
 export async function keyOwner(token = ""): Promise<KeyOwner> {
-	const [user, jar] = await Promise.all([getSession(), cookies()]);
+	const jar = await cookies();
 	const last = jar.get(LAST_ORDER_COOKIE)?.value ?? "";
 	return {
-		account: user?.username ?? "",
 		orderId: ORDER_ID.test(last) ? last : "",
 		token: TOKEN.test(token) ? token : "",
 	};

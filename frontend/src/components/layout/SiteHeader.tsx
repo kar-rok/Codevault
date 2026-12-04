@@ -7,7 +7,7 @@ import {
 	SearchProvider,
 } from "@/components/search/Search";
 import type { Dictionary } from "@/i18n/dictionaries";
-import type { SessionUser } from "@/lib/auth/store";
+import type { SessionUser } from "@/lib/auth/session";
 import type { PricedCart } from "@/lib/cart/price";
 import { AccountMenu } from "./AccountMenu";
 import { CategoryNav } from "./CategoryNav";
@@ -85,7 +85,7 @@ export function SiteHeader({
 								<AccountMenu
 									labels={dict.accountMenu}
 									lang={lang}
-									username={user.username}
+									name={user.name}
 								/>
 							) : (
 								<div className="flex items-center gap-2 compact:hidden auto-sm:hidden text-sm font-bold whitespace-nowrap ">

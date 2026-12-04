@@ -517,3 +517,124 @@ let's do authenticated origin pulls sure
 ## Claude
 
 Opened #32 and added an Authenticated Origin Pulls section to docs/deploy.md: enable in Cloudflare, Traefik TLS option requiring Cloudflare's client cert on the API router only, direct-to-IP verification, and the shared-certificate caveat.
+
+## User
+
+CI should be done?
+
+## Claude
+
+PR #34 CI green; merged dev into prod. Release Action ran for the first time and published v0.1.0.
+
+## User
+
+note somewhere: i spent an hour debugging for no reason because i misspelt it to coolvault instead of codevault and i was wondering why my frontend could not connect to backend.
+
+## Claude
+
+Noted here and added a troubleshooting entry to docs/deploy.md: check the BACKEND_GRPC_URL hostname spelling first (the engineer lost an hour to "coolvault" vs "codevault").
+
+## User
+
+next up maybe let's implement resend + betterauth?
+
+## Claude
+
+Laid out where Better Auth stores data: (A) custom adapter over gRPC to the backend, (B) expose Postgres to Vercel, (C) separate hosted Postgres. Recommended A.
+
+## User
+
+Would this suffice as a library? https://github.com/eadwinCode/better-auth-go/tree/main
+
+## Claude
+
+No: no magic link, HTTP not gRPC, very young single-maintainer project, its own SQL instead of sqlc. Recommended A.
+
+## User
+
+Yep that works
+
+## Claude
+
+Proposed scope (magic link via Resend, DB sessions, Turnstile, Redis email rate limits, login history; 2FA/social/profile stay stubbed) and the schema (users, sessions, accounts, verifications; orders.account → user_id) for sign-off.
+
+## User
+
+Note down that the better-auth-go (found manually) was suggested but denied for obvious reasons
+
+## Claude
+
+Recorded in docs/research/integrations-and-deployment.md under "Rejected: better-auth-go".
+
+## User
+
+sign up should create the user when it's clicked, what if they do not click on the click and it expires, we have an empty user (they should agree to it) and someone with a Turnstile solver could spam infinite entries. other than that it sounds right
+
+## Claude
+
+Checked Better Auth 1.7.29 source: the magic-link plugin already creates the user in the verify endpoint (on click), not on send. Recorded it in the design with a test that pins it, plus consent wording in the email. Guest orders stay unlinked. Design approved; moving to the plan.
+
+## User
+
+yep sounds correct, also resend / turnstile are going to need env entries so I should go get them and be ready
+
+## Claude
+
+Listed what to collect (Resend domain + API key + sender, Turnstile widget keys, Better Auth secret + URL; all in Vercel Production). Opened issue #35 and branch feat/ISSUE-35, then built the plan's 8 tasks with a subagent per task plus a review each, and a final whole-branch review. Review fixes along the way: SET NULL + backfill in the migration, full SQLi coverage, IPv6 /64 rate limits, single-use magic links across instances, hourly sweep of expired rows, background email send (no timing leak), hashed magic-link tokens, production refuses to start without REDIS_URL, and an upgrade note in docs/deploy.md. Handed over for testing.
+
+## User
+
+[Cloudflare Turnstile] Nothing to reset found for provided container.
+
+## Claude
+
+Root cause: the login form used Turnstile's implicit rendering, which only scans the page when the script first loads. next/script loads it once, so a form reached by client-side navigation had an empty widget, no captcha token, a failed send, and a reset() with nothing to reset. Switched to explicit rendering (`?render=explicit`, render in Script `onReady`, reset/remove by widget id), with tests for re-mounting. 407 frontend tests pass.
+
+## User
+
+"We could not send the link. Try again.", but also, how is TEST mode ensured in dev? how are bad actors stopped
+
+## Claude
+
+Reproduced with curl: the server path works with a token; without one it returns 400 "Missing CAPTCHA response". Second root cause: in dev Strict Mode, next/script's onReady fires once per mount while the widget cleanup ran in between, leaving no widget. One effect now owns render and remove; tests run under Strict Mode. Explained dev test keys (fallback only outside production; production requires all six vars) and the layers against abuse, with the gaps (pasted test keys, no global send cap).
+
+## User
+
+refuse test keys, and add a cap of like 1 email/mo (keep that count somewhere), since this is a mock engine, have a mock email supported
+
+## Claude
+
+Asked three questions: the cap applies to the whole site, the mock email is a mock inbox on a mock domain, and the count is kept in Redis. Started the design addendum.
+
+## User
+
+actually nevermind, let's set min emails to 10, and have mock email present (test@codevault) that just logs them in straight
+
+## Claude
+
+Rewrote the addendum:
+- Turnstile test keys are refused in production.
+- Real emails are capped at 10 a month site-wide, counted in Redis.
+- `test@codevault` is a shared demo account that signs in straight away, with no email, still behind Turnstile.
+
+## User
+
+go
+
+## Claude
+
+Wrote a short plan (`docs/superpowers/plans/2026-12-04-auth-demo-and-email-cap.md`) and built it with tests first:
+- **Monthly cap:** the backend counts it in Redis (`rl:email:month:<YYYY-MM>`, `EMAIL_MONTHLY_CAP`, default 10). It is bumped only after the per-address and per-IP limits pass, and fails closed.
+- **Test keys:** production startup throws on a Turnstile test key.
+- **Demo endpoint:** a Better Auth plugin endpoint `/sign-in/demo` signs in as `test@codevault`. It is Turnstile-guarded, takes no input and creates the account on first use. Its sessions keep no IP or user agent and last a day.
+- **Shared-account safety:** Better Auth's revoke, update-user, change-email and delete-user endpoints answer 403 for the demo account, so one visitor can't sign the others out or rename it. The login history offers no sign-out on it either.
+- **Login form:** sends the demo address to the endpoint. The "check your email" page suggests it.
+- **Docs:** `docs/deploy.md` updated.
+
+Found while testing: Better Auth's `/revoke-other-sessions` is a silent no-op for every account, because listed sessions carry token hashes (the same limit as revoke-by-token). The app doesn't use it.
+
+A fresh reviewer checked these commits and found nothing serious. Applied:
+- The demo guard now reads the session itself, so a store error refuses the request instead of letting it through.
+- `/change-password` and `/update-session` are now blocked too.
+- The docs no longer say the env check fails at startup: it runs on the first request that touches auth.
+- Documented two accepted limits. One IP can use up the 10-a-month cap within an hour (the demo account still works after that). Opening an older magic link while signed in as demo keeps the demo's browser-session cookie.

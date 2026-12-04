@@ -1,25 +1,28 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import { AccountMenu } from "./AccountMenu";
 
+const signOut = vi.hoisted(() => vi.fn(async () => ({})));
+const router = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
+vi.mock("@/lib/auth/auth-client", () => ({ authClient: { signOut } }));
+vi.mock("next/navigation", () => ({ useRouter: () => router }));
+
 const setup = () =>
-	render(
-		<AccountMenu labels={en.accountMenu} lang="en" username="test_user" />,
-	);
+	render(<AccountMenu labels={en.accountMenu} lang="en" name="test_user" />);
 const trigger = () =>
 	screen.getByRole("button", { name: new RegExp(en.accountMenu.open) });
 
 describe("AccountMenu", () => {
-	it("closed by default, shows username", () => {
+	it("closed by default, shows name", () => {
 		setup();
 		expect(trigger()).toHaveAttribute("aria-expanded", "false");
 		expect(trigger()).toHaveTextContent("test_user");
 		expect(screen.queryByRole("menu")).toBeNull();
 	});
 
-	it("opens with account links and logout form", async () => {
+	it("opens with account links and sign-out", async () => {
 		setup();
 		await userEvent.click(trigger());
 		const menu = screen.getByRole("menu");
@@ -44,11 +47,10 @@ describe("AccountMenu", () => {
 		const logout = within(menu).getByRole("menuitem", {
 			name: en.accountMenu.logout,
 		});
-		expect(logout).toHaveAttribute("type", "submit");
-		const form = logout.closest("form");
-		expect(form).toHaveAttribute("action", "/api/auth/logout");
-		expect(form).toHaveAttribute("method", "post");
-		expect(form?.querySelector('input[name="lang"]')).toHaveValue("en");
+		await userEvent.click(logout);
+		expect(signOut).toHaveBeenCalledOnce();
+		expect(router.push).toHaveBeenCalledWith("/en");
+		expect(router.refresh).toHaveBeenCalled();
 	});
 
 	it("Escape closes and returns focus", async () => {

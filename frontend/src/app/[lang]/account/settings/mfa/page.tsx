@@ -1,7 +1,7 @@
 import { Power } from "lucide-react";
 import { accountContext, PageHeader } from "../../shared";
 
-// TODO(auth): Better Auth two-factor plugin (TOTP).
+// TODO(auth): two-factor (TOTP) is a Better Auth plugin, not yet enabled.
 export default async function MfaPage({
 	params,
 }: PageProps<"/[lang]/account/settings/mfa">) {

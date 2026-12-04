@@ -7,6 +7,7 @@ package testdb
 import (
 	"context"
 	"database/sql"
+	"fmt"
 	"net"
 	"testing"
 	"time"
@@ -18,16 +19,20 @@ import (
 	tcpostgres "github.com/testcontainers/testcontainers-go/modules/postgres"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/test/bufconn"
 
 	dbfiles "github.com/Trol/Codevault/backend/db"
+	authv1 "github.com/Trol/Codevault/backend/gen/codevault/auth/v1"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
+	"github.com/Trol/Codevault/backend/internal/authstore"
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/db"
 	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
 	"github.com/Trol/Codevault/backend/internal/server"
+	"github.com/Trol/Codevault/backend/internal/session"
 )
 
 // StartEmpty runs a fresh, unmigrated Postgres and returns its DSN.
@@ -73,6 +78,11 @@ func Start(t *testing.T) string {
 		t.Fatalf("migrate up: %v", err)
 	}
 	Seed(t, dsn)
+	// Nothing re-seeds after Start, so these survive. Orders now reference users; the mock-account tests need these two.
+	if _, err := Pool(t, dsn).Exec(ctx, `INSERT INTO users (id, name, email, email_verified) VALUES
+		('alice', 'alice', 'alice@example.com', true), ('bob', 'bob', 'bob@example.com', true)`); err != nil {
+		t.Fatalf("test users: %v", err)
+	}
 	return dsn
 }
 
@@ -132,7 +142,23 @@ func OrdersClient(t *testing.T, pool *pgxpool.Pool) ordersv1.OrdersServiceClient
 	now := time.Now
 	catalogSvc := catalog.NewService(catalog.NewPGStore(db.New(pool), now), now)
 	svc := orders.NewService(orders.NewStore(pool, now, noInvalidation{}), catalogSvc.UnitPrices)
-	return ordersv1.NewOrdersServiceClient(dial(t, server.Options{Orders: svc}))
+	lookup := authstore.NewStore(db.New(pool)).LookupSession
+	return ordersv1.NewOrdersServiceClient(dial(t, server.Options{Orders: svc, Session: lookup}))
+}
+
+// AuthStoreClient serves the auth store service over bufconn.
+func AuthStoreClient(t *testing.T, pool *pgxpool.Pool) authv1.AuthStoreServiceClient {
+	t.Helper()
+	return AuthStoreClientWithLimiter(t, pool, nil)
+}
+
+// AuthStoreClientWithLimiter is AuthStoreClient with an email rate limiter.
+// The session interceptor is on so x-client-ip reaches the service.
+func AuthStoreClientWithLimiter(t *testing.T, pool *pgxpool.Pool, limiter authstore.EmailLimiter) authv1.AuthStoreServiceClient {
+	t.Helper()
+	store := authstore.NewStore(db.New(pool))
+	svc := authstore.NewService(store, limiter)
+	return authv1.NewAuthStoreServiceClient(dial(t, server.Options{AuthStore: svc, Session: store.LookupSession}))
 }
 
 func dial(t *testing.T, opts server.Options) *grpc.ClientConn {
@@ -152,4 +178,23 @@ func dial(t *testing.T, opts server.Options) *grpc.ClientConn {
 	}
 	t.Cleanup(func() { _ = conn.Close() })
 	return conn
+}
+
+// NewSession inserts a session for userID that expires after ttl (negative
+// for an already expired one) and returns the raw token.
+func NewSession(t *testing.T, pool *pgxpool.Pool, userID string, ttl time.Duration) string {
+	t.Helper()
+	raw := fmt.Sprintf("tok-%s-%d", userID, time.Now().UnixNano())
+	_, err := pool.Exec(context.Background(),
+		`INSERT INTO sessions (id, user_id, token, expires_at) VALUES ($1, $2, $3, now() + $4::interval)`,
+		"s-"+raw, userID, authstore.HashToken(raw), fmt.Sprintf("%d seconds", int(ttl.Seconds())))
+	if err != nil {
+		t.Fatalf("insert session: %v", err)
+	}
+	return raw
+}
+
+// WithSession returns ctx sending the raw session token as outgoing metadata.
+func WithSession(ctx context.Context, raw string) context.Context {
+	return metadata.AppendToOutgoingContext(ctx, session.HeaderToken, raw)
 }

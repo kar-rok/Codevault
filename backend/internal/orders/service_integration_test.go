@@ -6,6 +6,7 @@ import (
 	"context"
 	"regexp"
 	"testing"
+	"time"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -31,7 +32,7 @@ func TestServiceKeyDeliveryFlow(t *testing.T) {
 		t.Fatalf("hold = %+v, %v", hold, err)
 	}
 	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{
-		HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "buyer@example.com", Account: "alice",
+		HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "buyer@example.com",
 	})
 	if err != nil || created.OrderId == "" || len(created.AccessToken) != 43 {
 		t.Fatalf("create = %+v, %v", created, err)
@@ -40,7 +41,7 @@ func TestServiceKeyDeliveryFlow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	owner := &ordersv1.Owner{Account: "alice"}
+	owner := &ordersv1.Owner{Token: created.AccessToken}
 	got, err := c.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: created.OrderId, Owner: owner})
 	if err != nil {
 		t.Fatal(err)
@@ -52,10 +53,8 @@ func TestServiceKeyDeliveryFlow(t *testing.T) {
 	if err != nil || byToken.Order.Id != created.OrderId {
 		t.Fatalf("by token = %+v, %v", byToken, err)
 	}
-	listed, err := c.ListOrders(ctx, &ordersv1.ListOrdersRequest{Account: "alice"})
-	if err != nil || len(listed.Orders) != 1 {
-		t.Fatalf("orders = %+v, %v", listed, err)
-	}
+	_, err = c.ListOrders(ctx, &ordersv1.ListOrdersRequest{})
+	wantCode(t, err, codes.Unauthenticated)
 
 	revealKey, returnKey := got.Order.Keys[0].Id, got.Order.Keys[1].Id
 	revealed, err := c.RevealKey(ctx, &ordersv1.RevealKeyRequest{KeyId: revealKey, Owner: owner})
@@ -66,9 +65,81 @@ func TestServiceKeyDeliveryFlow(t *testing.T) {
 	if err != nil || returned.Key.State != "refunded" || returned.Key.Code != "" || returned.Key.RefundedAt == nil {
 		t.Fatalf("return = %+v, %v", returned, err)
 	}
-	keys, err := c.ListKeys(ctx, &ordersv1.ListKeysRequest{Account: "alice"})
+	_, err = c.ListKeys(ctx, &ordersv1.ListKeysRequest{})
+	wantCode(t, err, codes.Unauthenticated)
+}
+
+func TestSessionUserOrdersAndKeys(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	c := testdb.OrdersClient(t, pool)
+	alice := testdb.WithSession(context.Background(), testdb.NewSession(t, pool, "alice", time.Hour))
+	bob := testdb.WithSession(context.Background(), testdb.NewSession(t, pool, "bob", time.Hour))
+	lines := []*ordersv1.CartLine{{Slug: witcher, Vendor: "GameNest", Qty: 2}}
+
+	hold, err := c.HoldCart(alice, &ordersv1.HoldCartRequest{Lines: lines})
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := c.CreateOrder(alice, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "a@b.co"})
+	if err != nil || created.OrderId == "" {
+		t.Fatalf("create = %+v, %v", created, err)
+	}
+	if _, err := c.SettleOrder(alice, &ordersv1.SettleOrderRequest{OrderId: created.OrderId, Approve: true}); err != nil {
+		t.Fatal(err)
+	}
+
+	list, err := c.ListOrders(alice, &ordersv1.ListOrdersRequest{})
+	if err != nil || len(list.Orders) != 1 || list.Orders[0].Id != created.OrderId {
+		t.Fatalf("alice orders = %+v, %v", list, err)
+	}
+	keys, err := c.ListKeys(alice, &ordersv1.ListKeysRequest{})
 	if err != nil || len(keys.Keys) != 2 {
-		t.Fatalf("keys = %+v, %v", keys, err)
+		t.Fatalf("alice keys = %+v, %v", keys, err)
+	}
+	theirs, err := c.ListOrders(bob, &ordersv1.ListOrdersRequest{})
+	if err != nil || len(theirs.Orders) != 0 {
+		t.Fatalf("bob orders = %+v, %v", theirs, err)
+	}
+	// The session user opens the order without any token.
+	got, err := c.GetOrder(alice, &ordersv1.GetOrderRequest{OrderId: created.OrderId, Owner: &ordersv1.Owner{}})
+	if err != nil || got.Order.Id != created.OrderId {
+		t.Fatalf("get = %+v, %v", got, err)
+	}
+	_, err = c.GetOrder(bob, &ordersv1.GetOrderRequest{OrderId: created.OrderId, Owner: &ordersv1.Owner{}})
+	wantCode(t, err, codes.NotFound)
+}
+
+func TestListOrdersWithoutSessionUnauthenticated(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	c := testdb.OrdersClient(t, pool)
+	expired := testdb.WithSession(context.Background(), testdb.NewSession(t, pool, "alice", -time.Hour))
+	for _, ctx := range []context.Context{context.Background(), expired, testdb.WithSession(context.Background(), "unknown")} {
+		_, err := c.ListOrders(ctx, &ordersv1.ListOrdersRequest{})
+		wantCode(t, err, codes.Unauthenticated)
+		_, err = c.ListKeys(ctx, &ordersv1.ListKeysRequest{})
+		wantCode(t, err, codes.Unauthenticated)
+	}
+}
+
+func TestGuestCheckoutWithExpiredTokenStillWorks(t *testing.T) {
+	pool := testdb.Pool(t, testdb.Start(t))
+	c := testdb.OrdersClient(t, pool)
+	ctx := testdb.WithSession(context.Background(), testdb.NewSession(t, pool, "alice", -time.Hour))
+	lines := []*ordersv1.CartLine{{Slug: witcher, Vendor: "GameNest", Qty: 1}}
+	hold, err := c.HoldCart(ctx, &ordersv1.HoldCartRequest{Lines: lines})
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "g@b.co"})
+	if err != nil || created.OrderId == "" {
+		t.Fatalf("create = %+v, %v", created, err)
+	}
+	var userID *string
+	if err := pool.QueryRow(context.Background(), `SELECT user_id FROM orders WHERE public_id = $1`, created.OrderId).Scan(&userID); err != nil {
+		t.Fatal(err)
+	}
+	if userID != nil {
+		t.Fatalf("guest order user_id = %q, want NULL", *userID)
 	}
 }
 
@@ -113,9 +184,9 @@ func TestServiceErrorCodes(t *testing.T) {
 	wantCode(t, err, codes.NotFound)
 	_, err = c.SettleOrder(ctx, &ordersv1.SettleOrderRequest{OrderId: missingOrder, Approve: true})
 	wantCode(t, err, codes.NotFound)
-	_, err = c.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: missingOrder, Owner: &ordersv1.Owner{Account: "alice"}})
+	_, err = c.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: missingOrder, Owner: &ordersv1.Owner{OrderId: missingOrder}})
 	wantCode(t, err, codes.NotFound)
-	_, err = c.RevealKey(ctx, &ordersv1.RevealKeyRequest{KeyId: missingKey, Owner: &ordersv1.Owner{Account: "alice"}})
+	_, err = c.RevealKey(ctx, &ordersv1.RevealKeyRequest{KeyId: missingKey, Owner: &ordersv1.Owner{OrderId: missingOrder}})
 	wantCode(t, err, codes.NotFound)
 
 	_, err = c.HoldCart(ctx, &ordersv1.HoldCartRequest{Lines: []*ordersv1.CartLine{{Slug: witcher, Vendor: "Nobody", Qty: 1}}})

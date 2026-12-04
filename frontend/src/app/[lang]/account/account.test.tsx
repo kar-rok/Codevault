@@ -4,12 +4,12 @@ import en from "@/i18n/dictionaries/en.json";
 import { mockKeys, mockOrders } from "@/lib/account/mock";
 import type { KeyView, OrderView } from "@/lib/orders/backend";
 
-let session: { username: string; email: string } | null = null;
+let session: { id: string; email: string; name: string } | null = null;
 let pathname = "/en/account/orders";
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 let backendOrders: OrderView[] = [];
 const listOrders = vi.fn(async () => backendOrders);
-let backendKeys: KeyView[] = [];
+const backendKeys: KeyView[] = [];
 const listKeys = vi.fn(async () => backendKeys);
 vi.mock("@/lib/orders/backend", () => ({ listOrders, listKeys }));
 vi.mock("@/app/actions/keys", () => ({
@@ -52,7 +52,7 @@ const layout = () =>
 	} as never);
 
 beforeEach(() => {
-	session = { username: "test_user", email: "a@b.lt" };
+	session = { id: "user-test_user", email: "a@b.lt", name: "test_user" };
 	pathname = "/en/account/orders";
 });
 
@@ -237,7 +237,7 @@ describe("orders from checkout", () => {
 		];
 		render(await Orders(params));
 		backendOrders = [];
-		expect(listOrders).toHaveBeenCalledWith("test_user");
+		expect(listOrders).toHaveBeenCalledWith();
 		const rows = screen.getAllByRole("row");
 		expect(rows).toHaveLength(mockOrders.length + 2);
 		expect(rows[1]).toHaveTextContent("o-abcdefabcdef");
@@ -327,7 +327,7 @@ describe("keys from checkout", () => {
 		];
 		render(await Keys(params));
 		backendOrders = [];
-		expect(listOrders).toHaveBeenCalledWith("test_user");
+		expect(listOrders).toHaveBeenCalledWith();
 		const rows = screen.getAllByRole("row");
 		expect(rows).toHaveLength(mockKeys.length + 3);
 		expect(rows[1]).toHaveTextContent("o-abcdefabcdef");
