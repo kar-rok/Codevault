@@ -1,6 +1,6 @@
 import { accountContext, PageHeader } from "../../shared";
 
-// TODO(auth): link accounts via Better Auth social providers.
+// TODO(auth): social sign-in is a Better Auth plugin, not yet enabled.
 const PROVIDERS = [
 	"Facebook",
 	"X",

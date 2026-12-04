@@ -31,7 +31,7 @@ export default async function AccountOverview({
 								<User aria-hidden size={18} />
 							</span>
 							<div>
-								<p className="text-sm font-bold">{user.username}</p>
+								<p className="text-sm font-bold">{user.name}</p>
 								<p className="text-xs text-muted">{user.email}</p>
 							</div>
 						</div>

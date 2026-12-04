@@ -15,6 +15,7 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	authv1 "github.com/Trol/Codevault/backend/gen/codevault/auth/v1"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	"github.com/Trol/Codevault/backend/internal/db"
@@ -49,6 +50,7 @@ var payloads = []string{
 type clients struct {
 	catalog catalogv1.CatalogServiceClient
 	orders  ordersv1.OrdersServiceClient
+	auth    authv1.AuthStoreServiceClient
 }
 
 type input struct {
@@ -120,20 +122,12 @@ var inputs = []input{
 		_, err := c.orders.CreateOrder(ctx, validOrder(func(r *ordersv1.CreateOrderRequest) { r.Email = p }))
 		return err
 	}},
-	{"CreateOrder.account", nil, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.CreateOrder(ctx, validOrder(func(r *ordersv1.CreateOrderRequest) { r.Account = p; r.Lines[0].Vendor = "Nobody" }))
-		return err
-	}},
 	{"SettleOrder.order_id", nil, func(ctx context.Context, c clients, p string) error {
 		_, err := c.orders.SettleOrder(ctx, &ordersv1.SettleOrderRequest{OrderId: p, Approve: true})
 		return err
 	}},
 	{"GetOrder.order_id", nil, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: p, Owner: &ordersv1.Owner{Account: "alice"}})
-		return err
-	}},
-	{"GetOrder.owner.account", nil, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: "o-000000000000", Owner: &ordersv1.Owner{Account: p}})
+		_, err := c.orders.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: p, Owner: &ordersv1.Owner{OrderId: "o-000000000000"}})
 		return err
 	}},
 	{"GetOrder.owner.order_id", nil, func(ctx context.Context, c clients, p string) error {
@@ -148,20 +142,55 @@ var inputs = []input{
 		_, err := c.orders.GetOrderByToken(ctx, &ordersv1.GetOrderByTokenRequest{Token: p})
 		return err
 	}},
-	{"ListOrders.account", []string{"_"}, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.ListOrders(ctx, &ordersv1.ListOrdersRequest{Account: p})
-		return err
-	}},
-	{"ListKeys.account", []string{"_"}, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.ListKeys(ctx, &ordersv1.ListKeysRequest{Account: p})
-		return err
-	}},
 	{"RevealKey.key_id", nil, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.RevealKey(ctx, &ordersv1.RevealKeyRequest{KeyId: p, Owner: &ordersv1.Owner{Account: "alice"}})
+		_, err := c.orders.RevealKey(ctx, &ordersv1.RevealKeyRequest{KeyId: p, Owner: &ordersv1.Owner{OrderId: "o-000000000000"}})
 		return err
 	}},
 	{"ReturnKey.key_id", nil, func(ctx context.Context, c clients, p string) error {
-		_, err := c.orders.ReturnKey(ctx, &ordersv1.ReturnKeyRequest{KeyId: p, Owner: &ordersv1.Owner{Account: "alice"}})
+		_, err := c.orders.ReturnKey(ctx, &ordersv1.ReturnKeyRequest{KeyId: p, Owner: &ordersv1.Owner{OrderId: "o-000000000000"}})
+		return err
+	}},
+
+	// Auth store: each string input on a lookup or an update of a missing row,
+	// so a well-formed payload finds nothing and no row is written.
+	{"GetUser.id", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.GetUser(ctx, &authv1.GetUserRequest{Key: &authv1.GetUserRequest_Id{Id: p}})
+		return err
+	}},
+	{"GetUser.email", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.GetUser(ctx, &authv1.GetUserRequest{Key: &authv1.GetUserRequest_Email{Email: p}})
+		return err
+	}},
+	{"GetUser.email.local", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.GetUser(ctx, &authv1.GetUserRequest{Key: &authv1.GetUserRequest_Email{Email: p + "@example.com"}})
+		return err
+	}},
+	{"UpdateUser.name", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.UpdateUser(ctx, &authv1.UpdateUserRequest{Id: "missing", Name: &p})
+		return err
+	}},
+	{"GetSessionByToken.token", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.GetSessionByToken(ctx, &authv1.GetSessionByTokenRequest{Token: p})
+		return err
+	}},
+	{"ListSessions.user_id", []string{"_"}, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.ListSessions(ctx, &authv1.ListSessionsRequest{UserId: p})
+		return err
+	}},
+	{"UpdateSession.user_agent", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.UpdateSession(ctx, &authv1.UpdateSessionRequest{Token: "missing", UserAgent: &p})
+		return err
+	}},
+	{"UpdateSession.ip_address", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.UpdateSession(ctx, &authv1.UpdateSessionRequest{Token: "missing", IpAddress: &p})
+		return err
+	}},
+	{"GetVerification.identifier", nil, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.GetVerification(ctx, &authv1.GetVerificationRequest{Identifier: p})
+		return err
+	}},
+	{"ListAccounts.user_id", []string{"_"}, func(ctx context.Context, c clients, p string) error {
+		_, err := c.auth.ListAccounts(ctx, &authv1.ListAccountsRequest{UserId: p})
 		return err
 	}},
 }
@@ -172,7 +201,7 @@ const witcher = "the-witcher-3-pc-steam-key-north-america"
 func validOrder(tweak func(*ordersv1.CreateOrderRequest)) *ordersv1.CreateOrderRequest {
 	req := &ordersv1.CreateOrderRequest{
 		Lines:  []*ordersv1.CartLine{{Slug: witcher, Vendor: "GameNest", Qty: 1}},
-		Method: "card", Email: "buyer@example.com", Account: "alice",
+		Method: "card", Email: "buyer@example.com",
 	}
 	tweak(req)
 	return req
@@ -183,9 +212,10 @@ func TestSQLInjection(t *testing.T) {
 	pool := testdb.Pool(t, testdb.Start(t))
 	rdb := testredis.Start(t)
 	orders := testdb.OrdersClient(t, pool)
+	auth := testdb.AuthStoreClient(t, pool)
 	all := map[string]clients{
-		"plain":  {testdb.CatalogClient(t, pool), orders},
-		"cached": {testdb.CachedCatalogClient(t, pool, rdb, time.Now), orders},
+		"plain":  {testdb.CatalogClient(t, pool), orders, auth},
+		"cached": {testdb.CachedCatalogClient(t, pool, rdb, time.Now), orders, auth},
 	}
 	q := db.New(pool)
 

@@ -8,7 +8,7 @@ import { pricedCart, pricedLine } from "../../../test/cart-fixtures";
 const ID = "o-abcdefabcdef";
 const TOKEN = "t".repeat(43);
 let cart: PricedCart = pricedCart();
-let session: { username: string; email: string } | null = null;
+let session: { id: string; email: string; name: string } | null = null;
 const jar = new Map<string, string>();
 const clearCart = vi.fn();
 const backend = {
@@ -128,7 +128,7 @@ describe("payOrder", () => {
 	});
 
 	it("paypal → provider page; accounts pay with their own email", async () => {
-		session = { username: "u", email: "u@example.com" };
+		session = { id: "user-u", email: "u@example.com", name: "u" };
 		const to = await redirectOf(
 			payOrder(form({ lang: "en", method: "paypal", email: "x@y.z" })),
 		);

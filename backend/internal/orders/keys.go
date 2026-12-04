@@ -15,8 +15,7 @@ import (
 )
 
 // Owner carries the proofs a caller has; any one that fits the order is enough.
-// TODO(auth): Account is trusted from the frontend's mock session.
-type Owner struct{ Account, OrderID, Token string }
+type Owner struct{ UserID, OrderID, Token string }
 
 type ItemView struct {
 	ProductSlug, ProductName, Vendor string
@@ -53,7 +52,7 @@ func (s *Store) GetOrder(ctx context.Context, id string, o Owner) (OrderView, er
 	if err != nil {
 		return OrderView{}, err
 	}
-	if !owns(o, row.PublicID, row.Account, row.AccessTokenHash) {
+	if !owns(o, row.PublicID, row.UserID, row.AccessTokenHash) {
 		return OrderView{}, ErrNotFound
 	}
 	return buildOrderView(ctx, q, row)
@@ -74,7 +73,7 @@ func (s *Store) OrderByToken(ctx context.Context, token string) (OrderView, erro
 
 func (s *Store) ListOrders(ctx context.Context, account string) ([]OrderView, error) {
 	q := db.New(s.pool)
-	rows, err := q.ListOrdersByAccount(ctx, pgtype.Text{String: account, Valid: true})
+	rows, err := q.ListOrdersByUser(ctx, pgtype.Text{String: account, Valid: true})
 	if err != nil {
 		return nil, err
 	}
@@ -90,7 +89,7 @@ func (s *Store) ListOrders(ctx context.Context, account string) ([]OrderView, er
 }
 
 func (s *Store) ListKeys(ctx context.Context, account string) ([]KeyView, error) {
-	rows, err := db.New(s.pool).ListKeysByAccount(ctx, pgtype.Text{String: account, Valid: true})
+	rows, err := db.New(s.pool).ListKeysByUser(ctx, pgtype.Text{String: account, Valid: true})
 	if err != nil {
 		return nil, err
 	}
@@ -165,7 +164,7 @@ func ownedKey(ctx context.Context, q *db.Queries, keyID string, o Owner) (db.Get
 	if err != nil {
 		return key, err
 	}
-	if !owns(o, key.OrderPublicID, key.OrderAccount, key.OrderTokenHash) {
+	if !owns(o, key.OrderPublicID, key.OrderUserID, key.OrderTokenHash) {
 		return db.GetKeyByPublicIDRow{}, ErrNotFound
 	}
 	return key, nil
@@ -179,7 +178,7 @@ func owns(o Owner, orderID string, account pgtype.Text, tokenHash []byte) bool {
 		return true
 	}
 	if account.Valid {
-		return o.Account != "" && o.Account == account.String
+		return o.UserID != "" && o.UserID == account.String
 	}
 	return o.OrderID != "" && o.OrderID == orderID
 }

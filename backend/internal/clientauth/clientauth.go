@@ -156,3 +156,8 @@ func (a *Authenticator) Stream() grpc.StreamServerInterceptor {
 		return h(srv, &wrappedStream{ServerStream: ss, ctx: ctx})
 	}
 }
+
+// WithClient returns ctx carrying c as the authenticated client.
+func WithClient(ctx context.Context, c Client) context.Context {
+	return context.WithValue(ctx, ctxKey{}, c)
+}

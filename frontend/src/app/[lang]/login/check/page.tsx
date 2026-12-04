@@ -13,6 +13,7 @@ export default async function CheckInboxPage({
 			<div className="mx-auto w-full max-w-sm rounded-control bg-surface p-6 text-center">
 				<h1 className="mb-3 text-2xl font-extrabold">{auth.checkTitle}</h1>
 				<p className="mb-2 text-sm">{auth.checkBody}</p>
+				<p className="mb-2 text-xs text-muted">{auth.checkDemo}</p>
 				{process.env.NODE_ENV !== "production" && (
 					<p className="mb-4 text-xs text-muted">{auth.checkDev}</p>
 				)}

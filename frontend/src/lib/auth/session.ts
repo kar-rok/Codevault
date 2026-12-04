@@ -1,9 +1,26 @@
 import "server-only";
-import { cookies } from "next/headers";
-import { lookupSession, SESSION_COOKIE } from "./store";
+import { headers } from "next/headers";
+import { cache } from "react";
+import { getAuth } from "./auth";
 
-export { SESSION_COOKIE };
+export type SessionUser = { id: string; email: string; name: string };
 
-export async function getSession() {
-	return lookupSession((await cookies()).get(SESSION_COOKIE)?.value);
+// One Better Auth lookup per request, shared by getSession and sessionToken.
+// headers() comes first: at build time it marks the route dynamic before
+// getAuth() asks for production env the build does not have.
+export const currentSession = cache(async () => {
+	const requestHeaders = await headers();
+	return getAuth().api.getSession({ headers: requestHeaders });
+});
+
+export async function getSession(): Promise<SessionUser | null> {
+	const session = await currentSession();
+	if (!session) return null;
+	const { id, email, name } = session.user;
+	return { id, email, name: name || email };
+}
+
+// The raw token: the adapter maps the store's hash back to the cookie token.
+export async function sessionToken(): Promise<string | null> {
+	return (await currentSession())?.session.token ?? null;
 }

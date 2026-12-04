@@ -195,3 +195,35 @@ func TestRunFailsOnBadMigrationDB(t *testing.T) {
 		t.Fatalf("error leaks credentials: %v", err)
 	}
 }
+
+func TestMigrationAuthNullsMockOrderAccounts(t *testing.T) {
+	dsn := testdb.StartEmpty(t)
+	ctx := context.Background()
+	sqlDB, err := sql.Open("pgx", dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer sqlDB.Close()
+	provider, err := goose.NewProvider(goose.DialectPostgres, sqlDB, dbfiles.Migrations)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.UpTo(ctx, 5); err != nil {
+		t.Fatal(err)
+	}
+	pool := testdb.Pool(t, dsn)
+	if _, err := pool.Exec(ctx, `INSERT INTO orders (public_id, buyer_email, account, access_token_hash, method,
+		subtotal_cents, fee_cents, total_cents) VALUES ('o-legacy000000', 'a@b.c', 'test_user', '\x01', 'card', 100, 0, 100)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := provider.Up(ctx); err != nil {
+		t.Fatalf("migrate up with legacy order: %v", err)
+	}
+	var valid bool
+	if err := pool.QueryRow(ctx, "SELECT user_id IS NOT NULL FROM orders WHERE public_id = 'o-legacy000000'").Scan(&valid); err != nil {
+		t.Fatal(err)
+	}
+	if valid {
+		t.Fatal("legacy order kept its mock account as user_id")
+	}
+}

@@ -25,7 +25,7 @@ func fulfilledOrder(t *testing.T, f fixture, qty int32, account string) paidOrde
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "card", Email: "a@b.c", Account: account}, flatPrice)
+	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "card", Email: "a@b.c", UserID: account}, flatPrice)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestGetOrderOwnership(t *testing.T) {
 	acct := fulfilledOrder(t, f, 1, "alice")
 	guest := fulfilledOrder(t, f, 2, "")
 
-	v, err := f.store.GetOrder(ctx, acct.OrderID, orders.Owner{Account: "alice"})
+	v, err := f.store.GetOrder(ctx, acct.OrderID, orders.Owner{UserID: "alice"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,12 +80,12 @@ func TestGetOrderOwnership(t *testing.T) {
 		id string
 		o  orders.Owner
 	}{
-		{acct.OrderID, orders.Owner{Account: "bob"}},
+		{acct.OrderID, orders.Owner{UserID: "bob"}},
 		{acct.OrderID, orders.Owner{}},
-		{guest.OrderID, orders.Owner{Account: "alice"}},
+		{guest.OrderID, orders.Owner{UserID: "alice"}},
 		{guest.OrderID, orders.Owner{Token: acct.AccessToken}},
 		{guest.OrderID, orders.Owner{OrderID: acct.OrderID}},
-		{"o-nope", orders.Owner{Account: "alice"}},
+		{"o-nope", orders.Owner{UserID: "alice"}},
 	}
 	for _, d := range denied {
 		if _, err := f.store.GetOrder(ctx, d.id, d.o); !errors.Is(err, orders.ErrNotFound) {
@@ -109,10 +109,10 @@ func TestGetOrderOwnership(t *testing.T) {
 	if err != nil || len(keys) != 1 || keys[0].ID != acct.keys[0] {
 		t.Fatalf("keys %+v err %v", keys, err)
 	}
-	if _, err := f.store.RevealKey(ctx, guest.keys[0], orders.Owner{Account: "alice"}); !errors.Is(err, orders.ErrNotFound) {
+	if _, err := f.store.RevealKey(ctx, guest.keys[0], orders.Owner{UserID: "alice"}); !errors.Is(err, orders.ErrNotFound) {
 		t.Fatalf("reveal foreign err %v", err)
 	}
-	if _, err := f.store.ReturnKey(ctx, "k-nope", orders.Owner{Account: "alice"}); !errors.Is(err, orders.ErrNotFound) {
+	if _, err := f.store.ReturnKey(ctx, "k-nope", orders.Owner{UserID: "alice"}); !errors.Is(err, orders.ErrNotFound) {
 		t.Fatalf("return unknown err %v", err)
 	}
 }
@@ -121,7 +121,7 @@ func TestCodeHiddenUntilReveal(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	p := fulfilledOrder(t, f, 1, "alice")
-	owner := orders.Owner{Account: "alice"}
+	owner := orders.Owner{UserID: "alice"}
 	v, err := f.store.GetOrder(ctx, p.OrderID, owner)
 	if err != nil {
 		t.Fatal(err)
@@ -169,7 +169,7 @@ func TestReturnRefunds(t *testing.T) {
 		t.Fatalf("available %d, want 3", got)
 	}
 	f.inv.slugs = nil
-	k, err := f.store.ReturnKey(ctx, p.keys[0], orders.Owner{Account: "alice"})
+	k, err := f.store.ReturnKey(ctx, p.keys[0], orders.Owner{UserID: "alice"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestReturnRevealedConflicts(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	p := fulfilledOrder(t, f, 1, "alice")
-	owner := orders.Owner{Account: "alice"}
+	owner := orders.Owner{UserID: "alice"}
 	if _, err := f.store.RevealKey(ctx, p.keys[0], owner); err != nil {
 		t.Fatal(err)
 	}
@@ -202,7 +202,7 @@ func TestRevealReturnedConflicts(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
 	p := fulfilledOrder(t, f, 1, "alice")
-	owner := orders.Owner{Account: "alice"}
+	owner := orders.Owner{UserID: "alice"}
 	if _, err := f.store.ReturnKey(ctx, p.keys[0], owner); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +217,7 @@ func TestRevealReturnedConflicts(t *testing.T) {
 func TestRevealReturnRace(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	owner := orders.Owner{Account: "alice"}
+	owner := orders.Owner{UserID: "alice"}
 	for i := range 50 {
 		addStock(t, f, i)
 		p := fulfilledOrder(t, f, 1, "alice")

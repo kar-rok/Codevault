@@ -1,0 +1,358 @@
+syntax = "proto3";
+
+package codevault.auth.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// AuthStoreService is the storage behind the frontend's Better Auth adapter.
+// Each adapter operation maps to one RPC and one fixed query. Session tokens
+// are hashed server-side; returned sessions carry the hash, never the raw token.
+service AuthStoreService {
+  // CreateUser inserts a user. ALREADY_EXISTS if the id or email is taken.
+  rpc CreateUser(CreateUserRequest) returns (CreateUserResponse);
+  // GetUser returns a user by id or email. NOT_FOUND otherwise.
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+  // UpdateUser changes the set fields of a user. NOT_FOUND if unknown.
+  rpc UpdateUser(UpdateUserRequest) returns (UpdateUserResponse);
+
+  // CreateSession stores a session under the hash of its token.
+  // NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id or token is taken.
+  rpc CreateSession(CreateSessionRequest) returns (CreateSessionResponse);
+  // GetSessionByToken returns the unexpired session for a raw token. NOT_FOUND otherwise.
+  rpc GetSessionByToken(GetSessionByTokenRequest) returns (GetSessionByTokenResponse);
+  // ListSessions returns a user's unexpired sessions.
+  rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse);
+  // UpdateSession changes the set fields of the session for a raw token. NOT_FOUND if unknown.
+  rpc UpdateSession(UpdateSessionRequest) returns (UpdateSessionResponse);
+  // DeleteSession removes a session by id or raw token. Unknown sessions are not an error.
+  rpc DeleteSession(DeleteSessionRequest) returns (DeleteSessionResponse);
+  // DeleteUserSessions removes every session of a user.
+  rpc DeleteUserSessions(DeleteUserSessionsRequest) returns (DeleteUserSessionsResponse);
+
+  // CreateVerification stores a verification value (e.g. a magic-link token).
+  rpc CreateVerification(CreateVerificationRequest) returns (CreateVerificationResponse);
+  // GetVerification returns the latest unexpired verification for an identifier. NOT_FOUND otherwise.
+  rpc GetVerification(GetVerificationRequest) returns (GetVerificationResponse);
+  // DeleteVerification removes verifications by id or identifier and reports
+  // how many it removed; deleted = 1 on an id marks the one successful consume.
+  rpc DeleteVerification(DeleteVerificationRequest) returns (DeleteVerificationResponse);
+
+  // CreateAccount links a provider account to a user.
+  // NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id is taken.
+  rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
+  // ListAccounts returns a user's linked accounts.
+  rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+
+  // CheckEmailRateLimit counts one magic-link request for the address (and the
+  // caller IP, when known) and reports whether it is within the limits.
+  // Fails closed: allowed is false when the limiter store is unavailable.
+  rpc CheckEmailRateLimit(CheckEmailRateLimitRequest) returns (CheckEmailRateLimitResponse);
+}
+
+message User {
+  string id = 1;
+  string name = 2;
+  string email = 3;
+  bool email_verified = 4;
+  // Empty when unset.
+  string image = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+}
+
+// Session is a stored session; token is the SHA-256 hex of the raw token.
+message Session {
+  string id = 1;
+  string user_id = 2;
+  string token = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  string ip_address = 5;
+  string user_agent = 6;
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp updated_at = 8;
+}
+
+message Verification {
+  string id = 1;
+  string identifier = 2;
+  string value = 3;
+  google.protobuf.Timestamp expires_at = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+// Account links a user to a provider; optional fields are empty when unset.
+// access_token, refresh_token, id_token and password are secrets: only the
+// frontend's auth adapter may read them, and they are never logged.
+message Account {
+  string id = 1;
+  string user_id = 2;
+  string account_id = 3;
+  string provider_id = 4;
+  string access_token = 5;
+  string refresh_token = 6;
+  string id_token = 7;
+  google.protobuf.Timestamp access_token_expires_at = 8;
+  google.protobuf.Timestamp refresh_token_expires_at = 9;
+  string scope = 10;
+  string password = 11;
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp updated_at = 13;
+}
+
+message CreateUserRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string name = 2 [(buf.validate.field).string = {
+    max_len: 128
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  string email = 3 [
+    (buf.validate.field).string.email = true,
+    (buf.validate.field).string.max_len = 254
+  ];
+  bool email_verified = 4;
+  // Image URL, or empty.
+  string image = 5 [(buf.validate.field).string = {
+    max_len: 2048
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message GetUserRequest {
+  oneof key {
+    option (buf.validate.oneof).required = true;
+    string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+    string email = 2 [
+      (buf.validate.field).string.email = true,
+      (buf.validate.field).string.max_len = 254
+    ];
+  }
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message UpdateUserRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  optional string name = 2 [(buf.validate.field).string = {
+    max_len: 128
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  optional string email = 3 [
+    (buf.validate.field).string.email = true,
+    (buf.validate.field).string.max_len = 254
+  ];
+  optional bool email_verified = 4;
+  optional string image = 5 [(buf.validate.field).string = {
+    max_len: 2048
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+}
+
+message UpdateUserResponse {
+  User user = 1;
+}
+
+message CreateSessionRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string user_id = 2 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  // Raw session token; stored hashed.
+  string token = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  google.protobuf.Timestamp expires_at = 4 [(buf.validate.field).required = true];
+  // Client IP, or empty.
+  string ip_address = 5 [(buf.validate.field).string = {
+    max_len: 64
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  // Client user agent, or empty.
+  string user_agent = 6 [(buf.validate.field).string = {
+    max_len: 1024
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+}
+
+message CreateSessionResponse {
+  Session session = 1;
+}
+
+message GetSessionByTokenRequest {
+  // Raw session token.
+  string token = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+}
+
+message GetSessionByTokenResponse {
+  Session session = 1;
+}
+
+message ListSessionsRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message ListSessionsResponse {
+  repeated Session sessions = 1;
+}
+
+message UpdateSessionRequest {
+  // Raw session token.
+  string token = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 256
+  }];
+  google.protobuf.Timestamp expires_at = 2;
+  optional string ip_address = 3 [(buf.validate.field).string = {
+    max_len: 64
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  optional string user_agent = 4 [(buf.validate.field).string = {
+    max_len: 1024
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+}
+
+message UpdateSessionResponse {
+  Session session = 1;
+}
+
+message DeleteSessionRequest {
+  oneof key {
+    option (buf.validate.oneof).required = true;
+    string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+    // Raw session token.
+    string token = 2 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 256
+    }];
+  }
+}
+
+message DeleteSessionResponse {
+  // Number of sessions removed (0 or 1).
+  int64 deleted = 1;
+}
+
+message DeleteUserSessionsRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message DeleteUserSessionsResponse {
+  // Number of sessions removed.
+  int64 deleted = 1;
+}
+
+message CreateVerificationRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string identifier = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+  string value = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 2048
+    pattern: "^[^\\x00]+$"
+  }];
+  google.protobuf.Timestamp expires_at = 4 [(buf.validate.field).required = true];
+}
+
+message CreateVerificationResponse {
+  Verification verification = 1;
+}
+
+message GetVerificationRequest {
+  string identifier = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 512
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+}
+
+message GetVerificationResponse {
+  Verification verification = 1;
+}
+
+message DeleteVerificationRequest {
+  oneof key {
+    option (buf.validate.oneof).required = true;
+    string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+    string identifier = 2 [(buf.validate.field).string = {
+      min_len: 1
+      max_len: 512
+      pattern: "^[^\\x00-\\x1f\\x7f]+$"
+    }];
+  }
+}
+
+message DeleteVerificationResponse {
+  // Number of verifications removed. When concurrent callers delete the same
+  // id, only one sees 1: that caller has consumed the verification.
+  int64 deleted = 1;
+}
+
+message CreateAccountRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string user_id = 2 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string account_id = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+  string provider_id = 4 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  // Optional provider fields; empty or unset when absent.
+  string access_token = 5 [(buf.validate.field).string = {
+    max_len: 4096
+    pattern: "^[^\\x00]*$"
+  }];
+  string refresh_token = 6 [(buf.validate.field).string = {
+    max_len: 4096
+    pattern: "^[^\\x00]*$"
+  }];
+  string id_token = 7 [(buf.validate.field).string = {
+    max_len: 8192
+    pattern: "^[^\\x00]*$"
+  }];
+  google.protobuf.Timestamp access_token_expires_at = 8;
+  google.protobuf.Timestamp refresh_token_expires_at = 9;
+  string scope = 10 [(buf.validate.field).string = {
+    max_len: 1024
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  string password = 11 [(buf.validate.field).string = {
+    max_len: 1024
+    pattern: "^[^\\x00]*$"
+  }];
+}
+
+message CreateAccountResponse {
+  Account account = 1;
+}
+
+message ListAccountsRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message ListAccountsResponse {
+  repeated Account accounts = 1;
+}
+
+message CheckEmailRateLimitRequest {
+  string email = 1 [
+    (buf.validate.field).string.email = true,
+    (buf.validate.field).string.max_len = 254
+  ];
+}
+
+message CheckEmailRateLimitResponse {
+  bool allowed = 1;
+}
