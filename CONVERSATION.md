@@ -775,3 +775,11 @@ Issue #44, branch `feat/ISSUE-44`:
 - `README.md`: the mock notice, architecture, stack, credits (the friend's frontend suggestions, other sources), local setup, tests and a repo map.
 - `CLAUDE.md`: agent instructions (skills, commands, git, database, ports, mock-prod and secrets rules).
 - `docs/decisions.md`, kept separate: how the engineer worked with Claude, plus what was cut or turned down and the accepted limits, each with its reason.
+
+## User
+
+Add CODE_OF_CONDUCT and AGENTS.md too; skip CI and push to prod.
+
+## Claude
+
+Issue #46: `CODE_OF_CONDUCT.md`, adapted from Contributor Covenant 2.1, with reports going to the repo owner through GitHub. `AGENTS.md` covers non-Claude agents: CLAUDE.md applies to every agent, the skills are plain Markdown to read directly, it lists the rules that must be followed, and the checks to run before calling something done. Both are linked from the README. Merged to dev and then prod without waiting for CI, as agreed.
