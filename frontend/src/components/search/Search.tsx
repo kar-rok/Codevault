@@ -305,7 +305,7 @@ function Suggestions() {
 // dims the rest of the page.
 export function SearchInline() {
 	const { labels, compact } = useSearch();
-	const { setCompact, root } = useHeaderMode();
+	const { setCompact, root, locked } = useHeaderMode();
 	const slot = useRef<HTMLDivElement>(null);
 	const probe = useRef<HTMLSpanElement>(null);
 	const switchedAt = useRef(0);
@@ -317,7 +317,8 @@ export function SearchInline() {
 	useEffect(() => {
 		const el = slot.current;
 		const header = root.current;
-		if (!el || !header || typeof ResizeObserver === "undefined") return;
+		if (locked || !el || !header || typeof ResizeObserver === "undefined")
+			return;
 		const measure = () => {
 			const width = header.clientWidth;
 			if (width === 0) return;
@@ -338,7 +339,7 @@ export function SearchInline() {
 		observer.observe(header);
 		measure();
 		return () => observer.disconnect();
-	}, [setCompact, root]);
+	}, [setCompact, root, locked]);
 
 	return (
 		<div ref={slot} className="relative min-w-0 flex-1">

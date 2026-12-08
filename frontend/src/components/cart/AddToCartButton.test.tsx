@@ -12,7 +12,7 @@ vi.mock("@/app/actions/cart", () => ({
 describe("AddToCartButton", () => {
 	beforeEach(() => {
 		document.documentElement.lang = "en";
-		addToCart.mockReset().mockResolvedValue({ count: 2 });
+		addToCart.mockReset().mockResolvedValue({ ok: true, count: 2 });
 	});
 
 	it("does nothing when disabled", async () => {
@@ -34,7 +34,7 @@ describe("AddToCartButton", () => {
 			</AddToCartButton>,
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Add" }));
-		expect(addToCart).toHaveBeenCalledWith("x", "S", "modal", "en");
+		expect(addToCart).toHaveBeenCalledWith("x", "S", "modal", "en", false);
 		const dialog = await screen.findByRole("dialog", {
 			name: en.card.added.title,
 		});
@@ -57,7 +57,7 @@ describe("AddToCartButton", () => {
 			</AddToCartButton>,
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Buy" }));
-		expect(addToCart).toHaveBeenCalledWith("x", null, "buy", "en");
+		expect(addToCart).toHaveBeenCalledWith("x", null, "buy", "en", false);
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 });

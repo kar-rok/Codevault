@@ -13,6 +13,7 @@ import {
 	StripeProvider,
 } from "@/components/checkout/StripePayment";
 import { buttonClasses } from "@/components/ui/Button";
+import { PendingLabel } from "@/components/ui/PendingLabel";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PricedCart } from "@/lib/cart/price";
 import { formatEur } from "@/lib/catalog/format";
@@ -193,7 +194,7 @@ export function PaymentForm({
 		>
 			<input type="hidden" name="lang" value={lang} />
 			<input type="hidden" name="nonce" value={nonce} />
-			<fieldset className="flex flex-col gap-2 rounded bg-surface p-5">
+			<fieldset className="panel flex flex-col gap-2">
 				<legend className="float-left mb-3 text-xl font-bold">{p.title}</legend>
 				{methods.map((m) => (
 					<MethodOption
@@ -214,7 +215,7 @@ export function PaymentForm({
 				))}
 			</fieldset>
 			<div className="flex flex-col gap-4">
-				<section className="rounded bg-surface p-5">
+				<section className="panel">
 					<h2 className="text-lg font-bold">{p.orderSummary}</h2>
 					<ul>
 						{cart.lines.map((line) => (
@@ -224,14 +225,13 @@ export function PaymentForm({
 								lang={lang}
 								dict={dict}
 								compact
-								inForm
 								notice={stockNote(short, line.slug, line.vendor, p)}
 							/>
 						))}
 					</ul>
 				</section>
 				{guest && (
-					<label className="flex flex-col gap-1.5 rounded bg-surface p-5 text-xs font-bold text-muted-2">
+					<label className="panel flex flex-col gap-1.5 text-xs font-bold text-muted-2">
 						{p.email}
 						<input
 							type="email"
@@ -260,10 +260,15 @@ export function PaymentForm({
 							lang={lang}
 							ready={ready}
 							label={p.continue}
+							pendingLabel={p.processing}
 							errorText={p.stripeError}
 						/>
 					) : (
-						<SubmitButton ready={ready} label={p.continue} />
+						<SubmitButton
+							ready={ready}
+							label={p.continue}
+							pendingLabel={p.processing}
+						/>
 					)}
 					<p className="text-xs text-muted">{p.terms}</p>
 				</Summary>
@@ -382,15 +387,28 @@ function MockCardFields({
 	);
 }
 
-function SubmitButton({ ready, label }: { ready: boolean; label: string }) {
+function SubmitButton({
+	ready,
+	label,
+	pendingLabel,
+}: {
+	ready: boolean;
+	label: string;
+	pendingLabel: string;
+}) {
 	const { pending } = useFormStatus();
 	return (
 		<button
 			type="submit"
 			disabled={!ready || pending}
+			aria-busy={pending}
 			className={buttonClasses()}
 		>
-			{label}
+			<PendingLabel
+				pending={pending}
+				label={label}
+				pendingLabel={pendingLabel}
+			/>
 		</button>
 	);
 }

@@ -23,6 +23,8 @@ type SiteHeaderProps = {
 	balanceCents?: number | null;
 	/** Server-priced cart for the mini-cart. */
 	cart?: PricedCart;
+	/** The request came from a phone: the header starts compact. */
+	phone?: boolean;
 };
 
 const EMPTY_CART: PricedCart = {
@@ -42,10 +44,11 @@ export function SiteHeader({
 	user,
 	balanceCents = null,
 	cart = EMPTY_CART,
+	phone = false,
 }: SiteHeaderProps) {
 	const h = dict.header;
 	return (
-		<HeaderModeProvider>
+		<HeaderModeProvider phone={phone}>
 			<SearchProvider
 				labels={dict.search}
 				platforms={dict.platforms}

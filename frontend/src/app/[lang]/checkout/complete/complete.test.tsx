@@ -169,6 +169,10 @@ describe("complete page access", () => {
 			"/en/account/tickets",
 		);
 		expect(finishCheckout).toHaveBeenCalledWith(visible.id);
+		expect(screen.getByText(c.waiting).closest(".panel")).not.toBeNull();
+		expect(
+			screen.getByRole("link", { name: c.ticket }).closest(".panel"),
+		).not.toBeNull();
 	});
 
 	it("provider page: only a visible incomplete order", async () => {
@@ -350,7 +354,9 @@ describe("CompleteFlow", () => {
 		});
 		await act(async () => solve?.("cf-token"));
 		expect(verifyHuman).toHaveBeenCalledWith("o-abcdefabcdef", "cf-token");
-		expect(refresh).toHaveBeenCalled();
+		// verifyHuman refreshes the page itself: no second round trip.
+		expect(refresh).not.toHaveBeenCalled();
+		expect(screen.getByText(c.verifying)).toBeInTheDocument();
 		// The refreshed page brings the key cards and the verified flag.
 		rerender(flow(true, <p>KEY CARDS</p>));
 		expect(screen.getByText(c.ready)).toBeInTheDocument();

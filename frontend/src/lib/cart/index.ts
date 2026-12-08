@@ -28,16 +28,21 @@ export async function getCart(): Promise<CartLine[]> {
 	return parseCookie((await cookies()).get(CART_COOKIE)?.value);
 }
 
-async function update(change: (lines: CartLine[]) => CartLine[]) {
+// Returns the cart as written, so callers need not read it back.
+async function update(
+	change: (lines: CartLine[]) => CartLine[],
+): Promise<CartLine[]> {
 	const user = await getSession();
 	if (user) {
-		await setAccountCart(change(await getAccountCart()));
-		return;
+		const next = change(await getAccountCart());
+		await setAccountCart(next);
+		return next;
 	}
 	const jar = await cookies();
 	const next = change(parseCookie(jar.get(CART_COOKIE)?.value));
 	if (next.length === 0) jar.delete(CART_COOKIE);
 	else jar.set(CART_COOKIE, JSON.stringify(next), COOKIE_OPTS);
+	return next;
 }
 
 export const addLine = (slug: string, vendor: string) =>

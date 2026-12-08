@@ -10,6 +10,7 @@ import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { type ReactNode, type RefObject, useRef, useState } from "react";
 import { type StartFailure, startStripePayment } from "@/app/actions/pay";
 import { buttonClasses } from "@/components/ui/Button";
+import { PendingLabel } from "@/components/ui/PendingLabel";
 
 const loaded = new Map<string, Promise<Stripe | null>>();
 
@@ -74,6 +75,7 @@ type PayButtonProps = {
 	lang: string;
 	ready: boolean;
 	label: string;
+	pendingLabel: string;
 	/** Shown when Stripe gives no message of its own. */
 	errorText: string;
 };
@@ -85,6 +87,7 @@ export function StripePayButton({
 	lang,
 	ready,
 	label,
+	pendingLabel,
 	errorText,
 }: PayButtonProps) {
 	const stripe = useStripe();
@@ -133,9 +136,14 @@ export function StripePayButton({
 				type="button"
 				onClick={pay}
 				disabled={!ready || busy || !stripe || !elements}
+				aria-busy={busy}
 				className={buttonClasses()}
 			>
-				{label}
+				<PendingLabel
+					pending={busy}
+					label={label}
+					pendingLabel={pendingLabel}
+				/>
 			</button>
 			{error && (
 				<p aria-live="polite" className="text-sm text-danger">

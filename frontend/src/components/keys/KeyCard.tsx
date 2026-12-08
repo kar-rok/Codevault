@@ -2,7 +2,13 @@
 
 import { Check, Copy, KeyRound, MessageCircleQuestion } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, useTransition } from "react";
+import {
+	useEffect,
+	useOptimistic,
+	useRef,
+	useState,
+	useTransition,
+} from "react";
 import {
 	type KeyClaim,
 	type KeyResult,
@@ -10,6 +16,7 @@ import {
 	revealKey,
 } from "@/app/actions/keys";
 import { Button } from "@/components/ui/Button";
+import { PendingLabel } from "@/components/ui/PendingLabel";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { formatEur } from "@/lib/catalog/format";
 import type { KeyView } from "@/lib/orders/backend";
@@ -40,6 +47,8 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 	const [confirming, setConfirming] = useState(false);
 	const [message, setMessage] = useState("");
 	const [pending, startTransition] = useTransition();
+	// Which press is on its way, shown on the pressed button until it settles.
+	const [working, setWorking] = useOptimistic<"reveal" | "return" | null>(null);
 	const amount = formatEur(key.refundCents);
 
 	useEffect(() => {
@@ -76,6 +85,7 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 	function run(action: typeof revealKey, onOk: Phase) {
 		setMessage("");
 		startTransition(async () => {
+			setWorking(action === revealKey ? "reveal" : "return");
 			try {
 				settle(await action(key.id, owner), onOk);
 			} catch {
@@ -113,7 +123,11 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 							disabled={pending}
 							onClick={() => run(returnKey, "returned")}
 						>
-							{labels.retryRefund}
+							<PendingLabel
+								pending={working === "return"}
+								label={labels.retryRefund}
+								pendingLabel={labels.returning}
+							/>
 						</Button>
 					</div>
 				) : (
@@ -129,14 +143,22 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 							disabled={pending}
 							onClick={() => run(revealKey, "revealing")}
 						>
-							{labels.reveal}
+							<PendingLabel
+								pending={working === "reveal"}
+								label={labels.reveal}
+								pendingLabel={labels.revealing}
+							/>
 						</Button>
 						<Button
 							variant="outline"
 							disabled={pending}
 							onClick={() => setConfirming(true)}
 						>
-							{labels.return}
+							<PendingLabel
+								pending={working === "return"}
+								label={labels.return}
+								pendingLabel={labels.returning}
+							/>
 						</Button>
 					</div>
 				</>

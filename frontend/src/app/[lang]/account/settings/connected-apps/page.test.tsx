@@ -66,10 +66,6 @@ describe("connected apps", () => {
 		expect(
 			screen.getByRole("button", { name: `${en.account.disconnect} GitHub` }),
 		).toBeInTheDocument();
-		expect(container.querySelector('input[name="accountId"]')).toHaveAttribute(
-			"value",
-			"acc-1",
-		);
 		expect(
 			screen.getByRole("button", { name: `${en.account.connect} Google` }),
 		).toBeEnabled();

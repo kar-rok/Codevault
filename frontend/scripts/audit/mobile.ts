@@ -1,6 +1,7 @@
 // Mobile pass on the audit build with the installed Chrome (playwright-core,
 // no browser download): no sideways scroll at 360/390/768 px on any crawled
-// route, a full-page screenshot of each, and the touch flows at 390 px.
+// route, a full-page screenshot of each, the touch flows at 390 px, and a
+// Samsung phone with small text (phone mode, compact header, mock banner).
 // Needs .audit/links.json from links.ts. Usage: bun scripts/audit/mobile.ts
 import { mkdirSync } from "node:fs";
 import { type Browser, chromium, type Page } from "playwright-core";
@@ -29,11 +30,13 @@ async function newPage(
 	width: number,
 	height: number,
 	cookies: Record<string, string>,
+	userAgent?: string,
 ) {
 	const context = await ctx.browser.newContext({
 		viewport: { width, height },
 		isMobile: width < 768,
 		hasTouch: true,
+		userAgent,
 	});
 	await context.addCookies(
 		Object.entries(cookies).map(([name, value]) => ({
@@ -132,6 +135,66 @@ function clippedElements(vw: number): string[] {
 	});
 }
 
+// Samsung Internet on a Galaxy S25 FE, with "small" text: the case where the
+// search placeholder fit and the header went desktop on a phone.
+const SAMSUNG =
+	"Mozilla/5.0 (Linux; Android 15; SM-S731B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/28.0 Chrome/130.0.0.0 Mobile Safari/537.36";
+const PHONE = { width: 412, height: 915 };
+
+async function phonePass(ctx: Ctx): Promise<string[]> {
+	const failures: string[] = [];
+	const { width, height } = PHONE;
+	// Each payment visit holds the cart's keys, and the seed has five per
+	// offer: one more hold here would sell the audited product out before
+	// Lighthouse runs. The other passes already cover the payment page.
+	const targets = overflowTargets().filter(
+		(t) => !(t.cart && t.path.includes("/payment")),
+	);
+	for (const { path, signedIn, cart } of targets) {
+		const page = await newPage(
+			ctx,
+			width,
+			height,
+			{
+				...(signedIn && { "better-auth.session_token": ctx.session }),
+				...(cart && { [cartName]: cartValue }),
+			},
+			SAMSUNG,
+		);
+		await page.addInitScript(() => {
+			document.addEventListener("DOMContentLoaded", () => {
+				document.documentElement.style.fontSize = "87.5%";
+			});
+		});
+		await page.goto(AUDIT.base + path, { waitUntil: "networkidle" });
+		const state = await page.evaluate(() => ({
+			device: document.documentElement.dataset.device ?? "",
+			compact:
+				document
+					.querySelector("[data-compact]")
+					?.getAttribute("data-compact") ?? "none",
+			banner: document.querySelectorAll('[role="note"]').length,
+			scroll: document.documentElement.scrollWidth,
+		}));
+		const at = `phone ${path}`;
+		if (state.device !== "phone")
+			failures.push(`${at}: data-device is "${state.device}"`);
+		if (state.compact !== "true" && state.compact !== "none")
+			failures.push(`${at}: header data-compact is ${state.compact}`);
+		if (!state.banner) failures.push(`${at}: no mock banner`);
+		if (state.scroll > width)
+			failures.push(`${at}: scrollWidth ${state.scroll} > ${width}`);
+		for (const el of await page.evaluate(clippedElements, width))
+			failures.push(`${at}: cut off at the edge: ${el}`);
+		await page.screenshot({
+			path: `${SHOTS}phone-${signedIn ? "in-" : ""}${cart ? "cart-" : ""}${slugOf(path)}.png`,
+			fullPage: true,
+		});
+		await page.context().close();
+	}
+	return failures;
+}
+
 type Flow = { name: string; run: (page: Page) => Promise<void> };
 
 const FLOWS: (Flow & { signedIn?: boolean })[] = [
@@ -215,7 +278,11 @@ async function main() {
 	const browser = await chromium.launch({ executablePath: AUDIT.chrome });
 	try {
 		const ctx = { browser, session };
-		const failures = [...(await overflowPass(ctx)), ...(await flowPass(ctx))];
+		const failures = [
+			...(await overflowPass(ctx)),
+			...(await phonePass(ctx)),
+			...(await flowPass(ctx)),
+		];
 		for (const f of failures) console.log(`FAIL ${f}`);
 		console.log(
 			`mobile: ${failures.length} failure(s); screenshots in ${SHOTS}`,

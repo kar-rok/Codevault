@@ -1,4 +1,5 @@
 import {
+	act,
 	cleanup,
 	render,
 	screen,
@@ -253,6 +254,48 @@ describe("payment page", () => {
 		expect(startStripePayment).toHaveBeenCalledTimes(1);
 	});
 
+	it("pressing pay shows its pending state until the server answers", async () => {
+		stripeKeys = { publishableKey: "pk_test_page" };
+		signIn();
+		let started: (v: unknown) => void = () => {};
+		startStripePayment.mockImplementation(
+			() => new Promise((resolve) => (started = resolve)),
+		);
+		await show();
+		await userEvent.click(radio(/Card & more/));
+		await waitFor(() => expect(cont()).toBeEnabled());
+		await userEvent.click(cont());
+		const busy = await screen.findByRole("button", { name: p.processing });
+		expect(busy).toBeDisabled();
+		expect(busy).toHaveAttribute("aria-busy", "true");
+		await act(async () =>
+			started({ ok: true, clientSecret: "pi_1_secret_2", orderId: "o-1" }),
+		);
+		expect(
+			await screen.findByText("Your card was declined."),
+		).toBeInTheDocument();
+		expect(cont()).toBeEnabled();
+	});
+
+	it("the mock card's Continue shows pending while the form submits", async () => {
+		signIn();
+		const { payOrder } = await import("@/app/actions/pay");
+		vi.mocked(payOrder).mockImplementationOnce(() => new Promise(() => {}));
+		await show();
+		await userEvent.click(radio(/Card & more/));
+		await userEvent.type(
+			screen.getByLabelText(p.cardNumber),
+			"4242 4242 4242 4242",
+		);
+		await userEvent.type(screen.getByLabelText(p.cardName), "Test User");
+		await userEvent.type(screen.getByLabelText(p.cardExp), "12/30");
+		await userEvent.type(screen.getByLabelText(p.cardCvc), "123");
+		await userEvent.click(cont());
+		expect(
+			await screen.findByRole("button", { name: p.processing }),
+		).toBeDisabled();
+	});
+
 	it("bank fee updates the total", async () => {
 		signIn();
 		await show();
@@ -287,6 +330,20 @@ describe("payment page", () => {
 	});
 });
 
+describe("payment panels", () => {
+	it("methods, items and summary sit on panels", async () => {
+		cart = pricedCart([pricedLine()]);
+		session = null;
+		await show();
+		for (const name of [p.title, p.orderSummary, en.checkout.summary]) {
+			const heading =
+				screen.queryByRole("heading", { name }) ??
+				screen.getByRole("group", { name });
+			expect(heading.closest(".panel")).not.toBeNull();
+		}
+	});
+});
+
 describe("payment summary lines", () => {
 	it("keep their quantity and remove buttons without nesting forms", async () => {
 		cart = pricedCart([pricedLine()]);
@@ -296,10 +353,11 @@ describe("payment summary lines", () => {
 		expect(container.querySelectorAll("form form")).toHaveLength(0);
 		const c = en.checkout;
 		for (const name of [c.increase, c.remove]) {
-			const button = screen.getByRole("button", { name });
-			// Submits its own action, skipping the payment form's validation.
-			expect(button).toHaveAttribute("formnovalidate");
-			expect(button.closest("form")).not.toBeNull();
+			// Plain buttons: they must not submit the payment form.
+			expect(screen.getByRole("button", { name })).toHaveAttribute(
+				"type",
+				"button",
+			);
 		}
 	});
 });

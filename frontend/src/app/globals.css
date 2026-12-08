@@ -4,6 +4,10 @@
 /* Pointer devices only; touch keeps static states (e.g. card actions visible). */
 @custom-variant can-hover (@media (hover: hover));
 
+/* Phones (html data-device, set by the layout or PhoneDetect) at any width
+   or text size. */
+@custom-variant phone (&:where([data-device="phone"] *));
+
 @utility scrollbar-none {
 	scrollbar-width: none;
 	&::-webkit-scrollbar {
@@ -13,6 +17,11 @@
 
 body {
 	@apply bg-bg-1 text-foreground font-sans;
+}
+
+/* Card panel on the page background (checkout items, summaries). */
+@utility panel {
+	@apply rounded border border-surface-2 bg-bg-2 p-5;
 }
 
 /* Side padding for content; width rules live in tokens.css (--gutter). */
@@ -67,4 +76,11 @@ body {
 			@slot;
 		}
 	}
+}
+
+/* Phones get wider edges than any breakpoint gives, header included. Unlayered,
+   so it beats the header-mode utility's compact gutter. */
+[data-device="phone"],
+[data-device="phone"] .header-mode {
+	--gutter: 1rem;
 }

@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 import { authEnv } from "@/lib/auth/auth-env";
 import {
@@ -32,5 +33,8 @@ export async function verifyHuman(
 		maxAge: HUMAN_TTL_MS / 1000,
 		path: "/",
 	});
+	// The keys render on the server once the cookie is set; refreshing here
+	// saves the browser a second round trip.
+	refresh();
 	return { ok: true };
 }

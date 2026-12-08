@@ -1,7 +1,7 @@
 "use server";
 
 import { Code, ConnectError } from "@connectrpc/connect";
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type Stripe from "stripe";
@@ -266,7 +266,9 @@ export async function finishCheckout(orderId: string) {
 	jar.delete(LAST_TOKEN_COOKIE);
 	jar.delete(DISCOUNT_COOKIE);
 	await clearCart();
-	revalidatePath("/", "layout");
+	// The current page and its layout (header cart) re-render; other pages
+	// are rendered fresh on the next visit anyway.
+	refresh();
 }
 
 // Settles, or redirects to where a failed settle leaves the buyer: a conflict

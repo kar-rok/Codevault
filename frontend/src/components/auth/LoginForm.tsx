@@ -8,7 +8,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { authClient } from "@/lib/auth/auth-client";
 import type { OAuthProvider } from "@/lib/auth/auth-env";
-import { isDemoEmail } from "@/lib/auth/demo-account";
+import { DEMO_EMAIL, isDemoEmail } from "@/lib/auth/demo-account";
 import { safeNext } from "@/lib/auth/next-path";
 
 type Props = {
@@ -145,6 +145,7 @@ export function LoginForm({
 					maxLength={254}
 					className="h-10 rounded-control border border-white/20 bg-bg-1 px-3"
 				/>
+				<MockAccountNote template={labels.mockNote} />
 				<Turnstile siteKey={turnstileSiteKey} ref={widget} />
 				<button
 					type="submit"
@@ -181,5 +182,17 @@ export function LoginForm({
 				{register ? labels.toLogin : labels.toRegister}
 			</Link>
 		</div>
+	);
+}
+
+// "Try {email}: …" with the demo address set as code.
+function MockAccountNote({ template }: { template: string }) {
+	const [before, after = ""] = template.split("{email}");
+	return (
+		<p className="text-xs text-muted">
+			{before}
+			<code className="font-mono text-foreground">{DEMO_EMAIL}</code>
+			{after}
+		</p>
 	);
 }

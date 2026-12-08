@@ -46,7 +46,7 @@ vi.mock("next/headers", () => ({
 	}),
 	headers: async () => new Headers({ origin: "http://shop.test" }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
 	redirect: (to: string) => {
 		throw new Error(`REDIRECT ${to}`);

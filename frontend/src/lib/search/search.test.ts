@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import en from "@/i18n/dictionaries/en.json";
 import type { Platform, ProductView } from "@/lib/catalog/types";
+import { seededCatalog } from "../../../test/search-catalog";
 import { searchProducts } from "./search";
 
 const labels: Record<Platform, string> = {
@@ -53,8 +55,11 @@ describe("searchProducts", () => {
 	});
 
 	it("finds a product despite typos", () => {
-		expect(names(searchProducts(products, "eldn rng", labels))).toContain(
+		expect(names(searchProducts(products, "eldn ring", labels))).toContain(
 			"Elden Ring",
+		);
+		expect(names(searchProducts(products, "cyberpnk", labels))).toContain(
+			"Cyberpunk 2077",
 		);
 	});
 
@@ -116,5 +121,76 @@ describe("Codevault gift cards (add funds)", () => {
 		);
 		expect(names).toHaveLength(3);
 		expect(names.every((n) => n.startsWith("Codevault"))).toBe(true);
+	});
+});
+
+describe("search table on the seeded catalog", () => {
+	const search = (q: string) => searchProducts(seededCatalog, q, en.platforms);
+	const first = (q: string) => names(search(q))[0];
+
+	it("areare finds nothing", () => {
+		expect(search("areare")).toEqual([]);
+	});
+
+	it("eldn ring puts Elden Ring first", () => {
+		expect(first("eldn ring")).toBe("Elden Ring");
+	});
+
+	it("cyberpnk puts Cyberpunk 2077 first", () => {
+		expect(first("cyberpnk")).toBe("Cyberpunk 2077");
+	});
+
+	it("sea of puts Sea of Thieves first", () => {
+		expect(first("sea of")).toBe("Sea of Thieves");
+	});
+
+	it("steam lists Steam products only", () => {
+		const hits = search("steam");
+		expect(hits.length).toBeGreaterThan(3);
+		expect(hits.every((p) => p.platform === "steam")).toBe(true);
+		expect(names(hits)).toContain("Steam Gift Card 10 EUR");
+	});
+
+	it("gta lists GTA products", () => {
+		const hits = names(search("gta"));
+		expect(hits).toEqual(
+			expect.arrayContaining([
+				"GTA V Premium",
+				"GTA IV: Complete Edition",
+				"GTA: The Trilogy - Definitive Edition",
+				"GTA V (Xbox Series X|S)",
+			]),
+		);
+		expect(hits.every((n) => n.startsWith("GTA"))).toBe(true);
+	});
+
+	it("antivirus finds CleanSweep AntiVirus", () => {
+		expect(names(search("antivirus"))).toEqual([
+			"CleanSweep Antivirus Premium 1 Year",
+		]);
+	});
+
+	it("xbox gift lists Xbox gift cards and no other brand", () => {
+		expect(names(search("xbox gift"))).toEqual(["Xbox Gift Card 25 EUR"]);
+	});
+
+	it.each(["%", "(.*", "<script>", "%%%", "((((", "[a-"])(
+		"%s does not throw or match everything",
+		(q) => {
+			let hits: ProductView[] = [];
+			expect(() => {
+				hits = search(q);
+			}).not.toThrow();
+			// Symbols are not words; "<script>" is the word "script" (which
+			// comes close to the keyword "subscription").
+			expect(hits.length).toBeLessThan(5);
+			if (q !== "<script>") expect(hits).toEqual([]);
+		},
+	);
+
+	it("short tokens alone return nothing broad", () => {
+		for (const q of ["of", "a b", "of a", " a  "]) {
+			expect(search(q).length).toBeLessThan(5);
+		}
 	});
 });

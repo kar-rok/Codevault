@@ -5,6 +5,7 @@ import type {
 	ProductPageView,
 } from "@/lib/catalog/types";
 import type { CartLine } from "./line";
+import { summarize } from "./summary";
 
 export type PricedLine = CartLine & {
 	name: string;
@@ -60,12 +61,5 @@ export async function priceCart(
 			lineCents: unitCents * line.qty,
 		};
 	});
-	const ok = priced.filter((l) => l.available);
-	return {
-		lines: priced,
-		count: ok.reduce((n, l) => n + l.qty, 0),
-		subtotalCents: ok.reduce((n, l) => n + l.lineCents, 0),
-		hasUnavailable: ok.length < priced.length,
-		vendors: [...new Set(ok.map((l) => l.vendor))],
-	};
+	return summarize(priced);
 }
