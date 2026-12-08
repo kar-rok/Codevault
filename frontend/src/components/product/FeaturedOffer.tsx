@@ -40,7 +40,8 @@ export function FeaturedOffer({
 			<div className="flex flex-col gap-1">
 				{offer.discountPercent > 0 && (
 					<p className="flex items-center gap-2 text-sm">
-						<s className="text-muted">{offer.original}</s>
+						{/* muted-2: plain muted is too faint on surface-2. */}
+						<s className="text-muted-2">{offer.original}</s>
 						<span className="font-bold text-success">
 							-{offer.discountPercent}%
 						</span>

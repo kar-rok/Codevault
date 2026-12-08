@@ -43,6 +43,37 @@ service AuthStoreService {
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   // ListAccounts returns a user's linked accounts.
   rpc ListAccounts(ListAccountsRequest) returns (ListAccountsResponse);
+  // FindAccountsByProvider returns at most two accounts for a provider and
+  // provider account id (two means the data is inconsistent).
+  rpc FindAccountsByProvider(FindAccountsByProviderRequest) returns (FindAccountsByProviderResponse);
+  // GetAccount returns an account by id. NOT_FOUND otherwise.
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+  // UpdateAccount changes the set fields of an account. NOT_FOUND if unknown.
+  rpc UpdateAccount(UpdateAccountRequest) returns (UpdateAccountResponse);
+  // DeleteAccount unlinks an account by id. Unknown accounts are not an error.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+
+  // CreateTwoFactor stores a user's TOTP secret and backup codes.
+  // NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id is taken.
+  rpc CreateTwoFactor(CreateTwoFactorRequest) returns (CreateTwoFactorResponse);
+  // GetTwoFactorByUser returns a user's two-factor row. NOT_FOUND otherwise.
+  rpc GetTwoFactorByUser(GetTwoFactorByUserRequest) returns (GetTwoFactorByUserResponse);
+  // GetTwoFactor returns a two-factor row by id, optionally only when the
+  // guards hold. NOT_FOUND otherwise.
+  rpc GetTwoFactor(GetTwoFactorRequest) returns (GetTwoFactorResponse);
+  // UpdateTwoFactor changes a two-factor row in one statement, only when the
+  // guards hold, so counters and backup codes change atomically. NOT_FOUND
+  // when the row is unknown or a guard fails.
+  rpc UpdateTwoFactor(UpdateTwoFactorRequest) returns (UpdateTwoFactorResponse);
+  // DeleteTwoFactor removes a user's two-factor rows.
+  rpc DeleteTwoFactor(DeleteTwoFactorRequest) returns (DeleteTwoFactorResponse);
+
+  // ProvisionDemoUser gives a fresh demo user its starting wallet credit and
+  // welcome ticket. Does nothing for a real user or one already provisioned.
+  rpc ProvisionDemoUser(ProvisionDemoUserRequest) returns (ProvisionDemoUserResponse);
+  // DeleteDemoUser releases a demo user's keys and deletes the user. Does
+  // nothing for a real user.
+  rpc DeleteDemoUser(DeleteDemoUserRequest) returns (DeleteDemoUserResponse);
 
   // CheckEmailRateLimit counts one magic-link request for the address (and the
   // caller IP, when known) and reports whether it is within the limits.
@@ -59,6 +90,9 @@ message User {
   string image = 5;
   google.protobuf.Timestamp created_at = 6;
   google.protobuf.Timestamp updated_at = 7;
+  bool two_factor_enabled = 8;
+  // Set only for a temporary demo user: when it is deleted.
+  google.protobuf.Timestamp demo_expires_at = 9;
 }
 
 // Session is a stored session; token is the SHA-256 hex of the raw token.
@@ -117,6 +151,8 @@ message CreateUserRequest {
     max_len: 2048
     pattern: "^[^\\x00-\\x1f\\x7f]*$"
   }];
+  // Set only when creating a temporary demo user.
+  google.protobuf.Timestamp demo_expires_at = 6;
 }
 
 message CreateUserResponse {
@@ -153,6 +189,7 @@ message UpdateUserRequest {
     max_len: 2048
     pattern: "^[^\\x00-\\x1f\\x7f]*$"
   }];
+  optional bool two_factor_enabled = 6;
 }
 
 message UpdateUserResponse {
@@ -344,6 +381,175 @@ message ListAccountsRequest {
 
 message ListAccountsResponse {
   repeated Account accounts = 1;
+}
+
+message FindAccountsByProviderRequest {
+  string provider_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string account_id = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 255
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+}
+
+message FindAccountsByProviderResponse {
+  repeated Account accounts = 1;
+}
+
+message GetAccountRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message GetAccountResponse {
+  Account account = 1;
+}
+
+message UpdateAccountRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  optional string access_token = 2 [(buf.validate.field).string = {
+    max_len: 4096
+    pattern: "^[^\\x00]*$"
+  }];
+  optional string refresh_token = 3 [(buf.validate.field).string = {
+    max_len: 4096
+    pattern: "^[^\\x00]*$"
+  }];
+  optional string id_token = 4 [(buf.validate.field).string = {
+    max_len: 8192
+    pattern: "^[^\\x00]*$"
+  }];
+  google.protobuf.Timestamp access_token_expires_at = 5;
+  google.protobuf.Timestamp refresh_token_expires_at = 6;
+  optional string scope = 7 [(buf.validate.field).string = {
+    max_len: 1024
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+}
+
+message UpdateAccountResponse {
+  Account account = 1;
+}
+
+message DeleteAccountRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message DeleteAccountResponse {
+  // Number of accounts removed (0 or 1).
+  int64 deleted = 1;
+}
+
+// TwoFactor holds a user's TOTP secret and backup codes, both encrypted by
+// Better Auth. Only the frontend's auth adapter may read them.
+message TwoFactor {
+  string id = 1;
+  string user_id = 2;
+  string secret = 3;
+  string backup_codes = 4;
+  bool verified = 5;
+  int32 failed_verification_count = 6;
+  google.protobuf.Timestamp locked_until = 7;
+}
+
+message CreateTwoFactorRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string user_id = 2 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  string secret = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1024
+    pattern: "^[^\\x00]+$"
+  }];
+  string backup_codes = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 8192
+    pattern: "^[^\\x00]+$"
+  }];
+  bool verified = 5;
+}
+
+message CreateTwoFactorResponse {
+  TwoFactor two_factor = 1;
+}
+
+message GetTwoFactorByUserRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message GetTwoFactorByUserResponse {
+  TwoFactor two_factor = 1;
+}
+
+// TwoFactorGuard narrows a lookup or update to a row in an expected state;
+// unset fields do not constrain.
+message TwoFactorGuard {
+  optional string backup_codes = 1 [(buf.validate.field).string = {
+    max_len: 8192
+    pattern: "^[^\\x00]*$"
+  }];
+  optional int32 min_failed_verification_count = 2 [(buf.validate.field).int32.gte = 0];
+  // Matches rows locked until at most this time.
+  google.protobuf.Timestamp locked_until_not_after = 3;
+}
+
+message GetTwoFactorRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  TwoFactorGuard guard = 2;
+}
+
+message GetTwoFactorResponse {
+  TwoFactor two_factor = 1;
+}
+
+message UpdateTwoFactorRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  TwoFactorGuard guard = 2;
+  optional string secret = 3 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 1024
+    pattern: "^[^\\x00]+$"
+  }];
+  optional string backup_codes = 4 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 8192
+    pattern: "^[^\\x00]+$"
+  }];
+  optional bool verified = 5;
+  // Replaces the counter before the increment is added.
+  optional int32 failed_verification_count = 6 [(buf.validate.field).int32.gte = 0];
+  int32 failed_verification_increment = 7 [(buf.validate.field).int32 = {
+    gte: 0
+    lte: 1
+  }];
+  google.protobuf.Timestamp locked_until = 8;
+  // Clears locked_until; wins over locked_until.
+  bool clear_locked_until = 9;
+}
+
+message UpdateTwoFactorResponse {
+  TwoFactor two_factor = 1;
+}
+
+message DeleteTwoFactorRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message DeleteTwoFactorResponse {
+  int64 deleted = 1;
+}
+
+message ProvisionDemoUserRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message ProvisionDemoUserResponse {}
+
+message DeleteDemoUserRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+}
+
+message DeleteDemoUserResponse {
+  // Number of users removed (0 or 1).
+  int64 deleted = 1;
 }
 
 message CheckEmailRateLimitRequest {

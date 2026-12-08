@@ -1,7 +1,7 @@
 import { Gift } from "lucide-react";
+import { RedeemForm } from "@/components/account/RedeemForm";
 import { accountContext, PageHeader } from "../../shared";
 
-// TODO(balance): redeem codes into the wallet.
 export default async function RedeemPage({
 	params,
 }: PageProps<"/[lang]/account/balance/redeem">) {
@@ -15,27 +15,7 @@ export default async function RedeemPage({
 				</span>
 				<h2 className="mb-2 text-3xl font-extrabold">{t.redeemTitle}</h2>
 				<p className="mb-8 text-muted">{t.redeemLead}</p>
-				<form className="flex w-full max-w-md flex-col gap-4">
-					<label
-						htmlFor="gift-code"
-						className="text-xs font-bold uppercase text-muted"
-					>
-						{t.redeemCode}
-					</label>
-					<input
-						id="gift-code"
-						name="code"
-						autoComplete="off"
-						className="h-11 rounded-control border border-white/30 bg-bg-2 px-3"
-					/>
-					<button
-						type="submit"
-						disabled
-						className="h-11 rounded-control bg-primary text-sm font-bold text-primary-foreground disabled:opacity-60"
-					>
-						{t.apply}
-					</button>
-				</form>
+				<RedeemForm t={t} />
 			</div>
 		</>
 	);

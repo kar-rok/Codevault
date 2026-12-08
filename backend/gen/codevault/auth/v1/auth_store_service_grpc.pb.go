@@ -19,21 +19,32 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AuthStoreService_CreateUser_FullMethodName          = "/codevault.auth.v1.AuthStoreService/CreateUser"
-	AuthStoreService_GetUser_FullMethodName             = "/codevault.auth.v1.AuthStoreService/GetUser"
-	AuthStoreService_UpdateUser_FullMethodName          = "/codevault.auth.v1.AuthStoreService/UpdateUser"
-	AuthStoreService_CreateSession_FullMethodName       = "/codevault.auth.v1.AuthStoreService/CreateSession"
-	AuthStoreService_GetSessionByToken_FullMethodName   = "/codevault.auth.v1.AuthStoreService/GetSessionByToken"
-	AuthStoreService_ListSessions_FullMethodName        = "/codevault.auth.v1.AuthStoreService/ListSessions"
-	AuthStoreService_UpdateSession_FullMethodName       = "/codevault.auth.v1.AuthStoreService/UpdateSession"
-	AuthStoreService_DeleteSession_FullMethodName       = "/codevault.auth.v1.AuthStoreService/DeleteSession"
-	AuthStoreService_DeleteUserSessions_FullMethodName  = "/codevault.auth.v1.AuthStoreService/DeleteUserSessions"
-	AuthStoreService_CreateVerification_FullMethodName  = "/codevault.auth.v1.AuthStoreService/CreateVerification"
-	AuthStoreService_GetVerification_FullMethodName     = "/codevault.auth.v1.AuthStoreService/GetVerification"
-	AuthStoreService_DeleteVerification_FullMethodName  = "/codevault.auth.v1.AuthStoreService/DeleteVerification"
-	AuthStoreService_CreateAccount_FullMethodName       = "/codevault.auth.v1.AuthStoreService/CreateAccount"
-	AuthStoreService_ListAccounts_FullMethodName        = "/codevault.auth.v1.AuthStoreService/ListAccounts"
-	AuthStoreService_CheckEmailRateLimit_FullMethodName = "/codevault.auth.v1.AuthStoreService/CheckEmailRateLimit"
+	AuthStoreService_CreateUser_FullMethodName             = "/codevault.auth.v1.AuthStoreService/CreateUser"
+	AuthStoreService_GetUser_FullMethodName                = "/codevault.auth.v1.AuthStoreService/GetUser"
+	AuthStoreService_UpdateUser_FullMethodName             = "/codevault.auth.v1.AuthStoreService/UpdateUser"
+	AuthStoreService_CreateSession_FullMethodName          = "/codevault.auth.v1.AuthStoreService/CreateSession"
+	AuthStoreService_GetSessionByToken_FullMethodName      = "/codevault.auth.v1.AuthStoreService/GetSessionByToken"
+	AuthStoreService_ListSessions_FullMethodName           = "/codevault.auth.v1.AuthStoreService/ListSessions"
+	AuthStoreService_UpdateSession_FullMethodName          = "/codevault.auth.v1.AuthStoreService/UpdateSession"
+	AuthStoreService_DeleteSession_FullMethodName          = "/codevault.auth.v1.AuthStoreService/DeleteSession"
+	AuthStoreService_DeleteUserSessions_FullMethodName     = "/codevault.auth.v1.AuthStoreService/DeleteUserSessions"
+	AuthStoreService_CreateVerification_FullMethodName     = "/codevault.auth.v1.AuthStoreService/CreateVerification"
+	AuthStoreService_GetVerification_FullMethodName        = "/codevault.auth.v1.AuthStoreService/GetVerification"
+	AuthStoreService_DeleteVerification_FullMethodName     = "/codevault.auth.v1.AuthStoreService/DeleteVerification"
+	AuthStoreService_CreateAccount_FullMethodName          = "/codevault.auth.v1.AuthStoreService/CreateAccount"
+	AuthStoreService_ListAccounts_FullMethodName           = "/codevault.auth.v1.AuthStoreService/ListAccounts"
+	AuthStoreService_FindAccountsByProvider_FullMethodName = "/codevault.auth.v1.AuthStoreService/FindAccountsByProvider"
+	AuthStoreService_GetAccount_FullMethodName             = "/codevault.auth.v1.AuthStoreService/GetAccount"
+	AuthStoreService_UpdateAccount_FullMethodName          = "/codevault.auth.v1.AuthStoreService/UpdateAccount"
+	AuthStoreService_DeleteAccount_FullMethodName          = "/codevault.auth.v1.AuthStoreService/DeleteAccount"
+	AuthStoreService_CreateTwoFactor_FullMethodName        = "/codevault.auth.v1.AuthStoreService/CreateTwoFactor"
+	AuthStoreService_GetTwoFactorByUser_FullMethodName     = "/codevault.auth.v1.AuthStoreService/GetTwoFactorByUser"
+	AuthStoreService_GetTwoFactor_FullMethodName           = "/codevault.auth.v1.AuthStoreService/GetTwoFactor"
+	AuthStoreService_UpdateTwoFactor_FullMethodName        = "/codevault.auth.v1.AuthStoreService/UpdateTwoFactor"
+	AuthStoreService_DeleteTwoFactor_FullMethodName        = "/codevault.auth.v1.AuthStoreService/DeleteTwoFactor"
+	AuthStoreService_ProvisionDemoUser_FullMethodName      = "/codevault.auth.v1.AuthStoreService/ProvisionDemoUser"
+	AuthStoreService_DeleteDemoUser_FullMethodName         = "/codevault.auth.v1.AuthStoreService/DeleteDemoUser"
+	AuthStoreService_CheckEmailRateLimit_FullMethodName    = "/codevault.auth.v1.AuthStoreService/CheckEmailRateLimit"
 )
 
 // AuthStoreServiceClient is the client API for AuthStoreService service.
@@ -75,6 +86,35 @@ type AuthStoreServiceClient interface {
 	CreateAccount(ctx context.Context, in *CreateAccountRequest, opts ...grpc.CallOption) (*CreateAccountResponse, error)
 	// ListAccounts returns a user's linked accounts.
 	ListAccounts(ctx context.Context, in *ListAccountsRequest, opts ...grpc.CallOption) (*ListAccountsResponse, error)
+	// FindAccountsByProvider returns at most two accounts for a provider and
+	// provider account id (two means the data is inconsistent).
+	FindAccountsByProvider(ctx context.Context, in *FindAccountsByProviderRequest, opts ...grpc.CallOption) (*FindAccountsByProviderResponse, error)
+	// GetAccount returns an account by id. NOT_FOUND otherwise.
+	GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*GetAccountResponse, error)
+	// UpdateAccount changes the set fields of an account. NOT_FOUND if unknown.
+	UpdateAccount(ctx context.Context, in *UpdateAccountRequest, opts ...grpc.CallOption) (*UpdateAccountResponse, error)
+	// DeleteAccount unlinks an account by id. Unknown accounts are not an error.
+	DeleteAccount(ctx context.Context, in *DeleteAccountRequest, opts ...grpc.CallOption) (*DeleteAccountResponse, error)
+	// CreateTwoFactor stores a user's TOTP secret and backup codes.
+	// NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id is taken.
+	CreateTwoFactor(ctx context.Context, in *CreateTwoFactorRequest, opts ...grpc.CallOption) (*CreateTwoFactorResponse, error)
+	// GetTwoFactorByUser returns a user's two-factor row. NOT_FOUND otherwise.
+	GetTwoFactorByUser(ctx context.Context, in *GetTwoFactorByUserRequest, opts ...grpc.CallOption) (*GetTwoFactorByUserResponse, error)
+	// GetTwoFactor returns a two-factor row by id, optionally only when the
+	// guards hold. NOT_FOUND otherwise.
+	GetTwoFactor(ctx context.Context, in *GetTwoFactorRequest, opts ...grpc.CallOption) (*GetTwoFactorResponse, error)
+	// UpdateTwoFactor changes a two-factor row in one statement, only when the
+	// guards hold, so counters and backup codes change atomically. NOT_FOUND
+	// when the row is unknown or a guard fails.
+	UpdateTwoFactor(ctx context.Context, in *UpdateTwoFactorRequest, opts ...grpc.CallOption) (*UpdateTwoFactorResponse, error)
+	// DeleteTwoFactor removes a user's two-factor rows.
+	DeleteTwoFactor(ctx context.Context, in *DeleteTwoFactorRequest, opts ...grpc.CallOption) (*DeleteTwoFactorResponse, error)
+	// ProvisionDemoUser gives a fresh demo user its starting wallet credit and
+	// welcome ticket. Does nothing for a real user or one already provisioned.
+	ProvisionDemoUser(ctx context.Context, in *ProvisionDemoUserRequest, opts ...grpc.CallOption) (*ProvisionDemoUserResponse, error)
+	// DeleteDemoUser releases a demo user's keys and deletes the user. Does
+	// nothing for a real user.
+	DeleteDemoUser(ctx context.Context, in *DeleteDemoUserRequest, opts ...grpc.CallOption) (*DeleteDemoUserResponse, error)
 	// CheckEmailRateLimit counts one magic-link request for the address (and the
 	// caller IP, when known) and reports whether it is within the limits.
 	// Fails closed: allowed is false when the limiter store is unavailable.
@@ -229,6 +269,116 @@ func (c *authStoreServiceClient) ListAccounts(ctx context.Context, in *ListAccou
 	return out, nil
 }
 
+func (c *authStoreServiceClient) FindAccountsByProvider(ctx context.Context, in *FindAccountsByProviderRequest, opts ...grpc.CallOption) (*FindAccountsByProviderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(FindAccountsByProviderResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_FindAccountsByProvider_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*GetAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetAccountResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_GetAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) UpdateAccount(ctx context.Context, in *UpdateAccountRequest, opts ...grpc.CallOption) (*UpdateAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateAccountResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_UpdateAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) DeleteAccount(ctx context.Context, in *DeleteAccountRequest, opts ...grpc.CallOption) (*DeleteAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteAccountResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_DeleteAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) CreateTwoFactor(ctx context.Context, in *CreateTwoFactorRequest, opts ...grpc.CallOption) (*CreateTwoFactorResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateTwoFactorResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_CreateTwoFactor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) GetTwoFactorByUser(ctx context.Context, in *GetTwoFactorByUserRequest, opts ...grpc.CallOption) (*GetTwoFactorByUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTwoFactorByUserResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_GetTwoFactorByUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) GetTwoFactor(ctx context.Context, in *GetTwoFactorRequest, opts ...grpc.CallOption) (*GetTwoFactorResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetTwoFactorResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_GetTwoFactor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) UpdateTwoFactor(ctx context.Context, in *UpdateTwoFactorRequest, opts ...grpc.CallOption) (*UpdateTwoFactorResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateTwoFactorResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_UpdateTwoFactor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) DeleteTwoFactor(ctx context.Context, in *DeleteTwoFactorRequest, opts ...grpc.CallOption) (*DeleteTwoFactorResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteTwoFactorResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_DeleteTwoFactor_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) ProvisionDemoUser(ctx context.Context, in *ProvisionDemoUserRequest, opts ...grpc.CallOption) (*ProvisionDemoUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ProvisionDemoUserResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_ProvisionDemoUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *authStoreServiceClient) DeleteDemoUser(ctx context.Context, in *DeleteDemoUserRequest, opts ...grpc.CallOption) (*DeleteDemoUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteDemoUserResponse)
+	err := c.cc.Invoke(ctx, AuthStoreService_DeleteDemoUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authStoreServiceClient) CheckEmailRateLimit(ctx context.Context, in *CheckEmailRateLimitRequest, opts ...grpc.CallOption) (*CheckEmailRateLimitResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CheckEmailRateLimitResponse)
@@ -278,6 +428,35 @@ type AuthStoreServiceServer interface {
 	CreateAccount(context.Context, *CreateAccountRequest) (*CreateAccountResponse, error)
 	// ListAccounts returns a user's linked accounts.
 	ListAccounts(context.Context, *ListAccountsRequest) (*ListAccountsResponse, error)
+	// FindAccountsByProvider returns at most two accounts for a provider and
+	// provider account id (two means the data is inconsistent).
+	FindAccountsByProvider(context.Context, *FindAccountsByProviderRequest) (*FindAccountsByProviderResponse, error)
+	// GetAccount returns an account by id. NOT_FOUND otherwise.
+	GetAccount(context.Context, *GetAccountRequest) (*GetAccountResponse, error)
+	// UpdateAccount changes the set fields of an account. NOT_FOUND if unknown.
+	UpdateAccount(context.Context, *UpdateAccountRequest) (*UpdateAccountResponse, error)
+	// DeleteAccount unlinks an account by id. Unknown accounts are not an error.
+	DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error)
+	// CreateTwoFactor stores a user's TOTP secret and backup codes.
+	// NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id is taken.
+	CreateTwoFactor(context.Context, *CreateTwoFactorRequest) (*CreateTwoFactorResponse, error)
+	// GetTwoFactorByUser returns a user's two-factor row. NOT_FOUND otherwise.
+	GetTwoFactorByUser(context.Context, *GetTwoFactorByUserRequest) (*GetTwoFactorByUserResponse, error)
+	// GetTwoFactor returns a two-factor row by id, optionally only when the
+	// guards hold. NOT_FOUND otherwise.
+	GetTwoFactor(context.Context, *GetTwoFactorRequest) (*GetTwoFactorResponse, error)
+	// UpdateTwoFactor changes a two-factor row in one statement, only when the
+	// guards hold, so counters and backup codes change atomically. NOT_FOUND
+	// when the row is unknown or a guard fails.
+	UpdateTwoFactor(context.Context, *UpdateTwoFactorRequest) (*UpdateTwoFactorResponse, error)
+	// DeleteTwoFactor removes a user's two-factor rows.
+	DeleteTwoFactor(context.Context, *DeleteTwoFactorRequest) (*DeleteTwoFactorResponse, error)
+	// ProvisionDemoUser gives a fresh demo user its starting wallet credit and
+	// welcome ticket. Does nothing for a real user or one already provisioned.
+	ProvisionDemoUser(context.Context, *ProvisionDemoUserRequest) (*ProvisionDemoUserResponse, error)
+	// DeleteDemoUser releases a demo user's keys and deletes the user. Does
+	// nothing for a real user.
+	DeleteDemoUser(context.Context, *DeleteDemoUserRequest) (*DeleteDemoUserResponse, error)
 	// CheckEmailRateLimit counts one magic-link request for the address (and the
 	// caller IP, when known) and reports whether it is within the limits.
 	// Fails closed: allowed is false when the limiter store is unavailable.
@@ -333,6 +512,39 @@ func (UnimplementedAuthStoreServiceServer) CreateAccount(context.Context, *Creat
 }
 func (UnimplementedAuthStoreServiceServer) ListAccounts(context.Context, *ListAccountsRequest) (*ListAccountsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAccounts not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) FindAccountsByProvider(context.Context, *FindAccountsByProviderRequest) (*FindAccountsByProviderResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method FindAccountsByProvider not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) GetAccount(context.Context, *GetAccountRequest) (*GetAccountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetAccount not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) UpdateAccount(context.Context, *UpdateAccountRequest) (*UpdateAccountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateAccount not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) DeleteAccount(context.Context, *DeleteAccountRequest) (*DeleteAccountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteAccount not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) CreateTwoFactor(context.Context, *CreateTwoFactorRequest) (*CreateTwoFactorResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateTwoFactor not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) GetTwoFactorByUser(context.Context, *GetTwoFactorByUserRequest) (*GetTwoFactorByUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTwoFactorByUser not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) GetTwoFactor(context.Context, *GetTwoFactorRequest) (*GetTwoFactorResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetTwoFactor not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) UpdateTwoFactor(context.Context, *UpdateTwoFactorRequest) (*UpdateTwoFactorResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateTwoFactor not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) DeleteTwoFactor(context.Context, *DeleteTwoFactorRequest) (*DeleteTwoFactorResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteTwoFactor not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) ProvisionDemoUser(context.Context, *ProvisionDemoUserRequest) (*ProvisionDemoUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ProvisionDemoUser not implemented")
+}
+func (UnimplementedAuthStoreServiceServer) DeleteDemoUser(context.Context, *DeleteDemoUserRequest) (*DeleteDemoUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteDemoUser not implemented")
 }
 func (UnimplementedAuthStoreServiceServer) CheckEmailRateLimit(context.Context, *CheckEmailRateLimitRequest) (*CheckEmailRateLimitResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CheckEmailRateLimit not implemented")
@@ -610,6 +822,204 @@ func _AuthStoreService_ListAccounts_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthStoreService_FindAccountsByProvider_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(FindAccountsByProviderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).FindAccountsByProvider(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_FindAccountsByProvider_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).FindAccountsByProvider(ctx, req.(*FindAccountsByProviderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_GetAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).GetAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_GetAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).GetAccount(ctx, req.(*GetAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_UpdateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).UpdateAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_UpdateAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).UpdateAccount(ctx, req.(*UpdateAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_DeleteAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).DeleteAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_DeleteAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).DeleteAccount(ctx, req.(*DeleteAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_CreateTwoFactor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateTwoFactorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).CreateTwoFactor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_CreateTwoFactor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).CreateTwoFactor(ctx, req.(*CreateTwoFactorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_GetTwoFactorByUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTwoFactorByUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).GetTwoFactorByUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_GetTwoFactorByUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).GetTwoFactorByUser(ctx, req.(*GetTwoFactorByUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_GetTwoFactor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetTwoFactorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).GetTwoFactor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_GetTwoFactor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).GetTwoFactor(ctx, req.(*GetTwoFactorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_UpdateTwoFactor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateTwoFactorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).UpdateTwoFactor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_UpdateTwoFactor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).UpdateTwoFactor(ctx, req.(*UpdateTwoFactorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_DeleteTwoFactor_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteTwoFactorRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).DeleteTwoFactor(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_DeleteTwoFactor_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).DeleteTwoFactor(ctx, req.(*DeleteTwoFactorRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_ProvisionDemoUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ProvisionDemoUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).ProvisionDemoUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_ProvisionDemoUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).ProvisionDemoUser(ctx, req.(*ProvisionDemoUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AuthStoreService_DeleteDemoUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteDemoUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthStoreServiceServer).DeleteDemoUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthStoreService_DeleteDemoUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthStoreServiceServer).DeleteDemoUser(ctx, req.(*DeleteDemoUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthStoreService_CheckEmailRateLimit_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CheckEmailRateLimitRequest)
 	if err := dec(in); err != nil {
@@ -690,6 +1100,50 @@ var AuthStoreService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAccounts",
 			Handler:    _AuthStoreService_ListAccounts_Handler,
+		},
+		{
+			MethodName: "FindAccountsByProvider",
+			Handler:    _AuthStoreService_FindAccountsByProvider_Handler,
+		},
+		{
+			MethodName: "GetAccount",
+			Handler:    _AuthStoreService_GetAccount_Handler,
+		},
+		{
+			MethodName: "UpdateAccount",
+			Handler:    _AuthStoreService_UpdateAccount_Handler,
+		},
+		{
+			MethodName: "DeleteAccount",
+			Handler:    _AuthStoreService_DeleteAccount_Handler,
+		},
+		{
+			MethodName: "CreateTwoFactor",
+			Handler:    _AuthStoreService_CreateTwoFactor_Handler,
+		},
+		{
+			MethodName: "GetTwoFactorByUser",
+			Handler:    _AuthStoreService_GetTwoFactorByUser_Handler,
+		},
+		{
+			MethodName: "GetTwoFactor",
+			Handler:    _AuthStoreService_GetTwoFactor_Handler,
+		},
+		{
+			MethodName: "UpdateTwoFactor",
+			Handler:    _AuthStoreService_UpdateTwoFactor_Handler,
+		},
+		{
+			MethodName: "DeleteTwoFactor",
+			Handler:    _AuthStoreService_DeleteTwoFactor_Handler,
+		},
+		{
+			MethodName: "ProvisionDemoUser",
+			Handler:    _AuthStoreService_ProvisionDemoUser_Handler,
+		},
+		{
+			MethodName: "DeleteDemoUser",
+			Handler:    _AuthStoreService_DeleteDemoUser_Handler,
 		},
 		{
 			MethodName: "CheckEmailRateLimit",

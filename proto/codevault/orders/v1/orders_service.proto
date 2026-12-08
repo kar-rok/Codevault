@@ -11,10 +11,12 @@ service OrdersService {
   rpc HoldCart(HoldCartRequest) returns (HoldCartResponse);
   // ReleaseHold returns all stock a hold reserves. NOT_FOUND if the hold is unknown.
   rpc ReleaseHold(ReleaseHoldRequest) returns (ReleaseHoldResponse);
-  // CreateOrder records an incomplete order against the held stock.
+  // CreateOrder records an incomplete order against the held stock. A
+  // signed-in caller's order takes the account email, whatever email says.
   rpc CreateOrder(CreateOrderRequest) returns (CreateOrderResponse);
   // SettleOrder approves or declines an incomplete order.
-  // NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost stock.
+  // NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost
+  // stock; "discount_used" when its code was used meanwhile (order declined).
   rpc SettleOrder(SettleOrderRequest) returns (SettleOrderResponse);
   // GetOrder returns an order the owner proves to own. NOT_FOUND otherwise.
   rpc GetOrder(GetOrderRequest) returns (GetOrderResponse);
@@ -27,7 +29,33 @@ service OrdersService {
   // RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
   rpc RevealKey(RevealKeyRequest) returns (RevealKeyResponse);
   // ReturnKey refunds an owned, unrevealed key. FAILED_PRECONDITION otherwise.
+  // A signed-in buyer's order credits the price, less its cashback, to the wallet.
   rpc ReturnKey(ReturnKeyRequest) returns (ReturnKeyResponse);
+  // AttachPaymentIntent stores the Stripe PaymentIntent on an order and extends
+  // its hold to 30 minutes. FAILED_PRECONDITION unless the order is incomplete.
+  rpc AttachPaymentIntent(AttachPaymentIntentRequest) returns (AttachPaymentIntentResponse);
+  // SettleStripeOrder settles the order paid by a succeeded PaymentIntent, once
+  // per Stripe event. NOT_FOUND if no order has the PaymentIntent.
+  rpc SettleStripeOrder(SettleStripeOrderRequest) returns (SettleStripeOrderResponse);
+  // PayWithWallet pays the session user's incomplete wallet order from their
+  // balance. FAILED_PRECONDITION "insufficient" when the balance is short,
+  // "discount_used" when the order's code was used meanwhile (order declined).
+  rpc PayWithWallet(PayWithWalletRequest) returns (PayWithWalletResponse);
+  // CreditTopUp credits a succeeded top-up PaymentIntent to a wallet, once.
+  rpc CreditTopUp(CreditTopUpRequest) returns (CreditTopUpResponse);
+  // ClaimPurchaseEmail lets exactly one caller send a fulfilled order's purchase
+  // emails, minting the access token they carry. FAILED_PRECONDITION unless fulfilled.
+  rpc ClaimPurchaseEmail(ClaimPurchaseEmailRequest) returns (ClaimPurchaseEmailResponse);
+  // RecordKeyRefund stores the Stripe refund of a returned guest card key, once.
+  // NOT_FOUND unless owned; FAILED_PRECONDITION unless the key is a returned card
+  // key without a refund id, or already has this one (then it is a no-op).
+  rpc RecordKeyRefund(RecordKeyRefundRequest) returns (RecordKeyRefundResponse);
+  // QuoteDiscount prices a discount code against cart lines without creating
+  // anything. A signed-in caller's own email decides whether it was used.
+  rpc QuoteDiscount(QuoteDiscountRequest) returns (QuoteDiscountResponse);
+  // ListBoughtTogether ranks the products bought in the same fulfilled orders
+  // as the given ones. Public and aggregate only.
+  rpc ListBoughtTogether(ListBoughtTogetherRequest) returns (ListBoughtTogetherResponse);
 }
 
 // CartLine is qty units of a product from a vendor.
@@ -99,15 +127,11 @@ message CreateOrderRequest {
   // Payment method id.
   string method = 3 [(buf.validate.field).string = {
     in: [
-      "card",
-      "apple",
-      "google",
-      "paypal",
+      "wallet",
+      "stripe",
       "bank-swedbank",
       "bank-seb",
-      "bank-luminor",
-      "crypto",
-      "wallet"
+      "bank-luminor"
     ]
   }];
   string email = 4 [
@@ -116,15 +140,22 @@ message CreateOrderRequest {
   ];
   reserved 5;
   reserved "account";
+  // Discount code to apply, or empty. Checked again here; a refused code
+  // creates no order (see CreateOrderResponse.discount_reason).
+  string discount_code = 6 [(buf.validate.field).string.pattern = "^([A-Za-z0-9_-]{1,32})?$"];
 }
 
-// CreateOrderResponse holds the new order, or only shortfalls when stock ran out.
+// CreateOrderResponse holds the new order, or only shortfalls or a refused
+// discount code.
 message CreateOrderResponse {
-  // Empty when shortfalls is set.
+  // Empty when shortfalls or discount_reason is set.
   string order_id = 1;
-  // Bearer token for the emailed link; empty when shortfalls is set.
+  // Bearer token for the emailed link; empty unless order_id is set.
   string access_token = 2;
   repeated Shortfall shortfalls = 3;
+  // Why the discount code was refused ("unknown", "expired", "min_purchase",
+  // "used"); empty when it applied or none was given.
+  string discount_reason = 4;
 }
 
 message SettleOrderRequest {
@@ -142,6 +173,8 @@ message OrderItem {
   string vendor = 3;
   int32 qty = 4;
   int32 unit_cents = 5;
+  // Object-storage key of the product cover; empty when there is none.
+  string image_key = 6;
 }
 
 // Key is one delivered key. Code is only filled while the key is revealed.
@@ -156,12 +189,21 @@ message Key {
   string code = 7;
   google.protobuf.Timestamp revealed_at = 8;
   google.protobuf.Timestamp refunded_at = 9;
+  // What returning this key gives back (or gave back), EUR cents; 0 for nothing.
+  int32 refund_cents = 10;
+  // Where refund_cents goes: "wallet", "card" or "" (nothing).
+  string refund_to = 11;
+  // Returned to the card, but the Stripe refund is not recorded yet.
+  bool refund_owed = 12;
+  // Object-storage key of the product cover; empty when there is none.
+  string product_image_key = 13;
 }
 
 // Order is an order with its items and keys. Prices are EUR cents.
 message Order {
   string id = 1;
-  // "incomplete", "fulfilled" or "declined".
+  // "incomplete", "fulfilled", "declined" or "paid_unfulfilled" (paid through
+  // Stripe without keys, so refunded).
   string status = 2;
   string method = 3;
   string email = 4;
@@ -171,6 +213,18 @@ message Order {
   google.protobuf.Timestamp created_at = 8;
   repeated OrderItem items = 9;
   repeated Key keys = 10;
+  // Stripe PaymentIntent id; empty unless the method is "stripe" and payment started.
+  string payment_intent_id = 11;
+  // Taken off the subtotal by discount_code; total_cents is already net of it.
+  int32 discount_cents = 12;
+  // Canonical (upper-case) discount code, or empty.
+  string discount_code = 13;
+  // When money was taken (fulfilled or paid_unfulfilled); unset otherwise and
+  // for orders paid before it was recorded.
+  google.protobuf.Timestamp paid_at = 14;
+  // Why a declined or paid_unfulfilled order got no keys: "bank_declined",
+  // "discount_used", "superseded", "out_of_stock", or empty when unknown.
+  string decline_reason = 15;
 }
 
 message GetOrderRequest {
@@ -182,6 +236,7 @@ message GetOrderResponse {
   Order order = 1;
 }
 
+// GetOrderByTokenRequest takes the access token from CreateOrder or ClaimPurchaseEmail.
 message GetOrderByTokenRequest {
   string token = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{43}$"];
 }
@@ -224,4 +279,164 @@ message ReturnKeyRequest {
 
 message ReturnKeyResponse {
   Key key = 1;
+  // Set only while a card refund is owed: the amount and the intent to refund.
+  int32 stripe_refund_cents = 2;
+  string payment_intent_id = 3;
+}
+
+message RecordKeyRefundRequest {
+  string key_id = 1 [(buf.validate.field).string.pattern = "^k-[0-9a-z]{12}$"];
+  Owner owner = 2 [(buf.validate.field).required = true];
+  string refund_id = 3 [(buf.validate.field).string = {
+    pattern: "^re_[A-Za-z0-9]+$"
+    max_len: 255
+  }];
+}
+
+message RecordKeyRefundResponse {
+  Key key = 1;
+}
+
+message AttachPaymentIntentRequest {
+  string order_id = 1 [(buf.validate.field).string.pattern = "^o-[0-9a-z]{12}$"];
+  string payment_intent_id = 2 [
+    (buf.validate.field).string.max_len = 255,
+    (buf.validate.field).string.pattern = "^pi_[A-Za-z0-9]+$"
+  ];
+}
+
+message AttachPaymentIntentResponse {}
+
+message SettleStripeOrderRequest {
+  string payment_intent_id = 1 [
+    (buf.validate.field).string.max_len = 255,
+    (buf.validate.field).string.pattern = "^pi_[A-Za-z0-9]+$"
+  ];
+  // Stripe event id from the webhook; empty when the buyer's return page settles.
+  string event_id = 2 [
+    (buf.validate.field).string.max_len = 255,
+    (buf.validate.field).string.pattern = "^(evt_[A-Za-z0-9]+)?$"
+  ];
+}
+
+enum SettleStripeOrderOutcome {
+  SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED = 0;
+  // The order was incomplete with its stock held and is now fulfilled.
+  SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED = 1;
+  // An earlier call fulfilled it.
+  SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED = 2;
+  // Paid but no keys (superseded, declined, or the hold lost its stock): the
+  // order is paid_unfulfilled and the caller refunds the PaymentIntent.
+  SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND = 3;
+  // This event was already handled.
+  SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT = 4;
+}
+
+message SettleStripeOrderResponse {
+  SettleStripeOrderOutcome outcome = 1;
+  string order_id = 2;
+}
+
+message PayWithWalletRequest {
+  string order_id = 1 [(buf.validate.field).string.pattern = "^o-[0-9a-z]{12}$"];
+}
+
+message PayWithWalletResponse {}
+
+message CreditTopUpRequest {
+  string user_id = 1 [(buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,64}$"];
+  // EUR cents; only the four fixed top-up amounts.
+  int32 cents = 2 [(buf.validate.field).int32 = {
+    in: [
+      500,
+      1000,
+      2500,
+      5000
+    ]
+  }];
+  string payment_intent_id = 3 [
+    (buf.validate.field).string.max_len = 255,
+    (buf.validate.field).string.pattern = "^pi_[A-Za-z0-9]+$"
+  ];
+  // Stripe event id from the webhook; empty when the return page credits.
+  string event_id = 4 [
+    (buf.validate.field).string.max_len = 255,
+    (buf.validate.field).string.pattern = "^(evt_[A-Za-z0-9]+)?$"
+  ];
+}
+
+enum CreditTopUpOutcome {
+  CREDIT_TOP_UP_OUTCOME_UNSPECIFIED = 0;
+  CREDIT_TOP_UP_OUTCOME_CREDITED = 1;
+  // The PaymentIntent or the event was already credited.
+  CREDIT_TOP_UP_OUTCOME_DUPLICATE = 2;
+  // The user no longer exists (an expired demo): the caller refunds.
+  CREDIT_TOP_UP_OUTCOME_USER_GONE = 3;
+}
+
+message CreditTopUpResponse {
+  CreditTopUpOutcome outcome = 1;
+}
+
+message ClaimPurchaseEmailRequest {
+  string order_id = 1 [(buf.validate.field).string.pattern = "^o-[0-9a-z]{12}$"];
+}
+
+message ClaimPurchaseEmailResponse {
+  // Another caller already claimed the emails; token is empty.
+  bool already = 1;
+  // Access token for the emailed keys link.
+  string token = 2;
+}
+
+message QuoteDiscountRequest {
+  string code = 1 [
+    (buf.validate.field).required = true,
+    (buf.validate.field).string.pattern = "^[A-Za-z0-9_-]{1,32}$"
+  ];
+  repeated CartLine lines = 2 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.max_items = 20
+  ];
+  // Buyer email for the "used" check; empty when not known yet. Ignored for a
+  // signed-in caller, whose account email is used.
+  string email = 3 [
+    (buf.validate.field).string.max_len = 254,
+    (buf.validate.field).cel = {
+      id: "email_or_empty"
+      message: "must be an email address or empty"
+      expression: "this == '' || this.isEmail()"
+    }
+  ];
+}
+
+message QuoteDiscountResponse {
+  // EUR cents off the subtotal; 0 when refused.
+  int32 discount_cents = 1;
+  // "" when the code applies, else "unknown", "expired", "min_purchase" or "used".
+  string reason = 2;
+  int32 subtotal_cents = 3;
+  // The code's minimum subtotal in EUR cents; 0 when it has none or is unknown.
+  int32 min_purchase_cents = 4;
+}
+
+message ListBoughtTogetherRequest {
+  repeated string product_slugs = 1 [
+    (buf.validate.field).repeated.min_items = 1,
+    (buf.validate.field).repeated.max_items = 20,
+    (buf.validate.field).repeated.items.string = {
+      min_len: 1
+      max_len: 200
+      pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+    }
+  ];
+  int32 limit = 2 [
+    (buf.validate.field).int32.gte = 1,
+    (buf.validate.field).int32.lte = 10
+  ];
+}
+
+message ListBoughtTogetherResponse {
+  // Most shared orders first, ties by slug; never one of the requested slugs.
+  repeated string product_slugs = 1;
 }

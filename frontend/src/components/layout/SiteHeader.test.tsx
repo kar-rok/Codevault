@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { expectNoAxeViolations } from "../../../test/axe";
 import { pricedCart, pricedLine } from "../../../test/cart-fixtures";
 import { SiteHeader } from "./SiteHeader";
 
@@ -25,6 +26,14 @@ describe("SiteHeader", () => {
 		pathname = "/en";
 	});
 
+	it("wishlist has no page yet: a disabled button, not a dead link", () => {
+		render(<SiteHeader dict={en} lang="en" />);
+		expect(
+			screen.getByRole("button", { name: en.header.wishlist }),
+		).toBeDisabled();
+		expect(screen.queryByRole("link", { name: en.header.wishlist })).toBeNull();
+	});
+
 	it("logged out: log in and register links", () => {
 		render(<SiteHeader dict={en} lang="en" />);
 		expect(
@@ -40,7 +49,13 @@ describe("SiteHeader", () => {
 			<SiteHeader
 				dict={en}
 				lang="en"
-				user={{ id: "user-test_user", email: "a@b.lt", name: "test_user" }}
+				user={{
+					id: "user-test_user",
+					email: "a@b.lt",
+					name: "test_user",
+					image: null,
+					demo: false,
+				}}
 			/>,
 		);
 		expect(
@@ -63,5 +78,32 @@ describe("SiteHeader cart", () => {
 		expect(
 			screen.getByRole("button", { name: en.cart.open }),
 		).toHaveTextContent("2");
+	});
+});
+
+describe("SiteHeader accessibility", () => {
+	it("has no axe violations signed out or in", async () => {
+		pathname = "/en";
+		const { container, unmount } = render(<SiteHeader dict={en} lang="en" />);
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
+		unmount();
+		const signedIn = render(
+			<SiteHeader
+				dict={en}
+				lang="en"
+				user={{
+					id: "user-test_user",
+					email: "a@b.lt",
+					name: "test_user",
+					image: null,
+					demo: false,
+				}}
+				cart={pricedCart([pricedLine()])}
+			/>,
+		);
+		await expectNoAxeViolations(signedIn.container, {
+			disable: ["color-contrast"],
+		});
 	});
 });

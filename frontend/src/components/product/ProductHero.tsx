@@ -1,4 +1,5 @@
 import { Eye, Heart } from "lucide-react";
+import { CoverImage } from "@/components/ui/CoverImage";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProductDetailView } from "@/lib/catalog/types";
 import { ProductFacts, type Viewer } from "./ProductFacts";
@@ -13,10 +14,11 @@ export function ProductHero({ product, dict, viewer }: ProductHeroProps) {
 	const labels = dict.product;
 	return (
 		<div className="flex flex-col gap-5 md:flex-row">
-			<div
-				data-skeleton
-				aria-hidden="true"
-				className="aspect-[3/4] w-40 shrink-0 rounded bg-surface-2 md:w-56"
+			<CoverImage
+				imageKey={product.imageKey}
+				name={product.name}
+				decorative
+				className="aspect-[3/4] h-auto w-40 rounded md:w-56"
 			/>
 			<div className="flex flex-1 flex-col gap-4">
 				<h1 className="text-2xl font-extrabold md:text-[2rem]">

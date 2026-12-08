@@ -23,6 +23,120 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SettleStripeOrderOutcome int32
+
+const (
+	SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED SettleStripeOrderOutcome = 0
+	// The order was incomplete with its stock held and is now fulfilled.
+	SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED SettleStripeOrderOutcome = 1
+	// An earlier call fulfilled it.
+	SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED SettleStripeOrderOutcome = 2
+	// Paid but no keys (superseded, declined, or the hold lost its stock): the
+	// order is paid_unfulfilled and the caller refunds the PaymentIntent.
+	SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND SettleStripeOrderOutcome = 3
+	// This event was already handled.
+	SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT SettleStripeOrderOutcome = 4
+)
+
+// Enum value maps for SettleStripeOrderOutcome.
+var (
+	SettleStripeOrderOutcome_name = map[int32]string{
+		0: "SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED",
+		1: "SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED",
+		2: "SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED",
+		3: "SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND",
+		4: "SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT",
+	}
+	SettleStripeOrderOutcome_value = map[string]int32{
+		"SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED":       0,
+		"SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED":         1,
+		"SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED": 2,
+		"SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND":      3,
+		"SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT":   4,
+	}
+)
+
+func (x SettleStripeOrderOutcome) Enum() *SettleStripeOrderOutcome {
+	p := new(SettleStripeOrderOutcome)
+	*p = x
+	return p
+}
+
+func (x SettleStripeOrderOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SettleStripeOrderOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_codevault_orders_v1_orders_service_proto_enumTypes[0].Descriptor()
+}
+
+func (SettleStripeOrderOutcome) Type() protoreflect.EnumType {
+	return &file_codevault_orders_v1_orders_service_proto_enumTypes[0]
+}
+
+func (x SettleStripeOrderOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SettleStripeOrderOutcome.Descriptor instead.
+func (SettleStripeOrderOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{0}
+}
+
+type CreditTopUpOutcome int32
+
+const (
+	CreditTopUpOutcome_CREDIT_TOP_UP_OUTCOME_UNSPECIFIED CreditTopUpOutcome = 0
+	CreditTopUpOutcome_CREDIT_TOP_UP_OUTCOME_CREDITED    CreditTopUpOutcome = 1
+	// The PaymentIntent or the event was already credited.
+	CreditTopUpOutcome_CREDIT_TOP_UP_OUTCOME_DUPLICATE CreditTopUpOutcome = 2
+	// The user no longer exists (an expired demo): the caller refunds.
+	CreditTopUpOutcome_CREDIT_TOP_UP_OUTCOME_USER_GONE CreditTopUpOutcome = 3
+)
+
+// Enum value maps for CreditTopUpOutcome.
+var (
+	CreditTopUpOutcome_name = map[int32]string{
+		0: "CREDIT_TOP_UP_OUTCOME_UNSPECIFIED",
+		1: "CREDIT_TOP_UP_OUTCOME_CREDITED",
+		2: "CREDIT_TOP_UP_OUTCOME_DUPLICATE",
+		3: "CREDIT_TOP_UP_OUTCOME_USER_GONE",
+	}
+	CreditTopUpOutcome_value = map[string]int32{
+		"CREDIT_TOP_UP_OUTCOME_UNSPECIFIED": 0,
+		"CREDIT_TOP_UP_OUTCOME_CREDITED":    1,
+		"CREDIT_TOP_UP_OUTCOME_DUPLICATE":   2,
+		"CREDIT_TOP_UP_OUTCOME_USER_GONE":   3,
+	}
+)
+
+func (x CreditTopUpOutcome) Enum() *CreditTopUpOutcome {
+	p := new(CreditTopUpOutcome)
+	*p = x
+	return p
+}
+
+func (x CreditTopUpOutcome) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CreditTopUpOutcome) Descriptor() protoreflect.EnumDescriptor {
+	return file_codevault_orders_v1_orders_service_proto_enumTypes[1].Descriptor()
+}
+
+func (CreditTopUpOutcome) Type() protoreflect.EnumType {
+	return &file_codevault_orders_v1_orders_service_proto_enumTypes[1]
+}
+
+func (x CreditTopUpOutcome) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CreditTopUpOutcome.Descriptor instead.
+func (CreditTopUpOutcome) EnumDescriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{1}
+}
+
 // CartLine is qty units of a product from a vendor.
 type CartLine struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -395,8 +509,11 @@ type CreateOrderRequest struct {
 	HoldId string                 `protobuf:"bytes,1,opt,name=hold_id,json=holdId,proto3" json:"hold_id,omitempty"`
 	Lines  []*CartLine            `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
 	// Payment method id.
-	Method        string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
-	Email         string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	Method string `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
+	Email  string `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
+	// Discount code to apply, or empty. Checked again here; a refused code
+	// creates no order (see CreateOrderResponse.discount_reason).
+	DiscountCode  string `protobuf:"bytes,6,opt,name=discount_code,json=discountCode,proto3" json:"discount_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -459,16 +576,27 @@ func (x *CreateOrderRequest) GetEmail() string {
 	return ""
 }
 
-// CreateOrderResponse holds the new order, or only shortfalls when stock ran out.
+func (x *CreateOrderRequest) GetDiscountCode() string {
+	if x != nil {
+		return x.DiscountCode
+	}
+	return ""
+}
+
+// CreateOrderResponse holds the new order, or only shortfalls or a refused
+// discount code.
 type CreateOrderResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Empty when shortfalls is set.
+	// Empty when shortfalls or discount_reason is set.
 	OrderId string `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
-	// Bearer token for the emailed link; empty when shortfalls is set.
-	AccessToken   string       `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
-	Shortfalls    []*Shortfall `protobuf:"bytes,3,rep,name=shortfalls,proto3" json:"shortfalls,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Bearer token for the emailed link; empty unless order_id is set.
+	AccessToken string       `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3" json:"access_token,omitempty"`
+	Shortfalls  []*Shortfall `protobuf:"bytes,3,rep,name=shortfalls,proto3" json:"shortfalls,omitempty"`
+	// Why the discount code was refused ("unknown", "expired", "min_purchase",
+	// "used"); empty when it applied or none was given.
+	DiscountReason string `protobuf:"bytes,4,opt,name=discount_reason,json=discountReason,proto3" json:"discount_reason,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateOrderResponse) Reset() {
@@ -520,6 +648,13 @@ func (x *CreateOrderResponse) GetShortfalls() []*Shortfall {
 		return x.Shortfalls
 	}
 	return nil
+}
+
+func (x *CreateOrderResponse) GetDiscountReason() string {
+	if x != nil {
+		return x.DiscountReason
+	}
+	return ""
 }
 
 type SettleOrderRequest struct {
@@ -620,12 +755,14 @@ func (*SettleOrderResponse) Descriptor() ([]byte, []int) {
 }
 
 type OrderItem struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProductSlug   string                 `protobuf:"bytes,1,opt,name=product_slug,json=productSlug,proto3" json:"product_slug,omitempty"`
-	ProductName   string                 `protobuf:"bytes,2,opt,name=product_name,json=productName,proto3" json:"product_name,omitempty"`
-	Vendor        string                 `protobuf:"bytes,3,opt,name=vendor,proto3" json:"vendor,omitempty"`
-	Qty           int32                  `protobuf:"varint,4,opt,name=qty,proto3" json:"qty,omitempty"`
-	UnitCents     int32                  `protobuf:"varint,5,opt,name=unit_cents,json=unitCents,proto3" json:"unit_cents,omitempty"`
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	ProductSlug string                 `protobuf:"bytes,1,opt,name=product_slug,json=productSlug,proto3" json:"product_slug,omitempty"`
+	ProductName string                 `protobuf:"bytes,2,opt,name=product_name,json=productName,proto3" json:"product_name,omitempty"`
+	Vendor      string                 `protobuf:"bytes,3,opt,name=vendor,proto3" json:"vendor,omitempty"`
+	Qty         int32                  `protobuf:"varint,4,opt,name=qty,proto3" json:"qty,omitempty"`
+	UnitCents   int32                  `protobuf:"varint,5,opt,name=unit_cents,json=unitCents,proto3" json:"unit_cents,omitempty"`
+	// Object-storage key of the product cover; empty when there is none.
+	ImageKey      string `protobuf:"bytes,6,opt,name=image_key,json=imageKey,proto3" json:"image_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -695,6 +832,13 @@ func (x *OrderItem) GetUnitCents() int32 {
 	return 0
 }
 
+func (x *OrderItem) GetImageKey() string {
+	if x != nil {
+		return x.ImageKey
+	}
+	return ""
+}
+
 // Key is one delivered key. Code is only filled while the key is revealed.
 type Key struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
@@ -704,12 +848,20 @@ type Key struct {
 	Vendor      string                 `protobuf:"bytes,4,opt,name=vendor,proto3" json:"vendor,omitempty"`
 	UnitCents   int32                  `protobuf:"varint,5,opt,name=unit_cents,json=unitCents,proto3" json:"unit_cents,omitempty"`
 	// "unrevealed", "revealed" or "refunded".
-	State         string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
-	Code          string                 `protobuf:"bytes,7,opt,name=code,proto3" json:"code,omitempty"`
-	RevealedAt    *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=revealed_at,json=revealedAt,proto3" json:"revealed_at,omitempty"`
-	RefundedAt    *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=refunded_at,json=refundedAt,proto3" json:"refunded_at,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	State      string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	Code       string                 `protobuf:"bytes,7,opt,name=code,proto3" json:"code,omitempty"`
+	RevealedAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=revealed_at,json=revealedAt,proto3" json:"revealed_at,omitempty"`
+	RefundedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=refunded_at,json=refundedAt,proto3" json:"refunded_at,omitempty"`
+	// What returning this key gives back (or gave back), EUR cents; 0 for nothing.
+	RefundCents int32 `protobuf:"varint,10,opt,name=refund_cents,json=refundCents,proto3" json:"refund_cents,omitempty"`
+	// Where refund_cents goes: "wallet", "card" or "" (nothing).
+	RefundTo string `protobuf:"bytes,11,opt,name=refund_to,json=refundTo,proto3" json:"refund_to,omitempty"`
+	// Returned to the card, but the Stripe refund is not recorded yet.
+	RefundOwed bool `protobuf:"varint,12,opt,name=refund_owed,json=refundOwed,proto3" json:"refund_owed,omitempty"`
+	// Object-storage key of the product cover; empty when there is none.
+	ProductImageKey string `protobuf:"bytes,13,opt,name=product_image_key,json=productImageKey,proto3" json:"product_image_key,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Key) Reset() {
@@ -805,11 +957,40 @@ func (x *Key) GetRefundedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Key) GetRefundCents() int32 {
+	if x != nil {
+		return x.RefundCents
+	}
+	return 0
+}
+
+func (x *Key) GetRefundTo() string {
+	if x != nil {
+		return x.RefundTo
+	}
+	return ""
+}
+
+func (x *Key) GetRefundOwed() bool {
+	if x != nil {
+		return x.RefundOwed
+	}
+	return false
+}
+
+func (x *Key) GetProductImageKey() string {
+	if x != nil {
+		return x.ProductImageKey
+	}
+	return ""
+}
+
 // Order is an order with its items and keys. Prices are EUR cents.
 type Order struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// "incomplete", "fulfilled" or "declined".
+	// "incomplete", "fulfilled", "declined" or "paid_unfulfilled" (paid through
+	// Stripe without keys, so refunded).
 	Status        string                 `protobuf:"bytes,2,opt,name=status,proto3" json:"status,omitempty"`
 	Method        string                 `protobuf:"bytes,3,opt,name=method,proto3" json:"method,omitempty"`
 	Email         string                 `protobuf:"bytes,4,opt,name=email,proto3" json:"email,omitempty"`
@@ -819,6 +1000,18 @@ type Order struct {
 	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
 	Items         []*OrderItem           `protobuf:"bytes,9,rep,name=items,proto3" json:"items,omitempty"`
 	Keys          []*Key                 `protobuf:"bytes,10,rep,name=keys,proto3" json:"keys,omitempty"`
+	// Stripe PaymentIntent id; empty unless the method is "stripe" and payment started.
+	PaymentIntentId string `protobuf:"bytes,11,opt,name=payment_intent_id,json=paymentIntentId,proto3" json:"payment_intent_id,omitempty"`
+	// Taken off the subtotal by discount_code; total_cents is already net of it.
+	DiscountCents int32 `protobuf:"varint,12,opt,name=discount_cents,json=discountCents,proto3" json:"discount_cents,omitempty"`
+	// Canonical (upper-case) discount code, or empty.
+	DiscountCode string `protobuf:"bytes,13,opt,name=discount_code,json=discountCode,proto3" json:"discount_code,omitempty"`
+	// When money was taken (fulfilled or paid_unfulfilled); unset otherwise and
+	// for orders paid before it was recorded.
+	PaidAt *timestamppb.Timestamp `protobuf:"bytes,14,opt,name=paid_at,json=paidAt,proto3" json:"paid_at,omitempty"`
+	// Why a declined or paid_unfulfilled order got no keys: "bank_declined",
+	// "discount_used", "superseded", "out_of_stock", or empty when unknown.
+	DeclineReason string `protobuf:"bytes,15,opt,name=decline_reason,json=declineReason,proto3" json:"decline_reason,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -923,6 +1116,41 @@ func (x *Order) GetKeys() []*Key {
 	return nil
 }
 
+func (x *Order) GetPaymentIntentId() string {
+	if x != nil {
+		return x.PaymentIntentId
+	}
+	return ""
+}
+
+func (x *Order) GetDiscountCents() int32 {
+	if x != nil {
+		return x.DiscountCents
+	}
+	return 0
+}
+
+func (x *Order) GetDiscountCode() string {
+	if x != nil {
+		return x.DiscountCode
+	}
+	return ""
+}
+
+func (x *Order) GetPaidAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.PaidAt
+	}
+	return nil
+}
+
+func (x *Order) GetDeclineReason() string {
+	if x != nil {
+		return x.DeclineReason
+	}
+	return ""
+}
+
 type GetOrderRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
@@ -1019,6 +1247,7 @@ func (x *GetOrderResponse) GetOrder() *Order {
 	return nil
 }
 
+// GetOrderByTokenRequest takes the access token from CreateOrder or ClaimPurchaseEmail.
 type GetOrderByTokenRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Token         string                 `protobuf:"bytes,1,opt,name=token,proto3" json:"token,omitempty"`
@@ -1416,10 +1645,13 @@ func (x *ReturnKeyRequest) GetOwner() *Owner {
 }
 
 type ReturnKeyResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Key           *Key                   `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   *Key                   `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	// Set only while a card refund is owed: the amount and the intent to refund.
+	StripeRefundCents int32  `protobuf:"varint,2,opt,name=stripe_refund_cents,json=stripeRefundCents,proto3" json:"stripe_refund_cents,omitempty"`
+	PaymentIntentId   string `protobuf:"bytes,3,opt,name=payment_intent_id,json=paymentIntentId,proto3" json:"payment_intent_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ReturnKeyResponse) Reset() {
@@ -1459,6 +1691,839 @@ func (x *ReturnKeyResponse) GetKey() *Key {
 	return nil
 }
 
+func (x *ReturnKeyResponse) GetStripeRefundCents() int32 {
+	if x != nil {
+		return x.StripeRefundCents
+	}
+	return 0
+}
+
+func (x *ReturnKeyResponse) GetPaymentIntentId() string {
+	if x != nil {
+		return x.PaymentIntentId
+	}
+	return ""
+}
+
+type RecordKeyRefundRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	KeyId         string                 `protobuf:"bytes,1,opt,name=key_id,json=keyId,proto3" json:"key_id,omitempty"`
+	Owner         *Owner                 `protobuf:"bytes,2,opt,name=owner,proto3" json:"owner,omitempty"`
+	RefundId      string                 `protobuf:"bytes,3,opt,name=refund_id,json=refundId,proto3" json:"refund_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordKeyRefundRequest) Reset() {
+	*x = RecordKeyRefundRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordKeyRefundRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordKeyRefundRequest) ProtoMessage() {}
+
+func (x *RecordKeyRefundRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordKeyRefundRequest.ProtoReflect.Descriptor instead.
+func (*RecordKeyRefundRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *RecordKeyRefundRequest) GetKeyId() string {
+	if x != nil {
+		return x.KeyId
+	}
+	return ""
+}
+
+func (x *RecordKeyRefundRequest) GetOwner() *Owner {
+	if x != nil {
+		return x.Owner
+	}
+	return nil
+}
+
+func (x *RecordKeyRefundRequest) GetRefundId() string {
+	if x != nil {
+		return x.RefundId
+	}
+	return ""
+}
+
+type RecordKeyRefundResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Key           *Key                   `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RecordKeyRefundResponse) Reset() {
+	*x = RecordKeyRefundResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RecordKeyRefundResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RecordKeyRefundResponse) ProtoMessage() {}
+
+func (x *RecordKeyRefundResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RecordKeyRefundResponse.ProtoReflect.Descriptor instead.
+func (*RecordKeyRefundResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *RecordKeyRefundResponse) GetKey() *Key {
+	if x != nil {
+		return x.Key
+	}
+	return nil
+}
+
+type AttachPaymentIntentRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	OrderId         string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	PaymentIntentId string                 `protobuf:"bytes,2,opt,name=payment_intent_id,json=paymentIntentId,proto3" json:"payment_intent_id,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *AttachPaymentIntentRequest) Reset() {
+	*x = AttachPaymentIntentRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachPaymentIntentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachPaymentIntentRequest) ProtoMessage() {}
+
+func (x *AttachPaymentIntentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachPaymentIntentRequest.ProtoReflect.Descriptor instead.
+func (*AttachPaymentIntentRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *AttachPaymentIntentRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+func (x *AttachPaymentIntentRequest) GetPaymentIntentId() string {
+	if x != nil {
+		return x.PaymentIntentId
+	}
+	return ""
+}
+
+type AttachPaymentIntentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachPaymentIntentResponse) Reset() {
+	*x = AttachPaymentIntentResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachPaymentIntentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachPaymentIntentResponse) ProtoMessage() {}
+
+func (x *AttachPaymentIntentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachPaymentIntentResponse.ProtoReflect.Descriptor instead.
+func (*AttachPaymentIntentResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{29}
+}
+
+type SettleStripeOrderRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PaymentIntentId string                 `protobuf:"bytes,1,opt,name=payment_intent_id,json=paymentIntentId,proto3" json:"payment_intent_id,omitempty"`
+	// Stripe event id from the webhook; empty when the buyer's return page settles.
+	EventId       string `protobuf:"bytes,2,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettleStripeOrderRequest) Reset() {
+	*x = SettleStripeOrderRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettleStripeOrderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettleStripeOrderRequest) ProtoMessage() {}
+
+func (x *SettleStripeOrderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettleStripeOrderRequest.ProtoReflect.Descriptor instead.
+func (*SettleStripeOrderRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *SettleStripeOrderRequest) GetPaymentIntentId() string {
+	if x != nil {
+		return x.PaymentIntentId
+	}
+	return ""
+}
+
+func (x *SettleStripeOrderRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+type SettleStripeOrderResponse struct {
+	state         protoimpl.MessageState   `protogen:"open.v1"`
+	Outcome       SettleStripeOrderOutcome `protobuf:"varint,1,opt,name=outcome,proto3,enum=codevault.orders.v1.SettleStripeOrderOutcome" json:"outcome,omitempty"`
+	OrderId       string                   `protobuf:"bytes,2,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SettleStripeOrderResponse) Reset() {
+	*x = SettleStripeOrderResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SettleStripeOrderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SettleStripeOrderResponse) ProtoMessage() {}
+
+func (x *SettleStripeOrderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SettleStripeOrderResponse.ProtoReflect.Descriptor instead.
+func (*SettleStripeOrderResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SettleStripeOrderResponse) GetOutcome() SettleStripeOrderOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return SettleStripeOrderOutcome_SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED
+}
+
+func (x *SettleStripeOrderResponse) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+type PayWithWalletRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PayWithWalletRequest) Reset() {
+	*x = PayWithWalletRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayWithWalletRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayWithWalletRequest) ProtoMessage() {}
+
+func (x *PayWithWalletRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayWithWalletRequest.ProtoReflect.Descriptor instead.
+func (*PayWithWalletRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *PayWithWalletRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+type PayWithWalletResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PayWithWalletResponse) Reset() {
+	*x = PayWithWalletResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PayWithWalletResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PayWithWalletResponse) ProtoMessage() {}
+
+func (x *PayWithWalletResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PayWithWalletResponse.ProtoReflect.Descriptor instead.
+func (*PayWithWalletResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{33}
+}
+
+type CreditTopUpRequest struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// EUR cents; only the four fixed top-up amounts.
+	Cents           int32  `protobuf:"varint,2,opt,name=cents,proto3" json:"cents,omitempty"`
+	PaymentIntentId string `protobuf:"bytes,3,opt,name=payment_intent_id,json=paymentIntentId,proto3" json:"payment_intent_id,omitempty"`
+	// Stripe event id from the webhook; empty when the return page credits.
+	EventId       string `protobuf:"bytes,4,opt,name=event_id,json=eventId,proto3" json:"event_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreditTopUpRequest) Reset() {
+	*x = CreditTopUpRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreditTopUpRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreditTopUpRequest) ProtoMessage() {}
+
+func (x *CreditTopUpRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreditTopUpRequest.ProtoReflect.Descriptor instead.
+func (*CreditTopUpRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *CreditTopUpRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreditTopUpRequest) GetCents() int32 {
+	if x != nil {
+		return x.Cents
+	}
+	return 0
+}
+
+func (x *CreditTopUpRequest) GetPaymentIntentId() string {
+	if x != nil {
+		return x.PaymentIntentId
+	}
+	return ""
+}
+
+func (x *CreditTopUpRequest) GetEventId() string {
+	if x != nil {
+		return x.EventId
+	}
+	return ""
+}
+
+type CreditTopUpResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Outcome       CreditTopUpOutcome     `protobuf:"varint,1,opt,name=outcome,proto3,enum=codevault.orders.v1.CreditTopUpOutcome" json:"outcome,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreditTopUpResponse) Reset() {
+	*x = CreditTopUpResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreditTopUpResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreditTopUpResponse) ProtoMessage() {}
+
+func (x *CreditTopUpResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreditTopUpResponse.ProtoReflect.Descriptor instead.
+func (*CreditTopUpResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *CreditTopUpResponse) GetOutcome() CreditTopUpOutcome {
+	if x != nil {
+		return x.Outcome
+	}
+	return CreditTopUpOutcome_CREDIT_TOP_UP_OUTCOME_UNSPECIFIED
+}
+
+type ClaimPurchaseEmailRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	OrderId       string                 `protobuf:"bytes,1,opt,name=order_id,json=orderId,proto3" json:"order_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimPurchaseEmailRequest) Reset() {
+	*x = ClaimPurchaseEmailRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimPurchaseEmailRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimPurchaseEmailRequest) ProtoMessage() {}
+
+func (x *ClaimPurchaseEmailRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimPurchaseEmailRequest.ProtoReflect.Descriptor instead.
+func (*ClaimPurchaseEmailRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *ClaimPurchaseEmailRequest) GetOrderId() string {
+	if x != nil {
+		return x.OrderId
+	}
+	return ""
+}
+
+type ClaimPurchaseEmailResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Another caller already claimed the emails; token is empty.
+	Already bool `protobuf:"varint,1,opt,name=already,proto3" json:"already,omitempty"`
+	// Access token for the emailed keys link.
+	Token         string `protobuf:"bytes,2,opt,name=token,proto3" json:"token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimPurchaseEmailResponse) Reset() {
+	*x = ClaimPurchaseEmailResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimPurchaseEmailResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimPurchaseEmailResponse) ProtoMessage() {}
+
+func (x *ClaimPurchaseEmailResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimPurchaseEmailResponse.ProtoReflect.Descriptor instead.
+func (*ClaimPurchaseEmailResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ClaimPurchaseEmailResponse) GetAlready() bool {
+	if x != nil {
+		return x.Already
+	}
+	return false
+}
+
+func (x *ClaimPurchaseEmailResponse) GetToken() string {
+	if x != nil {
+		return x.Token
+	}
+	return ""
+}
+
+type QuoteDiscountRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Code  string                 `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	Lines []*CartLine            `protobuf:"bytes,2,rep,name=lines,proto3" json:"lines,omitempty"`
+	// Buyer email for the "used" check; empty when not known yet. Ignored for a
+	// signed-in caller, whose account email is used.
+	Email         string `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *QuoteDiscountRequest) Reset() {
+	*x = QuoteDiscountRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QuoteDiscountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QuoteDiscountRequest) ProtoMessage() {}
+
+func (x *QuoteDiscountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QuoteDiscountRequest.ProtoReflect.Descriptor instead.
+func (*QuoteDiscountRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *QuoteDiscountRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *QuoteDiscountRequest) GetLines() []*CartLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *QuoteDiscountRequest) GetEmail() string {
+	if x != nil {
+		return x.Email
+	}
+	return ""
+}
+
+type QuoteDiscountResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// EUR cents off the subtotal; 0 when refused.
+	DiscountCents int32 `protobuf:"varint,1,opt,name=discount_cents,json=discountCents,proto3" json:"discount_cents,omitempty"`
+	// "" when the code applies, else "unknown", "expired", "min_purchase" or "used".
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	SubtotalCents int32  `protobuf:"varint,3,opt,name=subtotal_cents,json=subtotalCents,proto3" json:"subtotal_cents,omitempty"`
+	// The code's minimum subtotal in EUR cents; 0 when it has none or is unknown.
+	MinPurchaseCents int32 `protobuf:"varint,4,opt,name=min_purchase_cents,json=minPurchaseCents,proto3" json:"min_purchase_cents,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *QuoteDiscountResponse) Reset() {
+	*x = QuoteDiscountResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *QuoteDiscountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*QuoteDiscountResponse) ProtoMessage() {}
+
+func (x *QuoteDiscountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use QuoteDiscountResponse.ProtoReflect.Descriptor instead.
+func (*QuoteDiscountResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *QuoteDiscountResponse) GetDiscountCents() int32 {
+	if x != nil {
+		return x.DiscountCents
+	}
+	return 0
+}
+
+func (x *QuoteDiscountResponse) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *QuoteDiscountResponse) GetSubtotalCents() int32 {
+	if x != nil {
+		return x.SubtotalCents
+	}
+	return 0
+}
+
+func (x *QuoteDiscountResponse) GetMinPurchaseCents() int32 {
+	if x != nil {
+		return x.MinPurchaseCents
+	}
+	return 0
+}
+
+type ListBoughtTogetherRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProductSlugs  []string               `protobuf:"bytes,1,rep,name=product_slugs,json=productSlugs,proto3" json:"product_slugs,omitempty"`
+	Limit         int32                  `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBoughtTogetherRequest) Reset() {
+	*x = ListBoughtTogetherRequest{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBoughtTogetherRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBoughtTogetherRequest) ProtoMessage() {}
+
+func (x *ListBoughtTogetherRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBoughtTogetherRequest.ProtoReflect.Descriptor instead.
+func (*ListBoughtTogetherRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *ListBoughtTogetherRequest) GetProductSlugs() []string {
+	if x != nil {
+		return x.ProductSlugs
+	}
+	return nil
+}
+
+func (x *ListBoughtTogetherRequest) GetLimit() int32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type ListBoughtTogetherResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Most shared orders first, ties by slug; never one of the requested slugs.
+	ProductSlugs  []string `protobuf:"bytes,1,rep,name=product_slugs,json=productSlugs,proto3" json:"product_slugs,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListBoughtTogetherResponse) Reset() {
+	*x = ListBoughtTogetherResponse{}
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListBoughtTogetherResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListBoughtTogetherResponse) ProtoMessage() {}
+
+func (x *ListBoughtTogetherResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_orders_v1_orders_service_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListBoughtTogetherResponse.ProtoReflect.Descriptor instead.
+func (*ListBoughtTogetherResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_orders_v1_orders_service_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *ListBoughtTogetherResponse) GetProductSlugs() []string {
+	if x != nil {
+		return x.ProductSlugs
+	}
+	return nil
+}
+
 var File_codevault_orders_v1_orders_service_proto protoreflect.FileDescriptor
 
 const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
@@ -1486,32 +2551,35 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"shortfalls\"I\n" +
 	"\x12ReleaseHoldRequest\x123\n" +
 	"\ahold_id\x18\x01 \x01(\tB\x1a\xbaH\x17\xc8\x01\x01r\x122\x10^h-[0-9a-z]{12}$R\x06holdId\"\x15\n" +
-	"\x13ReleaseHoldResponse\"\xae\x02\n" +
+	"\x13ReleaseHoldResponse\"\xd7\x02\n" +
 	"\x12CreateOrderRequest\x123\n" +
 	"\ahold_id\x18\x01 \x01(\tB\x1a\xbaH\x17r\x152\x13^(h-[0-9a-z]{12})?$R\x06holdId\x12?\n" +
 	"\x05lines\x18\x02 \x03(\v2\x1d.codevault.orders.v1.CartLineB\n" +
-	"\xbaH\a\x92\x01\x04\b\x01\x10\x14R\x05lines\x12q\n" +
-	"\x06method\x18\x03 \x01(\tBY\xbaHVrTR\x04cardR\x05appleR\x06googleR\x06paypalR\rbank-swedbankR\bbank-sebR\fbank-luminorR\x06cryptoR\x06walletR\x06method\x12 \n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10\x14R\x05lines\x12T\n" +
+	"\x06method\x18\x03 \x01(\tB<\xbaH9r7R\x06walletR\x06stripeR\rbank-swedbankR\bbank-sebR\fbank-luminorR\x06method\x12 \n" +
 	"\x05email\x18\x04 \x01(\tB\n" +
-	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05emailJ\x04\b\x05\x10\x06R\aaccount\"\x93\x01\n" +
+	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05email\x12D\n" +
+	"\rdiscount_code\x18\x06 \x01(\tB\x1f\xbaH\x1cr\x1a2\x18^([A-Za-z0-9_-]{1,32})?$R\fdiscountCodeJ\x04\b\x05\x10\x06R\aaccount\"\xbc\x01\n" +
 	"\x13CreateOrderResponse\x12\x19\n" +
 	"\border_id\x18\x01 \x01(\tR\aorderId\x12!\n" +
 	"\faccess_token\x18\x02 \x01(\tR\vaccessToken\x12>\n" +
 	"\n" +
 	"shortfalls\x18\x03 \x03(\v2\x1e.codevault.orders.v1.ShortfallR\n" +
-	"shortfalls\"\x7f\n" +
+	"shortfalls\x12'\n" +
+	"\x0fdiscount_reason\x18\x04 \x01(\tR\x0ediscountReason\"\x7f\n" +
 	"\x12SettleOrderRequest\x122\n" +
 	"\border_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^o-[0-9a-z]{12}$R\aorderId\x12\x18\n" +
 	"\aapprove\x18\x02 \x01(\bR\aapprove\x12\x1b\n" +
 	"\tkeep_hold\x18\x03 \x01(\bR\bkeepHold\"\x15\n" +
-	"\x13SettleOrderResponse\"\x9a\x01\n" +
+	"\x13SettleOrderResponse\"\xb7\x01\n" +
 	"\tOrderItem\x12!\n" +
 	"\fproduct_slug\x18\x01 \x01(\tR\vproductSlug\x12!\n" +
 	"\fproduct_name\x18\x02 \x01(\tR\vproductName\x12\x16\n" +
 	"\x06vendor\x18\x03 \x01(\tR\x06vendor\x12\x10\n" +
 	"\x03qty\x18\x04 \x01(\x05R\x03qty\x12\x1d\n" +
 	"\n" +
-	"unit_cents\x18\x05 \x01(\x05R\tunitCents\"\xb6\x02\n" +
+	"unit_cents\x18\x05 \x01(\x05R\tunitCents\x12\x1b\n" +
+	"\timage_key\x18\x06 \x01(\tR\bimageKey\"\xc3\x03\n" +
 	"\x03Key\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12!\n" +
 	"\fproduct_slug\x18\x02 \x01(\tR\vproductSlug\x12!\n" +
@@ -1524,7 +2592,13 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"\vrevealed_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"revealedAt\x12;\n" +
 	"\vrefunded_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"refundedAt\"\xe1\x02\n" +
+	"refundedAt\x12!\n" +
+	"\frefund_cents\x18\n" +
+	" \x01(\x05R\vrefundCents\x12\x1b\n" +
+	"\trefund_to\x18\v \x01(\tR\brefundTo\x12\x1f\n" +
+	"\vrefund_owed\x18\f \x01(\bR\n" +
+	"refundOwed\x12*\n" +
+	"\x11product_image_key\x18\r \x01(\tR\x0fproductImageKey\"\xb5\x04\n" +
 	"\x05Order\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06status\x18\x02 \x01(\tR\x06status\x12\x16\n" +
@@ -1538,7 +2612,12 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"created_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x124\n" +
 	"\x05items\x18\t \x03(\v2\x1e.codevault.orders.v1.OrderItemR\x05items\x12,\n" +
 	"\x04keys\x18\n" +
-	" \x03(\v2\x18.codevault.orders.v1.KeyR\x04keys\"\x7f\n" +
+	" \x03(\v2\x18.codevault.orders.v1.KeyR\x04keys\x12*\n" +
+	"\x11payment_intent_id\x18\v \x01(\tR\x0fpaymentIntentId\x12%\n" +
+	"\x0ediscount_cents\x18\f \x01(\x05R\rdiscountCents\x12#\n" +
+	"\rdiscount_code\x18\r \x01(\tR\fdiscountCode\x123\n" +
+	"\apaid_at\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\x06paidAt\x12%\n" +
+	"\x0edecline_reason\x18\x0f \x01(\tR\rdeclineReason\"\x7f\n" +
 	"\x0fGetOrderRequest\x122\n" +
 	"\border_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^o-[0-9a-z]{12}$R\aorderId\x128\n" +
 	"\x05owner\x18\x02 \x01(\v2\x1a.codevault.orders.v1.OwnerB\x06\xbaH\x03\xc8\x01\x01R\x05owner\"D\n" +
@@ -1561,9 +2640,70 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"\x03key\x18\x01 \x01(\v2\x18.codevault.orders.v1.KeyR\x03key\"|\n" +
 	"\x10ReturnKeyRequest\x12.\n" +
 	"\x06key_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^k-[0-9a-z]{12}$R\x05keyId\x128\n" +
-	"\x05owner\x18\x02 \x01(\v2\x1a.codevault.orders.v1.OwnerB\x06\xbaH\x03\xc8\x01\x01R\x05owner\"?\n" +
+	"\x05owner\x18\x02 \x01(\v2\x1a.codevault.orders.v1.OwnerB\x06\xbaH\x03\xc8\x01\x01R\x05owner\"\x9b\x01\n" +
 	"\x11ReturnKeyResponse\x12*\n" +
-	"\x03key\x18\x01 \x01(\v2\x18.codevault.orders.v1.KeyR\x03key2\xc5\a\n" +
+	"\x03key\x18\x01 \x01(\v2\x18.codevault.orders.v1.KeyR\x03key\x12.\n" +
+	"\x13stripe_refund_cents\x18\x02 \x01(\x05R\x11stripeRefundCents\x12*\n" +
+	"\x11payment_intent_id\x18\x03 \x01(\tR\x0fpaymentIntentId\"\xbc\x01\n" +
+	"\x16RecordKeyRefundRequest\x12.\n" +
+	"\x06key_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^k-[0-9a-z]{12}$R\x05keyId\x128\n" +
+	"\x05owner\x18\x02 \x01(\v2\x1a.codevault.orders.v1.OwnerB\x06\xbaH\x03\xc8\x01\x01R\x05owner\x128\n" +
+	"\trefund_id\x18\x03 \x01(\tB\x1b\xbaH\x18r\x16\x18\xff\x012\x11^re_[A-Za-z0-9]+$R\brefundId\"E\n" +
+	"\x17RecordKeyRefundResponse\x12*\n" +
+	"\x03key\x18\x01 \x01(\v2\x18.codevault.orders.v1.KeyR\x03key\"\x99\x01\n" +
+	"\x1aAttachPaymentIntentRequest\x122\n" +
+	"\border_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^o-[0-9a-z]{12}$R\aorderId\x12G\n" +
+	"\x11payment_intent_id\x18\x02 \x01(\tB\x1b\xbaH\x18r\x16\x18\xff\x012\x11^pi_[A-Za-z0-9]+$R\x0fpaymentIntentId\"\x1d\n" +
+	"\x1bAttachPaymentIntentResponse\"\x9f\x01\n" +
+	"\x18SettleStripeOrderRequest\x12G\n" +
+	"\x11payment_intent_id\x18\x01 \x01(\tB\x1b\xbaH\x18r\x16\x18\xff\x012\x11^pi_[A-Za-z0-9]+$R\x0fpaymentIntentId\x12:\n" +
+	"\bevent_id\x18\x02 \x01(\tB\x1f\xbaH\x1cr\x1a\x18\xff\x012\x15^(evt_[A-Za-z0-9]+)?$R\aeventId\"\x7f\n" +
+	"\x19SettleStripeOrderResponse\x12G\n" +
+	"\aoutcome\x18\x01 \x01(\x0e2-.codevault.orders.v1.SettleStripeOrderOutcomeR\aoutcome\x12\x19\n" +
+	"\border_id\x18\x02 \x01(\tR\aorderId\"J\n" +
+	"\x14PayWithWalletRequest\x122\n" +
+	"\border_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^o-[0-9a-z]{12}$R\aorderId\"\x17\n" +
+	"\x15PayWithWalletResponse\"\xf9\x01\n" +
+	"\x12CreditTopUpRequest\x125\n" +
+	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\x12'\n" +
+	"\x05cents\x18\x02 \x01(\x05B\x11\xbaH\x0e\x1a\f0\xf4\x030\xe8\a0\xc4\x130\x88'R\x05cents\x12G\n" +
+	"\x11payment_intent_id\x18\x03 \x01(\tB\x1b\xbaH\x18r\x16\x18\xff\x012\x11^pi_[A-Za-z0-9]+$R\x0fpaymentIntentId\x12:\n" +
+	"\bevent_id\x18\x04 \x01(\tB\x1f\xbaH\x1cr\x1a\x18\xff\x012\x15^(evt_[A-Za-z0-9]+)?$R\aeventId\"X\n" +
+	"\x13CreditTopUpResponse\x12A\n" +
+	"\aoutcome\x18\x01 \x01(\x0e2'.codevault.orders.v1.CreditTopUpOutcomeR\aoutcome\"O\n" +
+	"\x19ClaimPurchaseEmailRequest\x122\n" +
+	"\border_id\x18\x01 \x01(\tB\x17\xbaH\x14r\x122\x10^o-[0-9a-z]{12}$R\aorderId\"L\n" +
+	"\x1aClaimPurchaseEmailResponse\x12\x18\n" +
+	"\aalready\x18\x01 \x01(\bR\aalready\x12\x14\n" +
+	"\x05token\x18\x02 \x01(\tR\x05token\"\x80\x02\n" +
+	"\x14QuoteDiscountRequest\x123\n" +
+	"\x04code\x18\x01 \x01(\tB\x1f\xbaH\x1c\xc8\x01\x01r\x172\x15^[A-Za-z0-9_-]{1,32}$R\x04code\x12?\n" +
+	"\x05lines\x18\x02 \x03(\v2\x1d.codevault.orders.v1.CartLineB\n" +
+	"\xbaH\a\x92\x01\x04\b\x01\x10\x14R\x05lines\x12r\n" +
+	"\x05email\x18\x03 \x01(\tB\\\xbaHY\xba\x01Q\n" +
+	"\x0eemail_or_empty\x12!must be an email address or empty\x1a\x1cthis == '' || this.isEmail()r\x03\x18\xfe\x01R\x05email\"\xab\x01\n" +
+	"\x15QuoteDiscountResponse\x12%\n" +
+	"\x0ediscount_cents\x18\x01 \x01(\x05R\rdiscountCents\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12%\n" +
+	"\x0esubtotal_cents\x18\x03 \x01(\x05R\rsubtotalCents\x12,\n" +
+	"\x12min_purchase_cents\x18\x04 \x01(\x05R\x10minPurchaseCents\"\x90\x01\n" +
+	"\x19ListBoughtTogetherRequest\x12R\n" +
+	"\rproduct_slugs\x18\x01 \x03(\tB-\xbaH*\x92\x01'\b\x01\x10\x14\"!r\x1f\x10\x01\x18\xc8\x012\x18^[a-z0-9]+(-[a-z0-9]+)*$R\fproductSlugs\x12\x1f\n" +
+	"\x05limit\x18\x02 \x01(\x05B\t\xbaH\x06\x1a\x04\x18\n" +
+	"(\x01R\x05limit\"A\n" +
+	"\x1aListBoughtTogetherResponse\x12#\n" +
+	"\rproduct_slugs\x18\x01 \x03(\tR\fproductSlugs*\x84\x02\n" +
+	"\x18SettleStripeOrderOutcome\x12+\n" +
+	"'SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED\x10\x00\x12)\n" +
+	"%SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED\x10\x01\x121\n" +
+	"-SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED\x10\x02\x12,\n" +
+	"(SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND\x10\x03\x12/\n" +
+	"+SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT\x10\x04*\xa9\x01\n" +
+	"\x12CreditTopUpOutcome\x12%\n" +
+	"!CREDIT_TOP_UP_OUTCOME_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eCREDIT_TOP_UP_OUTCOME_CREDITED\x10\x01\x12#\n" +
+	"\x1fCREDIT_TOP_UP_OUTCOME_DUPLICATE\x10\x02\x12#\n" +
+	"\x1fCREDIT_TOP_UP_OUTCOME_USER_GONE\x10\x032\xc1\x0e\n" +
 	"\rOrdersService\x12W\n" +
 	"\bHoldCart\x12$.codevault.orders.v1.HoldCartRequest\x1a%.codevault.orders.v1.HoldCartResponse\x12`\n" +
 	"\vReleaseHold\x12'.codevault.orders.v1.ReleaseHoldRequest\x1a(.codevault.orders.v1.ReleaseHoldResponse\x12`\n" +
@@ -1575,7 +2715,15 @@ const file_codevault_orders_v1_orders_service_proto_rawDesc = "" +
 	"ListOrders\x12&.codevault.orders.v1.ListOrdersRequest\x1a'.codevault.orders.v1.ListOrdersResponse\x12W\n" +
 	"\bListKeys\x12$.codevault.orders.v1.ListKeysRequest\x1a%.codevault.orders.v1.ListKeysResponse\x12Z\n" +
 	"\tRevealKey\x12%.codevault.orders.v1.RevealKeyRequest\x1a&.codevault.orders.v1.RevealKeyResponse\x12Z\n" +
-	"\tReturnKey\x12%.codevault.orders.v1.ReturnKeyRequest\x1a&.codevault.orders.v1.ReturnKeyResponseB\xdf\x01\n" +
+	"\tReturnKey\x12%.codevault.orders.v1.ReturnKeyRequest\x1a&.codevault.orders.v1.ReturnKeyResponse\x12x\n" +
+	"\x13AttachPaymentIntent\x12/.codevault.orders.v1.AttachPaymentIntentRequest\x1a0.codevault.orders.v1.AttachPaymentIntentResponse\x12r\n" +
+	"\x11SettleStripeOrder\x12-.codevault.orders.v1.SettleStripeOrderRequest\x1a..codevault.orders.v1.SettleStripeOrderResponse\x12f\n" +
+	"\rPayWithWallet\x12).codevault.orders.v1.PayWithWalletRequest\x1a*.codevault.orders.v1.PayWithWalletResponse\x12`\n" +
+	"\vCreditTopUp\x12'.codevault.orders.v1.CreditTopUpRequest\x1a(.codevault.orders.v1.CreditTopUpResponse\x12u\n" +
+	"\x12ClaimPurchaseEmail\x12..codevault.orders.v1.ClaimPurchaseEmailRequest\x1a/.codevault.orders.v1.ClaimPurchaseEmailResponse\x12l\n" +
+	"\x0fRecordKeyRefund\x12+.codevault.orders.v1.RecordKeyRefundRequest\x1a,.codevault.orders.v1.RecordKeyRefundResponse\x12f\n" +
+	"\rQuoteDiscount\x12).codevault.orders.v1.QuoteDiscountRequest\x1a*.codevault.orders.v1.QuoteDiscountResponse\x12u\n" +
+	"\x12ListBoughtTogether\x12..codevault.orders.v1.ListBoughtTogetherRequest\x1a/.codevault.orders.v1.ListBoughtTogetherResponseB\xdf\x01\n" +
 	"\x17com.codevault.orders.v1B\x12OrdersServiceProtoP\x01ZBgithub.com/Trol/Codevault/backend/gen/codevault/orders/v1;ordersv1\xa2\x02\x03COX\xaa\x02\x13Codevault.Orders.V1\xca\x02\x13Codevault\\Orders\\V1\xe2\x02\x1fCodevault\\Orders\\V1\\GPBMetadata\xea\x02\x15Codevault::Orders::V1b\x06proto3"
 
 var (
@@ -1590,80 +2738,121 @@ func file_codevault_orders_v1_orders_service_proto_rawDescGZIP() []byte {
 	return file_codevault_orders_v1_orders_service_proto_rawDescData
 }
 
-var file_codevault_orders_v1_orders_service_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
+var file_codevault_orders_v1_orders_service_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_codevault_orders_v1_orders_service_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_codevault_orders_v1_orders_service_proto_goTypes = []any{
-	(*CartLine)(nil),                // 0: codevault.orders.v1.CartLine
-	(*Shortfall)(nil),               // 1: codevault.orders.v1.Shortfall
-	(*Owner)(nil),                   // 2: codevault.orders.v1.Owner
-	(*HoldCartRequest)(nil),         // 3: codevault.orders.v1.HoldCartRequest
-	(*HoldCartResponse)(nil),        // 4: codevault.orders.v1.HoldCartResponse
-	(*ReleaseHoldRequest)(nil),      // 5: codevault.orders.v1.ReleaseHoldRequest
-	(*ReleaseHoldResponse)(nil),     // 6: codevault.orders.v1.ReleaseHoldResponse
-	(*CreateOrderRequest)(nil),      // 7: codevault.orders.v1.CreateOrderRequest
-	(*CreateOrderResponse)(nil),     // 8: codevault.orders.v1.CreateOrderResponse
-	(*SettleOrderRequest)(nil),      // 9: codevault.orders.v1.SettleOrderRequest
-	(*SettleOrderResponse)(nil),     // 10: codevault.orders.v1.SettleOrderResponse
-	(*OrderItem)(nil),               // 11: codevault.orders.v1.OrderItem
-	(*Key)(nil),                     // 12: codevault.orders.v1.Key
-	(*Order)(nil),                   // 13: codevault.orders.v1.Order
-	(*GetOrderRequest)(nil),         // 14: codevault.orders.v1.GetOrderRequest
-	(*GetOrderResponse)(nil),        // 15: codevault.orders.v1.GetOrderResponse
-	(*GetOrderByTokenRequest)(nil),  // 16: codevault.orders.v1.GetOrderByTokenRequest
-	(*GetOrderByTokenResponse)(nil), // 17: codevault.orders.v1.GetOrderByTokenResponse
-	(*ListOrdersRequest)(nil),       // 18: codevault.orders.v1.ListOrdersRequest
-	(*ListOrdersResponse)(nil),      // 19: codevault.orders.v1.ListOrdersResponse
-	(*ListKeysRequest)(nil),         // 20: codevault.orders.v1.ListKeysRequest
-	(*ListKeysResponse)(nil),        // 21: codevault.orders.v1.ListKeysResponse
-	(*RevealKeyRequest)(nil),        // 22: codevault.orders.v1.RevealKeyRequest
-	(*RevealKeyResponse)(nil),       // 23: codevault.orders.v1.RevealKeyResponse
-	(*ReturnKeyRequest)(nil),        // 24: codevault.orders.v1.ReturnKeyRequest
-	(*ReturnKeyResponse)(nil),       // 25: codevault.orders.v1.ReturnKeyResponse
-	(*timestamppb.Timestamp)(nil),   // 26: google.protobuf.Timestamp
+	(SettleStripeOrderOutcome)(0),       // 0: codevault.orders.v1.SettleStripeOrderOutcome
+	(CreditTopUpOutcome)(0),             // 1: codevault.orders.v1.CreditTopUpOutcome
+	(*CartLine)(nil),                    // 2: codevault.orders.v1.CartLine
+	(*Shortfall)(nil),                   // 3: codevault.orders.v1.Shortfall
+	(*Owner)(nil),                       // 4: codevault.orders.v1.Owner
+	(*HoldCartRequest)(nil),             // 5: codevault.orders.v1.HoldCartRequest
+	(*HoldCartResponse)(nil),            // 6: codevault.orders.v1.HoldCartResponse
+	(*ReleaseHoldRequest)(nil),          // 7: codevault.orders.v1.ReleaseHoldRequest
+	(*ReleaseHoldResponse)(nil),         // 8: codevault.orders.v1.ReleaseHoldResponse
+	(*CreateOrderRequest)(nil),          // 9: codevault.orders.v1.CreateOrderRequest
+	(*CreateOrderResponse)(nil),         // 10: codevault.orders.v1.CreateOrderResponse
+	(*SettleOrderRequest)(nil),          // 11: codevault.orders.v1.SettleOrderRequest
+	(*SettleOrderResponse)(nil),         // 12: codevault.orders.v1.SettleOrderResponse
+	(*OrderItem)(nil),                   // 13: codevault.orders.v1.OrderItem
+	(*Key)(nil),                         // 14: codevault.orders.v1.Key
+	(*Order)(nil),                       // 15: codevault.orders.v1.Order
+	(*GetOrderRequest)(nil),             // 16: codevault.orders.v1.GetOrderRequest
+	(*GetOrderResponse)(nil),            // 17: codevault.orders.v1.GetOrderResponse
+	(*GetOrderByTokenRequest)(nil),      // 18: codevault.orders.v1.GetOrderByTokenRequest
+	(*GetOrderByTokenResponse)(nil),     // 19: codevault.orders.v1.GetOrderByTokenResponse
+	(*ListOrdersRequest)(nil),           // 20: codevault.orders.v1.ListOrdersRequest
+	(*ListOrdersResponse)(nil),          // 21: codevault.orders.v1.ListOrdersResponse
+	(*ListKeysRequest)(nil),             // 22: codevault.orders.v1.ListKeysRequest
+	(*ListKeysResponse)(nil),            // 23: codevault.orders.v1.ListKeysResponse
+	(*RevealKeyRequest)(nil),            // 24: codevault.orders.v1.RevealKeyRequest
+	(*RevealKeyResponse)(nil),           // 25: codevault.orders.v1.RevealKeyResponse
+	(*ReturnKeyRequest)(nil),            // 26: codevault.orders.v1.ReturnKeyRequest
+	(*ReturnKeyResponse)(nil),           // 27: codevault.orders.v1.ReturnKeyResponse
+	(*RecordKeyRefundRequest)(nil),      // 28: codevault.orders.v1.RecordKeyRefundRequest
+	(*RecordKeyRefundResponse)(nil),     // 29: codevault.orders.v1.RecordKeyRefundResponse
+	(*AttachPaymentIntentRequest)(nil),  // 30: codevault.orders.v1.AttachPaymentIntentRequest
+	(*AttachPaymentIntentResponse)(nil), // 31: codevault.orders.v1.AttachPaymentIntentResponse
+	(*SettleStripeOrderRequest)(nil),    // 32: codevault.orders.v1.SettleStripeOrderRequest
+	(*SettleStripeOrderResponse)(nil),   // 33: codevault.orders.v1.SettleStripeOrderResponse
+	(*PayWithWalletRequest)(nil),        // 34: codevault.orders.v1.PayWithWalletRequest
+	(*PayWithWalletResponse)(nil),       // 35: codevault.orders.v1.PayWithWalletResponse
+	(*CreditTopUpRequest)(nil),          // 36: codevault.orders.v1.CreditTopUpRequest
+	(*CreditTopUpResponse)(nil),         // 37: codevault.orders.v1.CreditTopUpResponse
+	(*ClaimPurchaseEmailRequest)(nil),   // 38: codevault.orders.v1.ClaimPurchaseEmailRequest
+	(*ClaimPurchaseEmailResponse)(nil),  // 39: codevault.orders.v1.ClaimPurchaseEmailResponse
+	(*QuoteDiscountRequest)(nil),        // 40: codevault.orders.v1.QuoteDiscountRequest
+	(*QuoteDiscountResponse)(nil),       // 41: codevault.orders.v1.QuoteDiscountResponse
+	(*ListBoughtTogetherRequest)(nil),   // 42: codevault.orders.v1.ListBoughtTogetherRequest
+	(*ListBoughtTogetherResponse)(nil),  // 43: codevault.orders.v1.ListBoughtTogetherResponse
+	(*timestamppb.Timestamp)(nil),       // 44: google.protobuf.Timestamp
 }
 var file_codevault_orders_v1_orders_service_proto_depIdxs = []int32{
-	0,  // 0: codevault.orders.v1.HoldCartRequest.lines:type_name -> codevault.orders.v1.CartLine
-	1,  // 1: codevault.orders.v1.HoldCartResponse.shortfalls:type_name -> codevault.orders.v1.Shortfall
-	0,  // 2: codevault.orders.v1.CreateOrderRequest.lines:type_name -> codevault.orders.v1.CartLine
-	1,  // 3: codevault.orders.v1.CreateOrderResponse.shortfalls:type_name -> codevault.orders.v1.Shortfall
-	26, // 4: codevault.orders.v1.Key.revealed_at:type_name -> google.protobuf.Timestamp
-	26, // 5: codevault.orders.v1.Key.refunded_at:type_name -> google.protobuf.Timestamp
-	26, // 6: codevault.orders.v1.Order.created_at:type_name -> google.protobuf.Timestamp
-	11, // 7: codevault.orders.v1.Order.items:type_name -> codevault.orders.v1.OrderItem
-	12, // 8: codevault.orders.v1.Order.keys:type_name -> codevault.orders.v1.Key
-	2,  // 9: codevault.orders.v1.GetOrderRequest.owner:type_name -> codevault.orders.v1.Owner
-	13, // 10: codevault.orders.v1.GetOrderResponse.order:type_name -> codevault.orders.v1.Order
-	13, // 11: codevault.orders.v1.GetOrderByTokenResponse.order:type_name -> codevault.orders.v1.Order
-	13, // 12: codevault.orders.v1.ListOrdersResponse.orders:type_name -> codevault.orders.v1.Order
-	12, // 13: codevault.orders.v1.ListKeysResponse.keys:type_name -> codevault.orders.v1.Key
-	2,  // 14: codevault.orders.v1.RevealKeyRequest.owner:type_name -> codevault.orders.v1.Owner
-	12, // 15: codevault.orders.v1.RevealKeyResponse.key:type_name -> codevault.orders.v1.Key
-	2,  // 16: codevault.orders.v1.ReturnKeyRequest.owner:type_name -> codevault.orders.v1.Owner
-	12, // 17: codevault.orders.v1.ReturnKeyResponse.key:type_name -> codevault.orders.v1.Key
-	3,  // 18: codevault.orders.v1.OrdersService.HoldCart:input_type -> codevault.orders.v1.HoldCartRequest
-	5,  // 19: codevault.orders.v1.OrdersService.ReleaseHold:input_type -> codevault.orders.v1.ReleaseHoldRequest
-	7,  // 20: codevault.orders.v1.OrdersService.CreateOrder:input_type -> codevault.orders.v1.CreateOrderRequest
-	9,  // 21: codevault.orders.v1.OrdersService.SettleOrder:input_type -> codevault.orders.v1.SettleOrderRequest
-	14, // 22: codevault.orders.v1.OrdersService.GetOrder:input_type -> codevault.orders.v1.GetOrderRequest
-	16, // 23: codevault.orders.v1.OrdersService.GetOrderByToken:input_type -> codevault.orders.v1.GetOrderByTokenRequest
-	18, // 24: codevault.orders.v1.OrdersService.ListOrders:input_type -> codevault.orders.v1.ListOrdersRequest
-	20, // 25: codevault.orders.v1.OrdersService.ListKeys:input_type -> codevault.orders.v1.ListKeysRequest
-	22, // 26: codevault.orders.v1.OrdersService.RevealKey:input_type -> codevault.orders.v1.RevealKeyRequest
-	24, // 27: codevault.orders.v1.OrdersService.ReturnKey:input_type -> codevault.orders.v1.ReturnKeyRequest
-	4,  // 28: codevault.orders.v1.OrdersService.HoldCart:output_type -> codevault.orders.v1.HoldCartResponse
-	6,  // 29: codevault.orders.v1.OrdersService.ReleaseHold:output_type -> codevault.orders.v1.ReleaseHoldResponse
-	8,  // 30: codevault.orders.v1.OrdersService.CreateOrder:output_type -> codevault.orders.v1.CreateOrderResponse
-	10, // 31: codevault.orders.v1.OrdersService.SettleOrder:output_type -> codevault.orders.v1.SettleOrderResponse
-	15, // 32: codevault.orders.v1.OrdersService.GetOrder:output_type -> codevault.orders.v1.GetOrderResponse
-	17, // 33: codevault.orders.v1.OrdersService.GetOrderByToken:output_type -> codevault.orders.v1.GetOrderByTokenResponse
-	19, // 34: codevault.orders.v1.OrdersService.ListOrders:output_type -> codevault.orders.v1.ListOrdersResponse
-	21, // 35: codevault.orders.v1.OrdersService.ListKeys:output_type -> codevault.orders.v1.ListKeysResponse
-	23, // 36: codevault.orders.v1.OrdersService.RevealKey:output_type -> codevault.orders.v1.RevealKeyResponse
-	25, // 37: codevault.orders.v1.OrdersService.ReturnKey:output_type -> codevault.orders.v1.ReturnKeyResponse
-	28, // [28:38] is the sub-list for method output_type
-	18, // [18:28] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	2,  // 0: codevault.orders.v1.HoldCartRequest.lines:type_name -> codevault.orders.v1.CartLine
+	3,  // 1: codevault.orders.v1.HoldCartResponse.shortfalls:type_name -> codevault.orders.v1.Shortfall
+	2,  // 2: codevault.orders.v1.CreateOrderRequest.lines:type_name -> codevault.orders.v1.CartLine
+	3,  // 3: codevault.orders.v1.CreateOrderResponse.shortfalls:type_name -> codevault.orders.v1.Shortfall
+	44, // 4: codevault.orders.v1.Key.revealed_at:type_name -> google.protobuf.Timestamp
+	44, // 5: codevault.orders.v1.Key.refunded_at:type_name -> google.protobuf.Timestamp
+	44, // 6: codevault.orders.v1.Order.created_at:type_name -> google.protobuf.Timestamp
+	13, // 7: codevault.orders.v1.Order.items:type_name -> codevault.orders.v1.OrderItem
+	14, // 8: codevault.orders.v1.Order.keys:type_name -> codevault.orders.v1.Key
+	44, // 9: codevault.orders.v1.Order.paid_at:type_name -> google.protobuf.Timestamp
+	4,  // 10: codevault.orders.v1.GetOrderRequest.owner:type_name -> codevault.orders.v1.Owner
+	15, // 11: codevault.orders.v1.GetOrderResponse.order:type_name -> codevault.orders.v1.Order
+	15, // 12: codevault.orders.v1.GetOrderByTokenResponse.order:type_name -> codevault.orders.v1.Order
+	15, // 13: codevault.orders.v1.ListOrdersResponse.orders:type_name -> codevault.orders.v1.Order
+	14, // 14: codevault.orders.v1.ListKeysResponse.keys:type_name -> codevault.orders.v1.Key
+	4,  // 15: codevault.orders.v1.RevealKeyRequest.owner:type_name -> codevault.orders.v1.Owner
+	14, // 16: codevault.orders.v1.RevealKeyResponse.key:type_name -> codevault.orders.v1.Key
+	4,  // 17: codevault.orders.v1.ReturnKeyRequest.owner:type_name -> codevault.orders.v1.Owner
+	14, // 18: codevault.orders.v1.ReturnKeyResponse.key:type_name -> codevault.orders.v1.Key
+	4,  // 19: codevault.orders.v1.RecordKeyRefundRequest.owner:type_name -> codevault.orders.v1.Owner
+	14, // 20: codevault.orders.v1.RecordKeyRefundResponse.key:type_name -> codevault.orders.v1.Key
+	0,  // 21: codevault.orders.v1.SettleStripeOrderResponse.outcome:type_name -> codevault.orders.v1.SettleStripeOrderOutcome
+	1,  // 22: codevault.orders.v1.CreditTopUpResponse.outcome:type_name -> codevault.orders.v1.CreditTopUpOutcome
+	2,  // 23: codevault.orders.v1.QuoteDiscountRequest.lines:type_name -> codevault.orders.v1.CartLine
+	5,  // 24: codevault.orders.v1.OrdersService.HoldCart:input_type -> codevault.orders.v1.HoldCartRequest
+	7,  // 25: codevault.orders.v1.OrdersService.ReleaseHold:input_type -> codevault.orders.v1.ReleaseHoldRequest
+	9,  // 26: codevault.orders.v1.OrdersService.CreateOrder:input_type -> codevault.orders.v1.CreateOrderRequest
+	11, // 27: codevault.orders.v1.OrdersService.SettleOrder:input_type -> codevault.orders.v1.SettleOrderRequest
+	16, // 28: codevault.orders.v1.OrdersService.GetOrder:input_type -> codevault.orders.v1.GetOrderRequest
+	18, // 29: codevault.orders.v1.OrdersService.GetOrderByToken:input_type -> codevault.orders.v1.GetOrderByTokenRequest
+	20, // 30: codevault.orders.v1.OrdersService.ListOrders:input_type -> codevault.orders.v1.ListOrdersRequest
+	22, // 31: codevault.orders.v1.OrdersService.ListKeys:input_type -> codevault.orders.v1.ListKeysRequest
+	24, // 32: codevault.orders.v1.OrdersService.RevealKey:input_type -> codevault.orders.v1.RevealKeyRequest
+	26, // 33: codevault.orders.v1.OrdersService.ReturnKey:input_type -> codevault.orders.v1.ReturnKeyRequest
+	30, // 34: codevault.orders.v1.OrdersService.AttachPaymentIntent:input_type -> codevault.orders.v1.AttachPaymentIntentRequest
+	32, // 35: codevault.orders.v1.OrdersService.SettleStripeOrder:input_type -> codevault.orders.v1.SettleStripeOrderRequest
+	34, // 36: codevault.orders.v1.OrdersService.PayWithWallet:input_type -> codevault.orders.v1.PayWithWalletRequest
+	36, // 37: codevault.orders.v1.OrdersService.CreditTopUp:input_type -> codevault.orders.v1.CreditTopUpRequest
+	38, // 38: codevault.orders.v1.OrdersService.ClaimPurchaseEmail:input_type -> codevault.orders.v1.ClaimPurchaseEmailRequest
+	28, // 39: codevault.orders.v1.OrdersService.RecordKeyRefund:input_type -> codevault.orders.v1.RecordKeyRefundRequest
+	40, // 40: codevault.orders.v1.OrdersService.QuoteDiscount:input_type -> codevault.orders.v1.QuoteDiscountRequest
+	42, // 41: codevault.orders.v1.OrdersService.ListBoughtTogether:input_type -> codevault.orders.v1.ListBoughtTogetherRequest
+	6,  // 42: codevault.orders.v1.OrdersService.HoldCart:output_type -> codevault.orders.v1.HoldCartResponse
+	8,  // 43: codevault.orders.v1.OrdersService.ReleaseHold:output_type -> codevault.orders.v1.ReleaseHoldResponse
+	10, // 44: codevault.orders.v1.OrdersService.CreateOrder:output_type -> codevault.orders.v1.CreateOrderResponse
+	12, // 45: codevault.orders.v1.OrdersService.SettleOrder:output_type -> codevault.orders.v1.SettleOrderResponse
+	17, // 46: codevault.orders.v1.OrdersService.GetOrder:output_type -> codevault.orders.v1.GetOrderResponse
+	19, // 47: codevault.orders.v1.OrdersService.GetOrderByToken:output_type -> codevault.orders.v1.GetOrderByTokenResponse
+	21, // 48: codevault.orders.v1.OrdersService.ListOrders:output_type -> codevault.orders.v1.ListOrdersResponse
+	23, // 49: codevault.orders.v1.OrdersService.ListKeys:output_type -> codevault.orders.v1.ListKeysResponse
+	25, // 50: codevault.orders.v1.OrdersService.RevealKey:output_type -> codevault.orders.v1.RevealKeyResponse
+	27, // 51: codevault.orders.v1.OrdersService.ReturnKey:output_type -> codevault.orders.v1.ReturnKeyResponse
+	31, // 52: codevault.orders.v1.OrdersService.AttachPaymentIntent:output_type -> codevault.orders.v1.AttachPaymentIntentResponse
+	33, // 53: codevault.orders.v1.OrdersService.SettleStripeOrder:output_type -> codevault.orders.v1.SettleStripeOrderResponse
+	35, // 54: codevault.orders.v1.OrdersService.PayWithWallet:output_type -> codevault.orders.v1.PayWithWalletResponse
+	37, // 55: codevault.orders.v1.OrdersService.CreditTopUp:output_type -> codevault.orders.v1.CreditTopUpResponse
+	39, // 56: codevault.orders.v1.OrdersService.ClaimPurchaseEmail:output_type -> codevault.orders.v1.ClaimPurchaseEmailResponse
+	29, // 57: codevault.orders.v1.OrdersService.RecordKeyRefund:output_type -> codevault.orders.v1.RecordKeyRefundResponse
+	41, // 58: codevault.orders.v1.OrdersService.QuoteDiscount:output_type -> codevault.orders.v1.QuoteDiscountResponse
+	43, // 59: codevault.orders.v1.OrdersService.ListBoughtTogether:output_type -> codevault.orders.v1.ListBoughtTogetherResponse
+	42, // [42:60] is the sub-list for method output_type
+	24, // [24:42] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_codevault_orders_v1_orders_service_proto_init() }
@@ -1676,13 +2865,14 @@ func file_codevault_orders_v1_orders_service_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_codevault_orders_v1_orders_service_proto_rawDesc), len(file_codevault_orders_v1_orders_service_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   26,
+			NumEnums:      2,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_codevault_orders_v1_orders_service_proto_goTypes,
 		DependencyIndexes: file_codevault_orders_v1_orders_service_proto_depIdxs,
+		EnumInfos:         file_codevault_orders_v1_orders_service_proto_enumTypes,
 		MessageInfos:      file_codevault_orders_v1_orders_service_proto_msgTypes,
 	}.Build()
 	File_codevault_orders_v1_orders_service_proto = out.File

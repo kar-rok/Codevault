@@ -25,7 +25,7 @@ func fulfilledOrder(t *testing.T, f fixture, qty int32, account string) paidOrde
 	if err != nil {
 		t.Fatal(err)
 	}
-	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "card", Email: "a@b.c", UserID: account}, flatPrice)
+	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "stripe", Email: "a@b.c", UserID: account}, flatPrice)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,6 +112,14 @@ func TestGetOrderOwnership(t *testing.T) {
 	if _, err := f.store.RevealKey(ctx, guest.keys[0], orders.Owner{UserID: "alice"}); !errors.Is(err, orders.ErrNotFound) {
 		t.Fatalf("reveal foreign err %v", err)
 	}
+	for _, o := range []orders.Owner{{UserID: "alice"}, {UserID: "bob"}, {Token: acct.AccessToken}, {OrderID: acct.OrderID}} {
+		if _, err := f.store.ReturnKey(ctx, guest.keys[0], o); !errors.Is(err, orders.ErrNotFound) {
+			t.Fatalf("return foreign key as %+v: err %v", o, err)
+		}
+	}
+	if _, err := f.store.ReturnKey(ctx, acct.keys[0], orders.Owner{UserID: "bob"}); !errors.Is(err, orders.ErrNotFound) {
+		t.Fatalf("return another user's key err %v", err)
+	}
 	if _, err := f.store.ReturnKey(ctx, "k-nope", orders.Owner{UserID: "alice"}); !errors.Is(err, orders.ErrNotFound) {
 		t.Fatalf("return unknown err %v", err)
 	}
@@ -169,10 +177,11 @@ func TestReturnRefunds(t *testing.T) {
 		t.Fatalf("available %d, want 3", got)
 	}
 	f.inv.slugs = nil
-	k, err := f.store.ReturnKey(ctx, p.keys[0], orders.Owner{UserID: "alice"})
+	res, err := f.store.ReturnKey(ctx, p.keys[0], orders.Owner{UserID: "alice"})
 	if err != nil {
 		t.Fatal(err)
 	}
+	k := res.Key
 	if k.State != "refunded" || k.RefundedAt == nil || k.Code != "" {
 		t.Fatalf("returned %+v", k)
 	}

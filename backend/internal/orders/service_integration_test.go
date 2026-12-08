@@ -32,7 +32,7 @@ func TestServiceKeyDeliveryFlow(t *testing.T) {
 		t.Fatalf("hold = %+v, %v", hold, err)
 	}
 	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{
-		HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "buyer@example.com",
+		HoldId: hold.HoldId, Lines: lines, Method: "stripe", Email: "buyer@example.com",
 	})
 	if err != nil || created.OrderId == "" || len(created.AccessToken) != 43 {
 		t.Fatalf("create = %+v, %v", created, err)
@@ -80,7 +80,7 @@ func TestSessionUserOrdersAndKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := c.CreateOrder(alice, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "a@b.co"})
+	created, err := c.CreateOrder(alice, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "stripe", Email: "a@b.co"})
 	if err != nil || created.OrderId == "" {
 		t.Fatalf("create = %+v, %v", created, err)
 	}
@@ -130,7 +130,7 @@ func TestGuestCheckoutWithExpiredTokenStillWorks(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "card", Email: "g@b.co"})
+	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{HoldId: hold.HoldId, Lines: lines, Method: "stripe", Email: "g@b.co"})
 	if err != nil || created.OrderId == "" {
 		t.Fatalf("create = %+v, %v", created, err)
 	}
@@ -157,7 +157,7 @@ func TestServiceShortfallAndRelease(t *testing.T) {
 	if err != nil || len(second.Shortfalls) != 1 || second.Shortfalls[0].Available != 1 || second.Shortfalls[0].Vendor != "GameNest" {
 		t.Fatalf("second = %+v, %v", second, err)
 	}
-	order, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{HoldId: second.HoldId, Lines: line(3), Method: "card", Email: "a@b.co"})
+	order, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{HoldId: second.HoldId, Lines: line(3), Method: "stripe", Email: "a@b.co"})
 	if err != nil || order.OrderId != "" || len(order.Shortfalls) != 1 {
 		t.Fatalf("order = %+v, %v", order, err)
 	}
@@ -195,14 +195,14 @@ func TestServiceErrorCodes(t *testing.T) {
 	wantCode(t, err, codes.InvalidArgument)
 	_, err = c.HoldCart(ctx, &ordersv1.HoldCartRequest{Lines: []*ordersv1.CartLine{{Slug: witcher, Vendor: "GameNest", Qty: 11}}})
 	wantCode(t, err, codes.InvalidArgument)
-	_, err = c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "card", Email: "not-an-email"})
+	_, err = c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "stripe", Email: "not-an-email"})
 	wantCode(t, err, codes.InvalidArgument)
 	_, err = c.GetOrderByToken(ctx, &ordersv1.GetOrderByTokenRequest{Token: "short"})
 	wantCode(t, err, codes.InvalidArgument)
 	_, err = c.GetOrder(ctx, &ordersv1.GetOrderRequest{OrderId: missingOrder})
 	wantCode(t, err, codes.InvalidArgument)
 
-	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "card", Email: "a@b.co"})
+	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "stripe", Email: "a@b.co"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +219,7 @@ func TestServiceErrorMessagesHideInternals(t *testing.T) {
 	uuidRe := regexp.MustCompile(`[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}`)
 	lines := []*ordersv1.CartLine{{Slug: witcher, Vendor: "GameNest", Qty: 1}}
 
-	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "card", Email: "a@b.co"})
+	created, err := c.CreateOrder(ctx, &ordersv1.CreateOrderRequest{Lines: lines, Method: "stripe", Email: "a@b.co"})
 	if err != nil {
 		t.Fatal(err)
 	}

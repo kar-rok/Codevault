@@ -19,13 +19,20 @@
 		"warning": "Revealing the key ends instant returns. If the key doesn't work, open a ticket.",
 		"reveal": "Reveal key",
 		"return": "Return",
-		"returned": "Returned · {amount} refunded",
+		"returnedWallet": "Returned · {amount} to wallet",
+		"returnedCard": "Returned · {amount} to card",
+		"returnedNone": "Returned",
+		"refundPending": "Returned · card refund of {amount} pending",
+		"retryRefund": "Retry refund",
 		"ticket": "Key doesn't work? Create a ticket",
 		"copy": "Copy",
 		"copied": "Copied",
 		"confirmTitle": "Return this key?",
-		"confirmText": "You will be refunded {amount} and will not get the key.",
+		"confirmWallet": "{amount} goes back to your wallet and you will not get the key.",
+		"confirmCard": "{amount} goes back to the card you paid with and you will not get the key.",
+		"confirmNone": "The key goes back to stock. This order took no payment, so nothing is refunded.",
 		"confirm": "Return and refund",
+		"confirmReturn": "Return key",
 		"cancel": "Keep key",
 		"conflict": "This key has changed. Showing its current state.",
 		"error": "Something went wrong. Please try again.",
@@ -33,10 +40,6 @@
 		"order": "Order {id}"
 	},
 	"nav": [
-		{
-			"label": "Categories",
-			"slug": "categories"
-		},
 		{
 			"label": "Cheap Games",
 			"slug": "cheap-games"
@@ -52,10 +55,6 @@
 		{
 			"label": "GTA",
 			"slug": "gta"
-		},
-		{
-			"label": "Giveaway",
-			"slug": "giveaway"
 		}
 	],
 	"categories": [
@@ -154,9 +153,7 @@
 		"eGift": "Best selling eGift Cards",
 		"giftCards": "Best selling gift cards",
 		"upcoming": "Upcoming games",
-		"genres": "Categories",
 		"showAll": "Show all",
-		"loadMore": "Load more",
 		"shopNow": "Shop now",
 		"payments": "Payment methods"
 	},
@@ -192,131 +189,14 @@
 		"prev": "Previous",
 		"next": "Next"
 	},
-	"genres": [
-		{
-			"label": "Action",
-			"slug": "action",
-			"count": "1,234"
-		},
-		{
-			"label": "Adventure",
-			"slug": "adventure",
-			"count": "987"
-		},
-		{
-			"label": "Indie",
-			"slug": "indie",
-			"count": "2,045"
-		},
-		{
-			"label": "Simulation",
-			"slug": "simulation",
-			"count": "512"
-		},
-		{
-			"label": "RPG",
-			"slug": "rpg",
-			"count": "430"
-		},
-		{
-			"label": "Strategy",
-			"slug": "strategy",
-			"count": "301"
-		},
-		{
-			"label": "Casual",
-			"slug": "casual",
-			"count": "655"
-		},
-		{
-			"label": "Racing",
-			"slug": "racing",
-			"count": "128"
-		},
-		{
-			"label": "Sports",
-			"slug": "sports",
-			"count": "201"
-		},
-		{
-			"label": "Shooter",
-			"slug": "shooter",
-			"count": "389"
-		},
-		{
-			"label": "Puzzle",
-			"slug": "puzzle",
-			"count": "276"
-		},
-		{
-			"label": "Horror",
-			"slug": "horror",
-			"count": "164"
-		}
-	],
 	"footer": {
 		"columns": [
-			{
-				"title": "About Codevault",
-				"links": [
-					{
-						"label": "About us",
-						"slug": "about"
-					},
-					{
-						"label": "Contact",
-						"slug": "contact"
-					},
-					{
-						"label": "Careers",
-						"slug": "careers"
-					}
-				]
-			},
-			{
-				"title": "Buy",
-				"links": [
-					{
-						"label": "How to buy",
-						"slug": "how-to-buy"
-					},
-					{
-						"label": "Collections",
-						"slug": "collections"
-					},
-					{
-						"label": "Discounts",
-						"slug": "discounts"
-					}
-				]
-			},
 			{
 				"title": "Help",
 				"links": [
 					{
-						"label": "FAQ",
-						"slug": "faq"
-					},
-					{
 						"label": "Create a ticket",
-						"slug": "ticket"
-					},
-					{
-						"label": "Return policy",
-						"slug": "returns"
-					}
-				]
-			},
-			{
-				"title": "Community",
-				"links": [
-					{
-						"label": "Gaming news",
-						"slug": "news"
-					},
-					{
-						"label": "Giveaways",
-						"slug": "giveaways"
+						"path": "account/tickets"
 					}
 				]
 			}
@@ -458,17 +338,25 @@
 		"send": "Send magic link",
 		"or": "or",
 		"continueWith": "Continue with {provider}",
-		"comingSoon": "coming soon",
 		"toRegister": "New here? Create an account",
 		"toLogin": "Already have an account? Log in",
 		"errorEmail": "Enter a valid email address.",
 		"errorLink": "That link is invalid or expired. Request a new one.",
 		"errorSend": "We could not send the link. Try again.",
+		"errorOAuth": "Sign-in with that provider did not work. If you already have an account, sign in by email first, then connect the provider in your settings.",
 		"checkTitle": "Check your inbox",
 		"checkBody": "If the address is valid, a sign-in link is on its way. It expires in 5 minutes.",
 		"checkDev": "Dev mode without Resend: the link is printed in the server console.",
 		"checkDemo": "Real email is limited on this demo. To look around, sign in as test@codevault: no email needed.",
-		"back": "Back to log in"
+		"back": "Back to log in",
+		"twoFactorTitle": "Two-factor check",
+		"twoFactorLead": "Enter the 6-digit code from your authenticator app.",
+		"twoFactorBackupLead": "Enter one of your backup codes. Each code works once.",
+		"twoFactorCode": "Code",
+		"twoFactorVerify": "Verify",
+		"twoFactorUseBackup": "Use a backup code instead",
+		"twoFactorUseApp": "Use your authenticator app instead",
+		"twoFactorError": "That code did not work. Check it and try again. After too many tries, start the sign-in again."
 	},
 	"account": {
 		"nav": {
@@ -487,7 +375,6 @@
 			"mfa": "Multi factor authentication",
 			"transactions": "Transactions",
 			"cashback": "Cashback",
-			"bonus": "Bonus",
 			"redeem": "Redeem gift card",
 			"addFunds": "Add funds"
 		},
@@ -500,11 +387,22 @@
 		"walletOverview": "Wallet overview",
 		"giftCard": "Gift card balance",
 		"giftCardNote": "Available to spend on Codevault only.",
-		"bonus": "Bonus",
-		"bonusNote": "Available to spend on Codevault if it's transferred to Gift Card Balance.",
 		"topUp": "Top up",
-		"transfer": "Transfer to gift card balance",
-		"searchOrders": "Search by order ID",
+		"topUpPanel": {
+			"title": "Add funds",
+			"amount": "Amount",
+			"continue": "Continue",
+			"pay": "Pay {amount}",
+			"testHint": "Stripe test mode: use 4242 4242 4242 4242, any future date and any CVC.",
+			"processing": "Top-up processing",
+			"processingText": "Your bank hasn't confirmed the payment yet. The funds appear once it does.",
+			"credited": "Funds added",
+			"newBalance": "New balance: {amount}",
+			"failed": "The top-up didn't go through. Nothing was charged.",
+			"unavailable": "Top-ups are unavailable right now.",
+			"error": "Something went wrong. Try again."
+		},
+		"searchOrders": "Search by product name / order ID",
 		"searchKeys": "Search by product name / order ID",
 		"resetFilters": "Reset filters",
 		"col": {
@@ -521,24 +419,81 @@
 		"status": {
 			"fulfilled": "Order fulfilled",
 			"incomplete": "Payment incomplete",
-			"declined": "Payment declined"
+			"declined": "Payment declined",
+			"refunded": "Refunded: keys unavailable"
 		},
 		"details": "Details",
+		"detailsFor": "Details of order {id}",
+		"searchSubmit": "Search",
+		"noOrdersMatch": "No orders match your search.",
+		"order": {
+			"breadcrumb": "Order",
+			"title": "Order #{id}",
+			"placed": "Placed: {date}",
+			"products": "Ordered products",
+			"seller": "Seller: {vendor}",
+			"qty": "Quantity: {qty}",
+			"delivery": {
+				"delivered": "Delivered",
+				"returned": "Returned",
+				"incomplete": "Payment incomplete",
+				"not_delivered": "Not delivered"
+			},
+			"refunded": "{amount} refunded",
+			"refundOwed": "{amount} refund on its way",
+			"noRefund": "Nothing refunded",
+			"viewInKeys": "View in keys library",
+			"payment": "Payment details",
+			"headline": {
+				"paid": "Paid",
+				"incomplete": "Payment incomplete",
+				"failed": "Payment failed",
+				"refunded": "Refunded"
+			},
+			"incompleteNote": "This order has not been paid. Nothing was charged.",
+			"reason": {
+				"bank_declined": "The bank declined the payment. Check your payment details and try again.",
+				"discount_used": "The discount code was already used with this email on another order.",
+				"superseded": "A newer payment attempt for the same cart replaced this one.",
+				"out_of_stock": "The keys sold out before the payment went through, so it was refunded."
+			},
+			"failedGeneric": "The payment did not go through. Nothing was charged.",
+			"refundedGeneric": "The keys were unavailable, so the payment was refunded.",
+			"method": "Payment method",
+			"paidAt": "Payment date",
+			"summary": "Order summary",
+			"subtotal": "Subtotal",
+			"discount": "Discount ({code})",
+			"fee": "Service fee",
+			"total": "Total"
+		},
 		"returned": "Returned · {amount} refunded",
+		"returnedNoRefund": "Keys returned, nothing refunded",
+		"discountNote": "{code} · −{amount}",
 		"viewKey": "View keys",
 		"loginHistoryLead": "Recent sign-ins to your account.",
-		"loginHistoryShared": "This is a shared demo account: sign-ins from other visitors show here, without their IP or browser.",
 		"loginHistoryThisDevice": "This device",
 		"loginHistoryUnknown": "Unknown",
 		"loginHistoryRevoke": "Sign out",
 		"sortBy": "Sort by",
 		"newest": "Newest",
 		"oldest": "Oldest",
-		"noTickets": "No open tickets",
-		"noTicketsNote": "Congratulations! You don't have any active tickets at this time.",
+		"noTickets": "No tickets yet",
+		"noTicketsNote": "Open a ticket below and our support team will reply.",
 		"mfaTitle": "Two-factor authentication",
 		"mfaTurnOn": "Turn on",
-		"mfaNote": "Add an authenticator app for extra security (coming soon).",
+		"mfaNote": "Add an authenticator app for extra security. Each sign-in then asks for a code from the app.",
+		"mfaOn": "Two-factor authentication is on. Each sign-in asks for a code from your authenticator app.",
+		"mfaTurnOff": "Turn off",
+		"mfaScan": "Scan this QR code with your authenticator app, or enter the key by hand:",
+		"mfaKey": "Setup key",
+		"mfaCode": "Code from the app",
+		"mfaConfirm": "Confirm",
+		"mfaCancel": "Cancel",
+		"mfaBackupTitle": "Backup codes",
+		"mfaBackupNote": "Save these codes somewhere safe. Each one signs you in once if you lose your phone. They are shown only now.",
+		"mfaDone": "Done",
+		"mfaError": "That did not work. Check the code and try again.",
 		"username": "Username",
 		"personalDetails": "Personal details",
 		"invoiceDetails": "Invoice details for your purchase",
@@ -549,42 +504,23 @@
 		"companyId": "Company ID",
 		"verified": "Active",
 		"connect": "Connect",
-		"steamNote": "Connect one or more Steam accounts.",
+		"connected": "Connected",
+		"disconnect": "Disconnect",
+		"connectedAppsLead": "Sign in with a connected provider instead of an email link. Your email link keeps working after you disconnect.",
+		"connectedAppsDemo": "The demo account cannot connect providers. Create your own account to try this.",
+		"connectedAppsNone": "No sign-in providers are set up on this shop yet.",
 		"redeemTitle": "Redeem gift card",
 		"redeemLead": "Enter your gift card code to add funds to your wallet.",
 		"redeemCode": "Gift card code:",
 		"apply": "Apply",
-		"bonusBalance": "Balance",
-		"availableToTransfer": "Available to transfer",
-		"frozenBonus": "Frozen bonus",
-		"frozenNote": "Bonus that is not yet available to transfer.",
-		"walletBalance": "Codevault wallet balance",
-		"transferToWallet": "Transfer to wallet",
-		"minAmount": "Min. amount:",
 		"cashbackBalance": "Cashback balance",
 		"cashbackRules": [
-			"Cashback is Sub-balance of Gift Card Balance, available to spend on Codevault only.",
-			"Cashback expires 12 months after the date of the order it was earned on.",
-			"The maximum percentage of total order price that can be paid by Cashback is 30%.",
-			"The maximum amount of Cashback you can redeem per order is €10.00.",
-			"The minimum amount of Cashback you are required to redeem per order is €5.00.",
-			"You can receive Cashback for up to 3 products per day.",
-			"Cashback will not be received after purchase if a discount code is used."
+			"Cashback is part of your wallet balance and can be spent on Codevault only.",
+			"Each order paid by card or wallet earns 2% of its total as cashback."
 		],
 		"totalWallet": "Total Codevault wallet:",
-		"cashbackTransfers": "Your cashback transfers",
 		"noResults": "No results found",
-		"allTransactions": "All transactions",
 		"allTypes": "All types",
-		"dateRange": "Date range",
-		"lastDay": "Last day",
-		"lastMonth": "Last month",
-		"thisYear": "This year",
-		"amountFrom": "From",
-		"amountTo": "To",
-		"productName": "Product name",
-		"orderNumber": "Order number",
-		"transactionId": "Transaction id",
 		"exportCsv": "Export to .CSV*",
 		"utcNote": "Report is provided in Coordinated Universal Time (UTC) *",
 		"txCol": {
@@ -594,8 +530,57 @@
 			"details": "Details",
 			"amount": "Amount"
 		},
-		"txPurchase": "Purchase",
-		"txOrder": "Order"
+		"displayName": "Display name",
+		"save": "Save",
+		"saved": "Saved.",
+		"nameInvalid": "Enter a name of up to 64 characters.",
+		"actionFailed": "Something went wrong. Try again.",
+		"avatar": "Avatar",
+		"avatarUpload": "Upload a picture",
+		"avatarErrors": {
+			"auth": "Sign in again to change your picture.",
+			"demo": "The demo account cannot upload pictures.",
+			"type": "Use a JPEG, PNG or WebP image.",
+			"size": "That picture is too large.",
+			"failed": "The upload did not work. Try again."
+		},
+		"cashbackEarned": "Cashback earned",
+		"cashbackNote": "Cashback is added to your wallet balance as soon as an order is paid.",
+		"redeemSuccess": "{amount} added. Your balance is now {balance}.",
+		"redeemInvalid": "That code is not valid or was already used.",
+		"redeemLimited": "Too many tries. Wait a few minutes and try again.",
+		"txKind": {
+			"top_up": "Top up",
+			"purchase": "Purchase",
+			"refund": "Refund",
+			"cashback": "Cashback",
+			"redeem": "Gift card"
+		},
+		"filter": "Filter",
+		"newer": "Newest",
+		"older": "Older",
+		"newTicket": "New ticket",
+		"subject": "Subject",
+		"message": "Message",
+		"send": "Send",
+		"reply": "Reply",
+		"closeTicket": "Close ticket",
+		"ticketClosed": "This ticket is closed. Open a new one if you need more help.",
+		"allTickets": "All tickets",
+		"you": "You",
+		"supportTeam": "Codevault support",
+		"updated": "Updated",
+		"ticketStatus": {
+			"open": "Open",
+			"answered": "Answered",
+			"closed": "Closed"
+		},
+		"ticketErrors": {
+			"invalid": "Check the subject (up to 120 characters) and message (up to 4000).",
+			"closed": "This ticket is closed.",
+			"limited": "You have sent a lot of messages. Wait a while and try again.",
+			"failed": "Something went wrong. Try again."
+		}
 	},
 	"accountMenu": {
 		"open": "Account menu",
@@ -631,6 +616,15 @@
 		"discount": "Got discount code?",
 		"discountInput": "Discount code",
 		"apply": "Apply",
+		"discountApplied": "{code} applied: −{amount}",
+		"discountRemove": "Remove",
+		"discountRemoveLabel": "Remove discount code",
+		"discountUnknown": "That code doesn't exist.",
+		"discountExpired": "That code has expired.",
+		"discountMinPurchase": "This code needs a cart of at least {amount}.",
+		"discountUsed": "This code was already used with this email.",
+		"discountFailed": "We couldn't check that code. Try again.",
+		"discountLine": "Discount",
 		"emptyTitle": "Your cart is empty",
 		"emptyText": "Looks like you haven't added anything yet. Find your next game!",
 		"backHome": "Back to Homepage",
@@ -661,7 +655,16 @@
 			"errorStock": "Not enough stock",
 			"errorStockText": "Some keys sold out while you paid. Check your cart and try again.",
 			"errorFailed": "Payment couldn't be completed",
-			"errorFailedText": "Something went wrong on our side. Try again."
+			"errorFailedText": "Something went wrong on our side. Try again.",
+			"errorBalance": "Not enough balance",
+			"errorBalanceText": "Your wallet balance doesn't cover this order. Top up or pick another method.",
+			"errorDiscount": "Discount code not applied",
+			"errorDiscountText": "Your discount code doesn't apply to this order any more. Nothing was charged. Go back to your cart to remove or change it.",
+			"walletBalance": "Balance: {amount}",
+			"walletUnavailable": "Balance unavailable",
+			"stripeMock": "Stripe not configured (mock card)",
+			"stripeTestHint": "Test mode: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 declines, 4000 0027 6000 3184 asks for 3D Secure.",
+			"stripeError": "The payment couldn't be confirmed. Check your details or try another method."
 		},
 		"provider": {
 			"title": "Mock payment provider",
@@ -676,15 +679,20 @@
 			"arrangingText": "We are carefully packing your products for the delivery.",
 			"getProduct": "Get your product",
 			"human": "Safety first, are you a real human being?",
-			"verify": "Verify you are human",
 			"verifying": "Verifying…",
-			"verified": "Success!",
+			"verifyFailed": "We couldn't verify you. Please try again.",
 			"ready": "Your order is ready",
 			"readyText": "Your keys are ready below and in your Keys library.",
 			"keys": "Go to Keys library",
 			"order": "Order {id}",
 			"issues": "Having issues?",
-			"ticket": "Create a ticket"
+			"ticket": "Create a ticket",
+			"pending": "Payment processing",
+			"pendingText": "Your payment provider is still confirming the payment. This page updates on its own.",
+			"pendingSlow": "This is taking longer than usual. We'll email your keys as soon as the payment is confirmed.",
+			"refunded": "We couldn't reserve your keys, so you've been refunded",
+			"refundedText": "The keys sold out before your payment was confirmed. The full amount is on its way back to you.",
+			"backToCart": "Back to cart"
 		}
 	}
 }

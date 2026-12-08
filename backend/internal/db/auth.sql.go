@@ -107,10 +107,46 @@ func (q *Queries) CreateSession(ctx context.Context, arg CreateSessionParams) (S
 	return i, err
 }
 
-const createUser = `-- name: CreateUser :one
-INSERT INTO users (id, name, email, email_verified, image)
+const createTwoFactor = `-- name: CreateTwoFactor :one
+INSERT INTO two_factors (id, user_id, secret, backup_codes, verified)
 VALUES ($1, $2, $3, $4, $5)
-RETURNING id, name, email, email_verified, image, created_at, updated_at
+RETURNING id, user_id, secret, backup_codes, verified, failed_verification_count, locked_until
+`
+
+type CreateTwoFactorParams struct {
+	ID          string
+	UserID      string
+	Secret      string
+	BackupCodes string
+	Verified    bool
+}
+
+func (q *Queries) CreateTwoFactor(ctx context.Context, arg CreateTwoFactorParams) (TwoFactor, error) {
+	row := q.db.QueryRow(ctx, createTwoFactor,
+		arg.ID,
+		arg.UserID,
+		arg.Secret,
+		arg.BackupCodes,
+		arg.Verified,
+	)
+	var i TwoFactor
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Secret,
+		&i.BackupCodes,
+		&i.Verified,
+		&i.FailedVerificationCount,
+		&i.LockedUntil,
+	)
+	return i, err
+}
+
+const createUser = `-- name: CreateUser :one
+INSERT INTO users (id, name, email, email_verified, image, demo_expires_at)
+VALUES ($1, $2, $3, $4, $5,
+        $6)
+RETURNING id, name, email, email_verified, image, created_at, updated_at, demo_expires_at, two_factor_enabled
 `
 
 type CreateUserParams struct {
@@ -119,6 +155,7 @@ type CreateUserParams struct {
 	Email         string
 	EmailVerified bool
 	Image         pgtype.Text
+	DemoExpiresAt pgtype.Timestamptz
 }
 
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
@@ -128,6 +165,7 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		arg.Email,
 		arg.EmailVerified,
 		arg.Image,
+		arg.DemoExpiresAt,
 	)
 	var i User
 	err := row.Scan(
@@ -138,6 +176,8 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.Image,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DemoExpiresAt,
+		&i.TwoFactorEnabled,
 	)
 	return i, err
 }
@@ -172,6 +212,30 @@ func (q *Queries) CreateVerification(ctx context.Context, arg CreateVerification
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const deleteAccountByID = `-- name: DeleteAccountByID :execrows
+DELETE FROM accounts WHERE id = $1
+`
+
+func (q *Queries) DeleteAccountByID(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAccountByID, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteDemoUser = `-- name: DeleteDemoUser :execrows
+DELETE FROM users WHERE id = $1 AND demo_expires_at IS NOT NULL
+`
+
+func (q *Queries) DeleteDemoUser(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDemoUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteExpiredSessions = `-- name: DeleteExpiredSessions :execrows
@@ -234,6 +298,18 @@ func (q *Queries) DeleteSessionsByUser(ctx context.Context, userID string) (int6
 	return result.RowsAffected(), nil
 }
 
+const deleteTwoFactorsByUser = `-- name: DeleteTwoFactorsByUser :execrows
+DELETE FROM two_factors WHERE user_id = $1
+`
+
+func (q *Queries) DeleteTwoFactorsByUser(ctx context.Context, userID string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteTwoFactorsByUser, userID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteVerificationByID = `-- name: DeleteVerificationByID :execrows
 DELETE FROM verifications WHERE id = $1
 `
@@ -258,6 +334,76 @@ func (q *Queries) DeleteVerificationByIdentifier(ctx context.Context, identifier
 	return result.RowsAffected(), nil
 }
 
+const findAccountsByProvider = `-- name: FindAccountsByProvider :many
+SELECT id, user_id, account_id, provider_id, access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password, created_at, updated_at FROM accounts WHERE provider_id = $1 AND account_id = $2
+ORDER BY created_at, id
+LIMIT 2
+`
+
+type FindAccountsByProviderParams struct {
+	ProviderID string
+	AccountID  string
+}
+
+func (q *Queries) FindAccountsByProvider(ctx context.Context, arg FindAccountsByProviderParams) ([]Account, error) {
+	rows, err := q.db.Query(ctx, findAccountsByProvider, arg.ProviderID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Account
+	for rows.Next() {
+		var i Account
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.AccountID,
+			&i.ProviderID,
+			&i.AccessToken,
+			&i.RefreshToken,
+			&i.IDToken,
+			&i.AccessTokenExpiresAt,
+			&i.RefreshTokenExpiresAt,
+			&i.Scope,
+			&i.Password,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const getAccountByID = `-- name: GetAccountByID :one
+SELECT id, user_id, account_id, provider_id, access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password, created_at, updated_at FROM accounts WHERE id = $1
+`
+
+func (q *Queries) GetAccountByID(ctx context.Context, id string) (Account, error) {
+	row := q.db.QueryRow(ctx, getAccountByID, id)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.AccountID,
+		&i.ProviderID,
+		&i.AccessToken,
+		&i.RefreshToken,
+		&i.IDToken,
+		&i.AccessTokenExpiresAt,
+		&i.RefreshTokenExpiresAt,
+		&i.Scope,
+		&i.Password,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getSessionByTokenHash = `-- name: GetSessionByTokenHash :one
 SELECT id, user_id, token, expires_at, ip_address, user_agent, created_at, updated_at FROM sessions WHERE token = $1 AND expires_at > now()
 `
@@ -279,8 +425,64 @@ func (q *Queries) GetSessionByTokenHash(ctx context.Context, tokenHash string) (
 	return i, err
 }
 
+const getTwoFactor = `-- name: GetTwoFactor :one
+SELECT id, user_id, secret, backup_codes, verified, failed_verification_count, locked_until FROM two_factors
+WHERE id = $1
+  AND ($2::text IS NULL OR backup_codes = $2)
+  AND ($3::integer IS NULL OR failed_verification_count >= $3)
+  AND ($4::timestamptz IS NULL
+       OR locked_until <= $4)
+`
+
+type GetTwoFactorParams struct {
+	ID                       string
+	GuardBackupCodes         pgtype.Text
+	GuardMinFailed           pgtype.Int4
+	GuardLockedUntilNotAfter pgtype.Timestamptz
+}
+
+// Unset guards (NULL) do not constrain.
+func (q *Queries) GetTwoFactor(ctx context.Context, arg GetTwoFactorParams) (TwoFactor, error) {
+	row := q.db.QueryRow(ctx, getTwoFactor,
+		arg.ID,
+		arg.GuardBackupCodes,
+		arg.GuardMinFailed,
+		arg.GuardLockedUntilNotAfter,
+	)
+	var i TwoFactor
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Secret,
+		&i.BackupCodes,
+		&i.Verified,
+		&i.FailedVerificationCount,
+		&i.LockedUntil,
+	)
+	return i, err
+}
+
+const getTwoFactorByUser = `-- name: GetTwoFactorByUser :one
+SELECT id, user_id, secret, backup_codes, verified, failed_verification_count, locked_until FROM two_factors WHERE user_id = $1 ORDER BY id LIMIT 1
+`
+
+func (q *Queries) GetTwoFactorByUser(ctx context.Context, userID string) (TwoFactor, error) {
+	row := q.db.QueryRow(ctx, getTwoFactorByUser, userID)
+	var i TwoFactor
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Secret,
+		&i.BackupCodes,
+		&i.Verified,
+		&i.FailedVerificationCount,
+		&i.LockedUntil,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, name, email, email_verified, image, created_at, updated_at FROM users WHERE email = $1
+SELECT id, name, email, email_verified, image, created_at, updated_at, demo_expires_at, two_factor_enabled FROM users WHERE email = $1
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -294,12 +496,14 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.Image,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DemoExpiresAt,
+		&i.TwoFactorEnabled,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, name, email, email_verified, image, created_at, updated_at FROM users WHERE id = $1
+SELECT id, name, email, email_verified, image, created_at, updated_at, demo_expires_at, two_factor_enabled FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
@@ -313,6 +517,8 @@ func (q *Queries) GetUserByID(ctx context.Context, id string) (User, error) {
 		&i.Image,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DemoExpiresAt,
+		&i.TwoFactorEnabled,
 	)
 	return i, err
 }
@@ -376,6 +582,30 @@ func (q *Queries) ListAccountsByUser(ctx context.Context, userID string) ([]Acco
 	return items, nil
 }
 
+const listExpiredDemoUsers = `-- name: ListExpiredDemoUsers :many
+SELECT id FROM users WHERE demo_expires_at < now() ORDER BY demo_expires_at LIMIT $1
+`
+
+func (q *Queries) ListExpiredDemoUsers(ctx context.Context, maxRows int32) ([]string, error) {
+	rows, err := q.db.Query(ctx, listExpiredDemoUsers, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSessionsByUser = `-- name: ListSessionsByUser :many
 SELECT id, user_id, token, expires_at, ip_address, user_agent, created_at, updated_at FROM sessions WHERE user_id = $1 AND expires_at > now()
 ORDER BY created_at DESC, id
@@ -408,6 +638,86 @@ func (q *Queries) ListSessionsByUser(ctx context.Context, userID string) ([]Sess
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockDemoUser = `-- name: LockDemoUser :one
+SELECT id, email FROM users WHERE id = $1 AND demo_expires_at IS NOT NULL FOR UPDATE
+`
+
+type LockDemoUserRow struct {
+	ID    string
+	Email string
+}
+
+// Locks a demo user's row; no row for a real user.
+func (q *Queries) LockDemoUser(ctx context.Context, id string) (LockDemoUserRow, error) {
+	row := q.db.QueryRow(ctx, lockDemoUser, id)
+	var i LockDemoUserRow
+	err := row.Scan(&i.ID, &i.Email)
+	return i, err
+}
+
+const lockUserOrders = `-- name: LockUserOrders :exec
+SELECT 1 FROM orders WHERE user_id = $1 ORDER BY _id FOR UPDATE
+`
+
+// Payments lock an order before its user; deleting a user takes the same
+// order so a payment racing the delete waits instead of deadlocking.
+func (q *Queries) LockUserOrders(ctx context.Context, userID pgtype.Text) error {
+	_, err := q.db.Exec(ctx, lockUserOrders, userID)
+	return err
+}
+
+const updateAccount = `-- name: UpdateAccount :one
+UPDATE accounts SET
+    access_token = COALESCE($1, access_token),
+    refresh_token = COALESCE($2, refresh_token),
+    id_token = COALESCE($3, id_token),
+    access_token_expires_at = COALESCE($4, access_token_expires_at),
+    refresh_token_expires_at = COALESCE($5, refresh_token_expires_at),
+    scope = COALESCE($6, scope),
+    updated_at = now()
+WHERE id = $7
+RETURNING id, user_id, account_id, provider_id, access_token, refresh_token, id_token, access_token_expires_at, refresh_token_expires_at, scope, password, created_at, updated_at
+`
+
+type UpdateAccountParams struct {
+	AccessToken           pgtype.Text
+	RefreshToken          pgtype.Text
+	IDToken               pgtype.Text
+	AccessTokenExpiresAt  pgtype.Timestamptz
+	RefreshTokenExpiresAt pgtype.Timestamptz
+	Scope                 pgtype.Text
+	ID                    string
+}
+
+func (q *Queries) UpdateAccount(ctx context.Context, arg UpdateAccountParams) (Account, error) {
+	row := q.db.QueryRow(ctx, updateAccount,
+		arg.AccessToken,
+		arg.RefreshToken,
+		arg.IDToken,
+		arg.AccessTokenExpiresAt,
+		arg.RefreshTokenExpiresAt,
+		arg.Scope,
+		arg.ID,
+	)
+	var i Account
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.AccountID,
+		&i.ProviderID,
+		&i.AccessToken,
+		&i.RefreshToken,
+		&i.IDToken,
+		&i.AccessTokenExpiresAt,
+		&i.RefreshTokenExpiresAt,
+		&i.Scope,
+		&i.Password,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const updateSession = `-- name: UpdateSession :one
@@ -448,23 +758,84 @@ func (q *Queries) UpdateSession(ctx context.Context, arg UpdateSessionParams) (S
 	return i, err
 }
 
+const updateTwoFactor = `-- name: UpdateTwoFactor :one
+UPDATE two_factors SET
+    secret = COALESCE($1, secret),
+    backup_codes = COALESCE($2, backup_codes),
+    verified = COALESCE($3, verified),
+    failed_verification_count = COALESCE($4::integer, failed_verification_count)
+        + $5::integer,
+    locked_until = CASE WHEN $6::boolean THEN NULL
+                        ELSE COALESCE($7, locked_until) END
+WHERE id = $8
+  AND ($9::text IS NULL OR backup_codes = $9)
+  AND ($10::integer IS NULL OR failed_verification_count >= $10)
+  AND ($11::timestamptz IS NULL
+       OR locked_until <= $11)
+RETURNING id, user_id, secret, backup_codes, verified, failed_verification_count, locked_until
+`
+
+type UpdateTwoFactorParams struct {
+	Secret                   pgtype.Text
+	BackupCodes              pgtype.Text
+	Verified                 pgtype.Bool
+	FailedVerificationCount  pgtype.Int4
+	FailedIncrement          int32
+	ClearLockedUntil         bool
+	LockedUntil              pgtype.Timestamptz
+	ID                       string
+	GuardBackupCodes         pgtype.Text
+	GuardMinFailed           pgtype.Int4
+	GuardLockedUntilNotAfter pgtype.Timestamptz
+}
+
+// One statement, so increments and guarded swaps are atomic. Unset guards (NULL) do not constrain.
+func (q *Queries) UpdateTwoFactor(ctx context.Context, arg UpdateTwoFactorParams) (TwoFactor, error) {
+	row := q.db.QueryRow(ctx, updateTwoFactor,
+		arg.Secret,
+		arg.BackupCodes,
+		arg.Verified,
+		arg.FailedVerificationCount,
+		arg.FailedIncrement,
+		arg.ClearLockedUntil,
+		arg.LockedUntil,
+		arg.ID,
+		arg.GuardBackupCodes,
+		arg.GuardMinFailed,
+		arg.GuardLockedUntilNotAfter,
+	)
+	var i TwoFactor
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Secret,
+		&i.BackupCodes,
+		&i.Verified,
+		&i.FailedVerificationCount,
+		&i.LockedUntil,
+	)
+	return i, err
+}
+
 const updateUser = `-- name: UpdateUser :one
 UPDATE users SET
     name = COALESCE($1, name),
     email = COALESCE($2, email),
     email_verified = COALESCE($3, email_verified),
     image = COALESCE($4, image),
+    two_factor_enabled = COALESCE($5, two_factor_enabled),
     updated_at = now()
-WHERE id = $5
-RETURNING id, name, email, email_verified, image, created_at, updated_at
+WHERE id = $6
+RETURNING id, name, email, email_verified, image, created_at, updated_at, demo_expires_at, two_factor_enabled
 `
 
 type UpdateUserParams struct {
-	Name          pgtype.Text
-	Email         pgtype.Text
-	EmailVerified pgtype.Bool
-	Image         pgtype.Text
-	ID            string
+	Name             pgtype.Text
+	Email            pgtype.Text
+	EmailVerified    pgtype.Bool
+	Image            pgtype.Text
+	TwoFactorEnabled pgtype.Bool
+	ID               string
 }
 
 func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, error) {
@@ -473,6 +844,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		arg.Email,
 		arg.EmailVerified,
 		arg.Image,
+		arg.TwoFactorEnabled,
 		arg.ID,
 	)
 	var i User
@@ -484,6 +856,8 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 		&i.Image,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.DemoExpiresAt,
+		&i.TwoFactorEnabled,
 	)
 	return i, err
 }

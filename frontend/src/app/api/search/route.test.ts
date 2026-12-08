@@ -21,7 +21,7 @@ function product(name: string): ProductView {
 		name,
 		type: "digital_key",
 		platform: "steam",
-		imageUrl: null,
+		imageKey: null,
 		original: "€10.00",
 		final: "€10.00",
 		discountPercent: 0,

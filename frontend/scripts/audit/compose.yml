@@ -1,0 +1,24 @@
+# Audit-only Postgres and Redis on their own ports, so the audit never touches
+# the dev stack (5432/6379). Run as compose project cv-audit via stack.sh.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: codevault
+      POSTGRES_PASSWORD: codevault
+      POSTGRES_DB: codevault
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U codevault"]
+      interval: 2s
+      retries: 15
+
+  redis:
+    image: redis:8
+    ports:
+      - "127.0.0.1:56379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      retries: 15

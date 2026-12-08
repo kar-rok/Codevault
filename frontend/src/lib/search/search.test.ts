@@ -23,7 +23,7 @@ function product(
 		name,
 		type: "digital_key",
 		platform,
-		imageUrl: null,
+		imageKey: null,
 		original: "€10.00",
 		final: "€10.00",
 		discountPercent: 0,

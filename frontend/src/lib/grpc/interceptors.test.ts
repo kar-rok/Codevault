@@ -13,8 +13,11 @@ vi.mock("./session-headers", () => ({
 
 const clientHeaders = { "x-client-id": "frontend", "x-client-key": "secret" };
 
-async function sentHeaders(interceptors: Interceptor[]): Promise<Headers> {
-	const req = { header: new Headers() } as unknown as UnaryRequest;
+async function sentHeaders(
+	interceptors: Interceptor[],
+	header = new Headers(),
+): Promise<Headers> {
+	const req = { header } as unknown as UnaryRequest;
 	let sent = new Headers();
 	const terminal = async (r: UnaryRequest) => {
 		sent = r.header;
@@ -43,5 +46,13 @@ describe("sessionInterceptors", () => {
 		expect(headers.get("x-session-token")).toBe("raw-token");
 		expect(headers.get("x-client-ip")).toBe("203.0.113.7");
 		expect(headers.get("x-client-key")).toBe("secret");
+	});
+
+	it("keeps a session token the call sets itself", async () => {
+		const headers = await sentHeaders(
+			sessionInterceptors(clientHeaders),
+			new Headers({ "x-session-token": "fresh-sign-in" }),
+		);
+		expect(headers.get("x-session-token")).toBe("fresh-sign-in");
 	});
 });

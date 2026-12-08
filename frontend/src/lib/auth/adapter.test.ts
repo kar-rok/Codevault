@@ -1,13 +1,18 @@
 import { type Client, Code, ConnectError } from "@connectrpc/connect";
 import { betterAuth } from "better-auth";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { AuthStoreService } from "@/gen/codevault/auth/v1/auth_store_service_pb";
 import { grpcAdapter } from "./adapter";
+import { demoUserFields } from "./demo-account";
 import { fakeStore, hash, type Rec } from "./fake-store";
 
 function adapterFor(client: Client<typeof AuthStoreService>) {
-	return grpcAdapter(client)({});
+	return grpcAdapter(client)({
+		plugins: [twoFactor()],
+		user: { additionalFields: demoUserFields },
+	});
 }
 
 const hour = () => new Date(Date.now() + 3_600_000);
@@ -287,6 +292,297 @@ describe("grpcAdapter", () => {
 			password: null,
 			accessTokenExpiresAt: null,
 		});
+		const credential = (providerId: string) =>
+			db.findOne<Rec>({
+				model: "account",
+				where: [
+					{ field: "userId", value: "u1" },
+					{ field: "providerId", value: providerId },
+					{ field: "accountId", value: "u1" },
+				],
+			});
+		expect(await credential("credential")).toBeNull();
+		expect(await credential("magic-link")).toMatchObject({
+			providerId: "magic-link",
+		});
+	});
+
+	it("carries the two-factor flag and demo expiry on users", async () => {
+		const demoExpiresAt = new Date("2031-01-02T03:04:05.000Z");
+		await db.create({
+			model: "user",
+			data: {
+				id: "d1",
+				name: "Test user",
+				email: "demo-1@demo.codevault.invalid",
+				emailVerified: true,
+				demoExpiresAt,
+			},
+			forceAllowId: true,
+		});
+		expect(fake.store.createUser).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: "d1", demoExpiresAt: expect.anything() }),
+		);
+		await db.update({
+			model: "user",
+			where: [{ field: "id", value: "d1" }],
+			update: { twoFactorEnabled: true },
+		});
+		expect(fake.store.updateUser).toHaveBeenLastCalledWith(
+			expect.objectContaining({ id: "d1", twoFactorEnabled: true }),
+		);
+		expect(
+			await db.findOne({
+				model: "user",
+				where: [{ field: "id", value: "d1" }],
+			}),
+		).toMatchObject({ twoFactorEnabled: true, demoExpiresAt });
+		expect(
+			await db.findOne({
+				model: "user",
+				where: [{ field: "id", value: "u1" }],
+			}),
+		).toMatchObject({ twoFactorEnabled: false, demoExpiresAt: null });
+	});
+
+	it("finds accounts by provider and account id, then updates and deletes", async () => {
+		await db.create({
+			model: "account",
+			data: {
+				id: "a1",
+				userId: "u1",
+				accountId: "gh-1",
+				providerId: "github",
+			},
+			forceAllowId: true,
+		});
+		const found = await db.findMany<Rec>({
+			model: "account",
+			where: [
+				{ field: "providerId", value: "github" },
+				{ field: "accountId", value: "gh-1" },
+			],
+			limit: 2,
+			join: { user: true },
+		});
+		expect(fake.store.findAccountsByProvider).toHaveBeenCalledWith({
+			providerId: "github",
+			accountId: "gh-1",
+		});
+		expect(found).toHaveLength(1);
+		expect(found[0]).toMatchObject({ id: "a1", userId: "u1" });
+		const updated = await db.update<Rec>({
+			model: "account",
+			where: [{ field: "id", value: "a1" }],
+			update: { accessToken: "tok", scope: "read:user" },
+		});
+		expect(fake.store.updateAccount).toHaveBeenCalledWith(
+			expect.objectContaining({
+				id: "a1",
+				accessToken: "tok",
+				scope: "read:user",
+			}),
+		);
+		expect(updated).toMatchObject({ accessToken: "tok" });
+		const [byId] = await db.findMany<Rec>({
+			model: "account",
+			where: [{ field: "id", value: "a1" }],
+			limit: 1,
+		});
+		expect(byId).toMatchObject({ id: "a1", providerId: "github" });
+		expect(
+			await db.findMany({
+				model: "account",
+				where: [{ field: "id", value: "nope" }],
+				limit: 1,
+			}),
+		).toEqual([]);
+		await db.delete({
+			model: "account",
+			where: [{ field: "id", value: "a1" }],
+		});
+		expect(fake.store.deleteAccount).toHaveBeenCalledWith({ id: "a1" });
+	});
+
+	it("maps the two-factor model", async () => {
+		await db.create({
+			model: "twoFactor",
+			data: {
+				userId: "u1",
+				secret: "enc",
+				backupCodes: "codes",
+				verified: false,
+			},
+		});
+		expect(fake.store.createTwoFactor).toHaveBeenCalledWith(
+			expect.objectContaining({ userId: "u1", secret: "enc", verified: false }),
+		);
+		const byUser = await db.findOne<Rec>({
+			model: "twoFactor",
+			where: [{ field: "userId", value: "u1" }],
+		});
+		expect(byUser).toMatchObject({
+			userId: "u1",
+			secret: "enc",
+			verified: false,
+		});
+		const id = String(byUser?.id);
+		await db.findOne({
+			model: "twoFactor",
+			where: [{ field: "id", value: id }],
+		});
+		expect(fake.store.getTwoFactor).toHaveBeenLastCalledWith({
+			id,
+			guard: {},
+		});
+		await db.findOne({
+			model: "twoFactor",
+			where: [
+				{ field: "id", value: id },
+				{ field: "backupCodes", value: "codes" },
+			],
+		});
+		expect(fake.store.getTwoFactor).toHaveBeenLastCalledWith({
+			id,
+			guard: { backupCodes: "codes" },
+		});
+		await db.findOne({
+			model: "twoFactor",
+			where: [
+				{ field: "id", value: id },
+				{ field: "failedVerificationCount", operator: "gte", value: 10 },
+			],
+		});
+		expect(fake.store.getTwoFactor).toHaveBeenLastCalledWith({
+			id,
+			guard: { minFailedVerificationCount: 10 },
+		});
+		await db.update({
+			model: "twoFactor",
+			where: [{ field: "id", value: id }],
+			update: { verified: true, failedVerificationCount: 0, lockedUntil: null },
+		});
+		expect(fake.store.updateTwoFactor).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				id,
+				verified: true,
+				failedVerificationCount: 0,
+				clearLockedUntil: true,
+			}),
+		);
+		await db.delete({
+			model: "twoFactor",
+			where: [{ field: "userId", value: "u1" }],
+		});
+		expect(fake.store.deleteTwoFactor).toHaveBeenCalledWith({ userId: "u1" });
+	});
+
+	it("increments two-factor counters in one guarded store call", async () => {
+		const created = await db.create<Rec>({
+			model: "twoFactor",
+			data: { userId: "u1", secret: "enc", backupCodes: "codes" },
+		});
+		const id = String(created.id);
+		const bumped = await db.incrementOne<Rec>({
+			model: "twoFactor",
+			where: [{ field: "id", value: id }],
+			increment: { failedVerificationCount: 1 },
+		});
+		expect(bumped).toMatchObject({ failedVerificationCount: 1 });
+		expect(fake.store.updateTwoFactor).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				id,
+				failedVerificationIncrement: 1,
+				guard: {},
+			}),
+		);
+		const swapped = await db.incrementOne<Rec>({
+			model: "twoFactor",
+			where: [
+				{ field: "id", value: id },
+				{ field: "backupCodes", value: "codes" },
+			],
+			increment: {},
+			set: { backupCodes: "fewer" },
+		});
+		expect(swapped).toMatchObject({ backupCodes: "fewer" });
+		expect(
+			await db.incrementOne({
+				model: "twoFactor",
+				where: [
+					{ field: "id", value: id },
+					{ field: "backupCodes", value: "codes" },
+				],
+				increment: {},
+				set: { backupCodes: "again" },
+			}),
+		).toBeNull();
+		const lockedUntil = new Date(Date.now() + 60_000);
+		await db.incrementOne({
+			model: "twoFactor",
+			where: [
+				{ field: "id", value: id },
+				{ field: "failedVerificationCount", operator: "gte", value: 1 },
+			],
+			increment: {},
+			set: { lockedUntil },
+		});
+		expect(fake.store.updateTwoFactor).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				guard: { minFailedVerificationCount: 1 },
+				lockedUntil: expect.anything(),
+			}),
+		);
+		await db.incrementOne({
+			model: "twoFactor",
+			where: [
+				{ field: "id", value: id },
+				{ field: "lockedUntil", operator: "lte", value: new Date() },
+			],
+			increment: {},
+			set: { failedVerificationCount: 0, lockedUntil: null },
+		});
+		expect(fake.store.updateTwoFactor).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				guard: { lockedUntilNotAfter: expect.anything() },
+				failedVerificationCount: 0,
+				clearLockedUntil: true,
+			}),
+		);
+	});
+
+	it("deletes verifications by identifier", async () => {
+		await db.delete({
+			model: "verification",
+			where: [{ field: "identifier", value: "2fa-x" }],
+		});
+		expect(fake.store.deleteVerification).toHaveBeenLastCalledWith({
+			key: { case: "identifier", value: "2fa-x" },
+		});
+	});
+
+	it("throws on unlisted account and two-factor shapes", async () => {
+		await expect(
+			db.findMany({
+				model: "account",
+				where: [{ field: "providerId", value: "github" }],
+			}),
+		).rejects.toThrow("unsupported adapter call: account.findMany providerId");
+		await expect(
+			db.findOne({
+				model: "twoFactor",
+				where: [{ field: "secret", value: "x" }],
+			}),
+		).rejects.toThrow("unsupported adapter call: twoFactor.findOne secret");
+		await expect(
+			db.incrementOne({
+				model: "twoFactor",
+				where: [{ field: "userId", value: "u1" }],
+				increment: { failedVerificationCount: 1 },
+			}),
+		).rejects.toThrow(
+			"unsupported adapter call: twoFactor.incrementOne userId",
+		);
 	});
 
 	it("throws on unsupported shapes", async () => {

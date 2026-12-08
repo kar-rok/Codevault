@@ -28,7 +28,7 @@ body {
 	--header-gap: 1.25rem;
 	&[data-compact="true"] {
 		--header-py: 0.47rem;
-		--header-gap: 0.75rem;
+		--header-gap: 0.5rem;
 		--gutter: 0.75rem;
 		position: sticky;
 		top: 0;
@@ -38,7 +38,7 @@ body {
 	@media (width < 48rem) {
 		&[data-compact="auto"] {
 			--header-py: 0.47rem;
-			--header-gap: 0.75rem;
+			--header-gap: 0.5rem;
 			--gutter: 0.75rem;
 			position: sticky;
 			top: 0;

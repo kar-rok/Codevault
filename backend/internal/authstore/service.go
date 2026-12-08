@@ -13,6 +13,7 @@ type Service struct {
 	authv1.UnimplementedAuthStoreServiceServer
 	store   *Store
 	limiter EmailLimiter
+	demo    DemoUsers
 }
 
 // EmailLimiter counts a magic-link request and reports whether it is allowed.
@@ -44,7 +45,7 @@ func (s *Service) CreateUser(ctx context.Context, req *authv1.CreateUserRequest)
 	}
 	u, err := s.store.q.CreateUser(ctx, db.CreateUserParams{
 		ID: req.GetId(), Name: req.GetName(), Email: normEmail(req.GetEmail()),
-		EmailVerified: req.GetEmailVerified(), Image: text(req.GetImage()),
+		EmailVerified: req.GetEmailVerified(), Image: text(req.GetImage()), DemoExpiresAt: ts(req.GetDemoExpiresAt()),
 	})
 	if err != nil {
 		return nil, mapError(err)
@@ -84,6 +85,9 @@ func (s *Service) UpdateUser(ctx context.Context, req *authv1.UpdateUserRequest)
 	}
 	if req.EmailVerified != nil {
 		p.EmailVerified.Bool, p.EmailVerified.Valid = req.GetEmailVerified(), true
+	}
+	if req.TwoFactorEnabled != nil {
+		p.TwoFactorEnabled.Bool, p.TwoFactorEnabled.Valid = req.GetTwoFactorEnabled(), true
 	}
 	u, err := s.store.q.UpdateUser(ctx, p)
 	if err != nil {
@@ -260,6 +264,7 @@ func userToProto(u db.User) *authv1.User {
 	return &authv1.User{
 		Id: u.ID, Name: u.Name, Email: u.Email, EmailVerified: u.EmailVerified, Image: u.Image.String,
 		CreatedAt: toTS(u.CreatedAt), UpdatedAt: toTS(u.UpdatedAt),
+		TwoFactorEnabled: u.TwoFactorEnabled, DemoExpiresAt: toTS(u.DemoExpiresAt),
 	}
 }
 

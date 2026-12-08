@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CategoryStrip } from "@/components/landing/CategoryStrip";
-import { GenreGrid } from "@/components/landing/GenreGrid";
 import { HeroCarousel } from "@/components/landing/HeroCarousel";
 import { PaymentBar } from "@/components/landing/PaymentBar";
 import { ProductRow } from "@/components/landing/ProductRow";
@@ -21,10 +20,11 @@ const rowMeta: Record<
 	string,
 	{ title: keyof Dictionary["home"]; slug: string }
 > = {
-	recommended: { title: "recommended", slug: "recommended" },
-	"top-games": { title: "topGames", slug: "top-games" },
-	"best-selling-gift-cards": { title: "giftCards", slug: "gift-cards" },
-	upcoming: { title: "upcoming", slug: "upcoming" },
+	// Collections have no page of their own: Show all opens the category.
+	recommended: { title: "recommended", slug: "games" },
+	"top-games": { title: "topGames", slug: "games" },
+	"best-selling-gift-cards": { title: "giftCards", slug: "egift-cards" },
+	upcoming: { title: "upcoming", slug: "pre-orders" },
 };
 
 type Section = { key: string; title: string; slug: string } & (
@@ -48,7 +48,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 			key: row.key,
 			kind: "product",
 			title: meta ? dict.home[meta.title] : row.title,
-			slug: meta?.slug ?? row.key,
+			slug: meta?.slug ?? "games",
 			products: row.products,
 		};
 	});
@@ -85,13 +85,6 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 					lang={lang}
 				/>
 			))}
-			<SectionBand tone={2} title={dict.home.genres}>
-				<GenreGrid
-					genres={dict.genres}
-					lang={lang}
-					loadMore={dict.home.loadMore}
-				/>
-			</SectionBand>
 			<PaymentBar label={dict.home.payments} />
 		</main>
 	);

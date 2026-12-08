@@ -12,19 +12,30 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { Avatar } from "@/components/ui/Avatar";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { authClient } from "@/lib/auth/auth-client";
+import { formatEur } from "@/lib/catalog/format";
 
 type Props = {
 	labels: Dictionary["accountMenu"];
 	lang: string;
 	name: string;
+	image: string | null;
+	/** Wallet balance; null when it couldn't be loaded (no amount shown). */
+	balanceCents: number | null;
 };
 
 const item =
 	"flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-surface";
 
-export function AccountMenu({ labels, lang, name }: Props) {
+export function AccountMenu({
+	labels,
+	lang,
+	name,
+	image,
+	balanceCents,
+}: Props) {
 	const [open, setOpen] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
@@ -70,7 +81,7 @@ export function AccountMenu({ labels, lang, name }: Props) {
 				onClick={() => setOpen((v) => !v)}
 				className="flex h-10 items-center gap-1.5 text-sm font-bold whitespace-nowrap hover:text-primary"
 			>
-				<User aria-hidden size={20} />
+				<Avatar name={name} image={image} size="sm" />
 				<span className="max-w-32 truncate max-md:sr-only">{name}</span>
 				<ChevronDown aria-hidden size={16} className="max-md:hidden" />
 			</button>
@@ -81,25 +92,23 @@ export function AccountMenu({ labels, lang, name }: Props) {
 					className="absolute right-0 z-50 mt-1 w-64 overflow-hidden rounded-control bg-surface-2 py-1 shadow-lg"
 				>
 					<div className="flex items-center gap-3 border-b border-white/15 px-4 py-3">
-						<span className="flex size-8 items-center justify-center rounded-full bg-surface">
-							<User aria-hidden size={16} />
-						</span>
+						<Avatar name={name} image={image} />
 						<span className="truncate text-sm font-bold">{name}</span>
 					</div>
-					<Link
+					{/* No wishlist page yet: listed, but disabled. */}
+					<div
 						role="menuitem"
-						href={`/${lang}/wishlist`}
-						className={`${item} border-b border-white/15`}
-						onClick={close}
+						aria-disabled="true"
+						tabIndex={-1}
+						className={`${item} border-b border-white/15 opacity-50`}
 					>
 						<Heart aria-hidden size={18} />
 						{labels.favorites}
-					</Link>
+					</div>
 					<Link role="menuitem" href={base} className={item} onClick={close}>
 						<User aria-hidden size={18} />
 						{labels.account}
 					</Link>
-					{/* TODO(balance): real wallet total. */}
 					<Link
 						role="menuitem"
 						href={`${base}/balance`}
@@ -108,7 +117,11 @@ export function AccountMenu({ labels, lang, name }: Props) {
 					>
 						<Wallet aria-hidden size={18} />
 						<span className="flex-1">{labels.balance}</span>
-						<span className="font-bold text-success">€0.00</span>
+						{balanceCents !== null && (
+							<span className="font-bold text-success">
+								{formatEur(balanceCents)}
+							</span>
+						)}
 					</Link>
 					<Link
 						role="menuitem"

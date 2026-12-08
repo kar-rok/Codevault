@@ -24,15 +24,22 @@ import (
 
 	dbfiles "github.com/Trol/Codevault/backend/db"
 	authv1 "github.com/Trol/Codevault/backend/gen/codevault/auth/v1"
+	cartv1 "github.com/Trol/Codevault/backend/gen/codevault/cart/v1"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
+	supportv1 "github.com/Trol/Codevault/backend/gen/codevault/support/v1"
+	walletv1 "github.com/Trol/Codevault/backend/gen/codevault/wallet/v1"
+	"github.com/Trol/Codevault/backend/internal/account"
 	"github.com/Trol/Codevault/backend/internal/authstore"
+	"github.com/Trol/Codevault/backend/internal/cart"
 	"github.com/Trol/Codevault/backend/internal/catalog"
 	"github.com/Trol/Codevault/backend/internal/db"
 	"github.com/Trol/Codevault/backend/internal/orders"
 	"github.com/Trol/Codevault/backend/internal/random"
 	"github.com/Trol/Codevault/backend/internal/server"
 	"github.com/Trol/Codevault/backend/internal/session"
+	"github.com/Trol/Codevault/backend/internal/support"
+	"github.com/Trol/Codevault/backend/internal/wallet"
 )
 
 // StartEmpty runs a fresh, unmigrated Postgres and returns its DSN.
@@ -146,6 +153,13 @@ func OrdersClient(t *testing.T, pool *pgxpool.Pool) ordersv1.OrdersServiceClient
 	return ordersv1.NewOrdersServiceClient(dial(t, server.Options{Orders: svc, Session: lookup}))
 }
 
+// CartClient serves the cart service, with session lookup, over bufconn.
+func CartClient(t *testing.T, pool *pgxpool.Pool) cartv1.CartServiceClient {
+	t.Helper()
+	lookup := authstore.NewStore(db.New(pool)).LookupSession
+	return cartv1.NewCartServiceClient(dial(t, server.Options{Cart: cart.NewService(cart.NewStore(pool)), Session: lookup}))
+}
+
 // AuthStoreClient serves the auth store service over bufconn.
 func AuthStoreClient(t *testing.T, pool *pgxpool.Pool) authv1.AuthStoreServiceClient {
 	t.Helper()
@@ -157,8 +171,22 @@ func AuthStoreClient(t *testing.T, pool *pgxpool.Pool) authv1.AuthStoreServiceCl
 func AuthStoreClientWithLimiter(t *testing.T, pool *pgxpool.Pool, limiter authstore.EmailLimiter) authv1.AuthStoreServiceClient {
 	t.Helper()
 	store := authstore.NewStore(db.New(pool))
-	svc := authstore.NewService(store, limiter)
+	svc := authstore.NewService(store, limiter).WithDemoUsers(account.NewDemoUsers(pool, time.Now))
 	return authv1.NewAuthStoreServiceClient(dial(t, server.Options{AuthStore: svc, Session: store.LookupSession}))
+}
+
+// WalletClient serves the wallet service, with sessions resolved, over bufconn.
+func WalletClient(t *testing.T, pool *pgxpool.Pool, limiter wallet.Limiter) walletv1.WalletServiceClient {
+	t.Helper()
+	lookup := authstore.NewStore(db.New(pool)).LookupSession
+	return walletv1.NewWalletServiceClient(dial(t, server.Options{Wallet: wallet.NewService(pool, limiter), Session: lookup}))
+}
+
+// SupportClient serves the support service, with sessions resolved, over bufconn.
+func SupportClient(t *testing.T, pool *pgxpool.Pool, limiter support.Limiter, now func() time.Time) supportv1.SupportServiceClient {
+	t.Helper()
+	lookup := authstore.NewStore(db.New(pool)).LookupSession
+	return supportv1.NewSupportServiceClient(dial(t, server.Options{Support: support.NewService(pool, limiter, now), Session: lookup}))
 }
 
 func dial(t *testing.T, opts server.Options) *grpc.ClientConn {

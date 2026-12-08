@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import type { ProductPageView } from "@/lib/catalog";
+import { expectNoAxeViolations } from "../../../test/axe";
 import { offer, productPage } from "../../../test/catalog-fixtures";
 import { ProductContent } from "./ProductContent";
 
@@ -283,5 +284,13 @@ describe("ProductContent", () => {
 			order[1].compareDocumentPosition(order[2]) &
 				Node.DOCUMENT_POSITION_FOLLOWING,
 		).toBeTruthy();
+	});
+});
+
+describe("ProductContent accessibility", () => {
+	it("has no axe violations", async () => {
+		const { container } = renderPage();
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

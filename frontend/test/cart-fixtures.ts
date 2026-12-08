@@ -6,7 +6,7 @@ export function pricedLine(overrides: Partial<PricedLine> = {}): PricedLine {
 		vendor: "PixelVault",
 		qty: 1,
 		name: "Elden Ring",
-		imageUrl: null,
+		imageKey: null,
 		platform: "steam",
 		compatible: true,
 		available: true,

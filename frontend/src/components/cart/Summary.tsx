@@ -9,13 +9,21 @@ type SummaryProps = {
 	/** Null until a payment method is picked: shown as "--". */
 	feeCents: number | null;
 	labels: Dictionary["checkout"];
+	/** Taken off the subtotal by an applied discount code; 0 for none. */
+	discountCents?: number;
 	/** Call to action, e.g. Proceed to checkout. */
 	children?: ReactNode;
 };
 
-export function Summary({ cart, feeCents, labels, children }: SummaryProps) {
+export function Summary({
+	cart,
+	feeCents,
+	labels,
+	discountCents = 0,
+	children,
+}: SummaryProps) {
 	const titleId = useId();
-	const total = cart.subtotalCents + (feeCents ?? 0);
+	const total = cart.subtotalCents - discountCents + (feeCents ?? 0);
 	return (
 		<section
 			aria-labelledby={titleId}
@@ -36,6 +44,14 @@ export function Summary({ cart, feeCents, labels, children }: SummaryProps) {
 						{formatEur(cart.subtotalCents)}
 					</dd>
 				</div>
+				{discountCents > 0 && (
+					<div className="flex justify-between text-success">
+						<dt>{labels.discountLine}</dt>
+						<dd className="font-mono tabular-nums">
+							−{formatEur(discountCents)}
+						</dd>
+					</div>
+				)}
 				<div className="flex justify-between">
 					<dt className="flex items-center gap-1">
 						{labels.serviceFee}

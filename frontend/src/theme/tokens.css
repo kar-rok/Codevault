@@ -10,8 +10,10 @@
 	--primary: #fad318;
 	--primary-foreground: #1f0a4d;
 	--foreground: #ffffff;
-	--success: #23c299;
-	--danger: #d32252;
+	/* success and danger are text colours on the dark surfaces: light enough
+	   for 4.5:1 on card, bg-1 and (success) surface-2. */
+	--success: #3fe0b6;
+	--danger: #ff8fab;
 	--muted: #b3aac9;
 	--muted-2: #dcd8e6;
 	--pay-bar: #ffffff;

@@ -1,17 +1,19 @@
 import { getCatalog } from "@/lib/catalog";
 import type { CatalogSource, ProductView } from "@/lib/catalog/types";
-import { boughtTogether, type PastOrder } from "./picks";
+import { listBoughtTogether } from "./backend";
 
 const LIMIT = 3;
 
-// "Inspired by your picks": bought-together products, topped up from the
-// landing "recommended" row. Never repeats cart items; empty cart → none.
+type Ranking = (slugs: string[], limit: number) => Promise<string[]>;
+
+// "Inspired by your picks": products bought together with the cart's (from
+// fulfilled orders), topped up from the landing "recommended" row. Never
+// repeats cart items; empty cart → none.
 export async function inspiredPicks(
 	cartSlugs: string[],
 	country: string,
 	catalog: CatalogSource = getCatalog(),
-	// TODO(orders): bought-together from the backend; none until then.
-	orders: PastOrder[] = [],
+	together: Ranking = listBoughtTogether,
 ): Promise<ProductView[]> {
 	if (cartSlugs.length === 0) return [];
 	const taken = new Set(cartSlugs);
@@ -23,12 +25,11 @@ export async function inspiredPicks(
 		}
 	};
 
-	const together = await Promise.all(
-		boughtTogether(cartSlugs, orders, LIMIT).map((s) =>
-			catalog.getProduct(s, country),
-		),
+	const ranked = await together(cartSlugs, LIMIT);
+	const pages = await Promise.all(
+		ranked.map((s) => catalog.getProduct(s, country)),
 	);
-	for (const page of together) if (page) add(page.product);
+	for (const page of pages) if (page) add(page.product);
 	if (picks.length < LIMIT) {
 		const landing = await catalog.getLanding(country);
 		const row = landing.rows.find((r) => r.key === "recommended");

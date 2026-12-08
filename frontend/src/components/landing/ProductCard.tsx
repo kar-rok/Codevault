@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AddToCartButton } from "@/components/cart/AddToCartButton";
 import { buttonClasses } from "@/components/ui/Button";
+import { CoverImage } from "@/components/ui/CoverImage";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { ProductView } from "@/lib/catalog/types";
 import { PlatformStrip } from "./PlatformStrip";
@@ -11,6 +12,8 @@ type ProductCardProps = {
 	platformLabel: string;
 	/** Product page URL. */
 	href: string;
+	/** 2 where the cards sit straight under the page's h1; 3 under a row's h2. */
+	headingLevel?: 2 | 3;
 };
 
 // On pointer devices the info panel slides up over the image to reveal the
@@ -21,7 +24,9 @@ export function ProductCard({
 	labels,
 	platformLabel,
 	href,
+	headingLevel = 3,
 }: ProductCardProps) {
+	const Title = headingLevel === 2 ? "h2" : "h3";
 	const soldOut = product.inStock === false;
 	return (
 		<article className="group flex h-full flex-col overflow-hidden rounded border border-success bg-card [--actions-h:5.75rem]">
@@ -31,7 +36,13 @@ export function ProductCard({
 				aria-hidden="true"
 				tabIndex={-1}
 				className="block h-[150px] shrink-0 bg-surface-2"
-			/>
+			>
+				<CoverImage
+					imageKey={product.imageKey}
+					name={product.name}
+					className="size-full"
+				/>
+			</Link>
 			<div
 				data-panel
 				className="relative flex-1 bg-card transition-transform duration-300 can-hover:mb-[calc(-1*var(--actions-h))] can-hover:group-hover:-translate-y-[var(--actions-h)] can-hover:group-focus-within:-translate-y-[var(--actions-h)]"
@@ -44,11 +55,11 @@ export function ProductCard({
 					<PlatformStrip platform={product.platform} label={platformLabel} />
 				</div>
 				<div className="flex flex-col gap-1.5 p-3">
-					<h3 className="line-clamp-2 min-h-[2lh] text-sm font-bold leading-snug">
+					<Title className="line-clamp-2 min-h-[2lh] text-sm font-bold leading-snug">
 						<Link href={href} className="before:absolute before:inset-0">
 							{product.name}
 						</Link>
-					</h3>
+					</Title>
 					<p
 						className={`text-xs font-bold ${product.compatible ? "text-success" : "text-danger"}`}
 					>

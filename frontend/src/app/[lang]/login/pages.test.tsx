@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 
@@ -67,6 +67,31 @@ describe("auth pages", () => {
 		expect(screen.getByTestId("site-key")).toHaveTextContent(
 			"1x00000000000000000000AA",
 		);
+	});
+
+	it("login next stays same-site", async () => {
+		const offSite = [
+			"//evil.com",
+			"https://evil.com",
+			"/\\evil.com",
+			"javascript:alert(1)",
+			"/en//evil.com",
+			"/en/\\evil.com",
+		];
+		for (const next of offSite) {
+			render(await LoginPage(props({ next })));
+			expect(screen.getByTestId("next")).toHaveTextContent(/^\/en\/account$/);
+			cleanup();
+		}
+		session = { id: "user-test_user", email: "a@b.lt", name: "test_user" };
+		for (const next of offSite) {
+			await expect(LoginPage(props({ next }))).rejects.toThrow(
+				/^REDIRECT \/en\/account$/,
+			);
+		}
+		await expect(
+			LoginPage(props({ next: "/en/account/orders" })),
+		).rejects.toThrow(/^REDIRECT \/en\/account\/orders$/);
 	});
 
 	it("logged-in visit redirects to account", async () => {

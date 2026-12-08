@@ -3,18 +3,21 @@ package orders
 // Method is a payment method id; ids match frontend src/lib/checkout/fees.ts.
 type Method string
 
-// FeeCents mirrors the frontend's mock service fees; false = unknown method.
+const (
+	MethodWallet Method = "wallet"
+	MethodStripe Method = "stripe"
+)
+
+// FeeCents mirrors the frontend's service fees; false = unknown method.
+// Stripe charges the card fee whatever the buyer picks inside the Payment
+// Element, because the amount is fixed when the order is created.
 func FeeCents(m Method, subtotal int32) (int32, bool) {
 	switch m {
-	case "card", "apple", "google":
+	case MethodStripe:
 		return percentOf(subtotal, 4) + 30, true
-	case "paypal":
-		return percentOf(subtotal, 5) + 35, true
 	case "bank-swedbank", "bank-seb", "bank-luminor":
 		return 49, true
-	case "crypto":
-		return percentOf(subtotal, 1), true
-	case "wallet":
+	case MethodWallet:
 		return 0, true
 	}
 	return 0, false

@@ -19,6 +19,8 @@ type SiteHeaderProps = {
 	dict: Dictionary;
 	lang: string;
 	user?: SessionUser | null;
+	/** Signed-in user's wallet balance; null when unknown. */
+	balanceCents?: number | null;
 	/** Server-priced cart for the mini-cart. */
 	cart?: PricedCart;
 };
@@ -38,6 +40,7 @@ export function SiteHeader({
 	dict,
 	lang,
 	user,
+	balanceCents = null,
 	cart = EMPTY_CART,
 }: SiteHeaderProps) {
 	const h = dict.header;
@@ -61,15 +64,17 @@ export function SiteHeader({
 							<span className="inline text-sm whitespace-nowrap text-muted-2 max-desk:hidden compact:hidden auto-sm:hidden">
 								{h.locale}
 							</span>
-							<div className="flex items-center gap-1">
+							<div className="flex items-center gap-1 compact:gap-0 auto-sm:gap-0">
 								<SearchOverlay />
-								<Link
-									href={`/${lang}/wishlist`}
+								{/* No wishlist page yet: shown disabled, not a dead link. */}
+								<button
+									type="button"
+									disabled
 									aria-label={h.wishlist}
-									className={iconLink}
+									className={`${iconLink} disabled:opacity-50 disabled:hover:text-muted-2`}
 								>
 									<Heart aria-hidden size={22} />
-								</Link>
+								</button>
 								<MiniCart cart={cart} lang={lang} labels={dict.cart} />
 								{!user && (
 									<Link
@@ -86,6 +91,8 @@ export function SiteHeader({
 									labels={dict.accountMenu}
 									lang={lang}
 									name={user.name}
+									image={user.image}
+									balanceCents={balanceCents}
 								/>
 							) : (
 								<div className="flex items-center gap-2 compact:hidden auto-sm:hidden text-sm font-bold whitespace-nowrap ">

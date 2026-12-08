@@ -12,9 +12,12 @@ import (
 	"google.golang.org/grpc/reflection"
 
 	authv1 "github.com/Trol/Codevault/backend/gen/codevault/auth/v1"
+	cartv1 "github.com/Trol/Codevault/backend/gen/codevault/cart/v1"
 	catalogv1 "github.com/Trol/Codevault/backend/gen/codevault/catalog/v1"
 	ordersv1 "github.com/Trol/Codevault/backend/gen/codevault/orders/v1"
 	randomv1 "github.com/Trol/Codevault/backend/gen/codevault/random/v1"
+	supportv1 "github.com/Trol/Codevault/backend/gen/codevault/support/v1"
+	walletv1 "github.com/Trol/Codevault/backend/gen/codevault/wallet/v1"
 	"github.com/Trol/Codevault/backend/internal/clientauth"
 	"github.com/Trol/Codevault/backend/internal/random"
 	"github.com/Trol/Codevault/backend/internal/session"
@@ -30,6 +33,12 @@ type Options struct {
 	Orders ordersv1.OrdersServiceServer
 	// AuthStore is registered when set; nil leaves the service out (tests).
 	AuthStore authv1.AuthStoreServiceServer
+	// Wallet is registered when set; nil leaves the service out (tests).
+	Wallet walletv1.WalletServiceServer
+	// Support is registered when set; nil leaves the service out (tests).
+	Support supportv1.SupportServiceServer
+	// Cart is registered when set; nil leaves the service out (tests).
+	Cart cartv1.CartServiceServer
 	// Auth enforces client keys when set; nil disables authentication.
 	Auth *clientauth.Authenticator
 	// Session resolves session tokens to users; nil leaves every caller anonymous.
@@ -63,6 +72,15 @@ func New(gen random.Generator, opts Options) (*grpc.Server, error) {
 	}
 	if opts.AuthStore != nil {
 		authv1.RegisterAuthStoreServiceServer(srv, opts.AuthStore)
+	}
+	if opts.Wallet != nil {
+		walletv1.RegisterWalletServiceServer(srv, opts.Wallet)
+	}
+	if opts.Support != nil {
+		supportv1.RegisterSupportServiceServer(srv, opts.Support)
+	}
+	if opts.Cart != nil {
+		cartv1.RegisterCartServiceServer(srv, opts.Cart)
 	}
 	healthpb.RegisterHealthServer(srv, health.NewServer())
 	if opts.Reflection {
