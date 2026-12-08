@@ -2,7 +2,6 @@
 
 import { CircleCheck, KeyRound, LoaderCircle, PackageOpen } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { verifyHuman } from "@/app/actions/human";
 import { finishCheckout } from "@/app/actions/pay";
@@ -40,7 +39,6 @@ export function CompleteFlow({
 	verified,
 	children,
 }: CompleteFlowProps) {
-	const router = useRouter();
 	const [step, setPhase] = useState<Phase>("waiting");
 	const [failed, setFailed] = useState(false);
 	const [attempt, setAttempt] = useState(0);
@@ -55,11 +53,9 @@ export function CompleteFlow({
 	async function check(token: string) {
 		setPhase("verifying");
 		setFailed(false);
+		// On success the action re-renders the page with the keys.
 		const { ok } = await verifyHuman(orderId, token);
-		if (ok) {
-			router.refresh();
-			return;
-		}
+		if (ok) return;
 		setFailed(true);
 		setPhase("verify");
 		setAttempt((n) => n + 1);

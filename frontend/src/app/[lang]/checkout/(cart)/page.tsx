@@ -56,7 +56,7 @@ export default async function CheckoutPage({
 	return (
 		<main className="flex-1 bg-bg-1 page-x py-8">
 			<div className="grid items-start gap-6 lg:grid-cols-[1fr_22rem]">
-				<section className="rounded bg-surface p-5">
+				<section className="panel">
 					<h1 className="text-xl font-bold">{c.myCart}</h1>
 					<ul>
 						{cart.lines.map((line) => (
@@ -92,7 +92,7 @@ export default async function CheckoutPage({
 							</Link>
 						)}
 					</Summary>
-					<details open={discount !== null} className="rounded bg-surface p-5">
+					<details open={discount !== null} className="panel">
 						<summary className="cursor-pointer font-bold">{c.discount}</summary>
 						{discount ? (
 							<AppliedDiscount discount={discount} labels={c} />

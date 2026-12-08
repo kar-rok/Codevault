@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { CategoryStrip } from "@/components/landing/CategoryStrip";
-import { HeroCarousel } from "@/components/landing/HeroCarousel";
+import { Hero } from "@/components/landing/Hero";
 import { PaymentBar } from "@/components/landing/PaymentBar";
 import { ProductRow } from "@/components/landing/ProductRow";
 import { SectionBand } from "@/components/landing/SectionBand";
@@ -67,7 +67,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
 	return (
 		<main className="flex-1">
-			<HeroCarousel />
+			<Hero products={heroProducts(catalog.rows)} lang={lang} dict={dict} />
 			<SectionBand tone={1}>
 				<CategoryStrip
 					items={dict.categories}
@@ -88,4 +88,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 			<PaymentBar label={dict.home.payments} />
 		</main>
 	);
+}
+
+// The hero features the recommended row (else the first row).
+function heroProducts(rows: { key: string; products: ProductView[] }[]) {
+	return (rows.find((r) => r.key === "recommended") ?? rows[0])?.products ?? [];
 }

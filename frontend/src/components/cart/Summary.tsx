@@ -1,8 +1,11 @@
+"use client";
+
 import { CircleHelp } from "lucide-react";
 import { type ReactNode, useId } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PricedCart } from "@/lib/cart/price";
 import { formatEur } from "@/lib/catalog/format";
+import { useCartView } from "./CartState";
 
 type SummaryProps = {
 	cart: PricedCart;
@@ -16,19 +19,17 @@ type SummaryProps = {
 };
 
 export function Summary({
-	cart,
+	cart: server,
 	feeCents,
 	labels,
 	discountCents = 0,
 	children,
 }: SummaryProps) {
 	const titleId = useId();
+	const cart = useCartView(server);
 	const total = cart.subtotalCents - discountCents + (feeCents ?? 0);
 	return (
-		<section
-			aria-labelledby={titleId}
-			className="flex flex-col gap-3 rounded bg-surface p-5"
-		>
+		<section aria-labelledby={titleId} className="panel flex flex-col gap-3">
 			<h2 id={titleId} className="text-lg font-bold">
 				{labels.summary}
 			</h2>

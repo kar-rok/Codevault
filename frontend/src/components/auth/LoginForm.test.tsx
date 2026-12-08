@@ -250,3 +250,16 @@ describe("LoginForm accessibility", () => {
 		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });
+
+describe("LoginForm mock account note", () => {
+	it.each(["login", "register"] as const)(
+		"%s shows the test@codevault note under the email field",
+		(mode) => {
+			setup({ mode });
+			const code = screen.getByText("test@codevault", { selector: "code" });
+			expect(code.parentElement).toHaveTextContent(
+				"Try test@codevault: a mock account, nothing is stored.",
+			);
+		},
+	);
+});

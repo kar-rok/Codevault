@@ -3,6 +3,9 @@
 		"title": "Codevault",
 		"description": "Games, gift cards and top-ups"
 	},
+	"mock": {
+		"banner": "Mock site, for education purposes only. Built as homework for an internship: no real payments, keys or personal data."
+	},
 	"header": {
 		"home": "Codevault home",
 		"search": "Search for games, top-ups and more",
@@ -37,7 +40,9 @@
 		"conflict": "This key has changed. Showing its current state.",
 		"error": "Something went wrong. Please try again.",
 		"page": "Your keys",
-		"order": "Order {id}"
+		"order": "Order {id}",
+		"revealing": "Revealing…",
+		"returning": "Returning…"
 	},
 	"nav": [
 		{
@@ -155,7 +160,9 @@
 		"upcoming": "Upcoming games",
 		"showAll": "Show all",
 		"shopNow": "Shop now",
-		"payments": "Payment methods"
+		"payments": "Payment methods",
+		"hero": "Featured deals",
+		"viewDeal": "View deal"
 	},
 	"card": {
 		"addToCart": "Add to cart",
@@ -183,7 +190,8 @@
 		"soldBy": "Sold by {vendor}",
 		"qty": "Qty: {qty}",
 		"unavailable": "No longer available",
-		"incompatible": "Can't activate in your region"
+		"incompatible": "Can't activate in your region",
+		"error": "Your cart could not be updated. Try again."
 	},
 	"carousel": {
 		"prev": "Previous",
@@ -356,7 +364,8 @@
 		"twoFactorVerify": "Verify",
 		"twoFactorUseBackup": "Use a backup code instead",
 		"twoFactorUseApp": "Use your authenticator app instead",
-		"twoFactorError": "That code did not work. Check it and try again. After too many tries, start the sign-in again."
+		"twoFactorError": "That code did not work. Check it and try again. After too many tries, start the sign-in again.",
+		"mockNote": "Try {email}: a mock account, nothing is stored."
 	},
 	"account": {
 		"nav": {
@@ -580,7 +589,9 @@
 			"closed": "This ticket is closed.",
 			"limited": "You have sent a lot of messages. Wait a while and try again.",
 			"failed": "Something went wrong. Try again."
-		}
+		},
+		"saving": "Saving…",
+		"sending": "Sending…"
 	},
 	"accountMenu": {
 		"open": "Account menu",
@@ -664,7 +675,8 @@
 			"walletUnavailable": "Balance unavailable",
 			"stripeMock": "Stripe not configured (mock card)",
 			"stripeTestHint": "Test mode: 4242 4242 4242 4242 succeeds, 4000 0000 0000 0002 declines, 4000 0027 6000 3184 asks for 3D Secure.",
-			"stripeError": "The payment couldn't be confirmed. Check your details or try another method."
+			"stripeError": "The payment couldn't be confirmed. Check your details or try another method.",
+			"processing": "Processing…"
 		},
 		"provider": {
 			"title": "Mock payment provider",

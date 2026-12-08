@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasLocale } from "@/i18n/dictionaries";
@@ -18,6 +18,8 @@ import { getSession } from "@/lib/auth/session";
 // A "use server" file may only export async functions (and types).
 // Every action checks the session itself: the backend and Better Auth refuse
 // anonymous calls too, but a signed-out request should never reach them.
+// refresh() re-renders only the page the action ran on (with the header,
+// which shows the name and balance).
 const NAME_MAX = 64;
 
 const text = (form: FormData, key: string) => {
@@ -51,7 +53,7 @@ export async function updateNameAction(
 		);
 		return { error: "failed" };
 	}
-	revalidatePath("/[lang]/account", "layout");
+	refresh();
 	return { ok: true };
 }
 
@@ -63,7 +65,7 @@ export async function redeemAction(
 ): Promise<RedeemState> {
 	if (!(await getSession())) return { ok: false, error: "failed" };
 	const res = await redeem(text(form, "code"));
-	if (res.ok) revalidatePath("/[lang]/account", "layout");
+	if (res.ok) refresh();
 	return res;
 }
 
@@ -79,6 +81,7 @@ export async function createTicketAction(
 		text(form, "body").trim(),
 	);
 	if (!res.ok) return { error: res.error };
+	// The new ticket opens next; the list is stale for a later visit.
 	revalidatePath("/[lang]/account/tickets", "page");
 	redirect(`/${langOf(form)}/account/tickets/${res.id}`);
 }
@@ -90,7 +93,7 @@ export async function replyTicketAction(
 	if (!(await getSession())) return { error: "failed" };
 	const res = await replyToTicket(text(form, "id"), text(form, "body").trim());
 	if (!res.ok) return { error: res.error };
-	revalidatePath("/[lang]/account/tickets", "layout");
+	refresh();
 	return {};
 }
 
@@ -101,6 +104,6 @@ export async function closeTicketAction(
 	if (!(await getSession())) return { error: "failed" };
 	const res = await closeTicket(text(form, "id"));
 	if (!res.ok) return { error: res.error };
-	revalidatePath("/[lang]/account/tickets", "layout");
+	refresh();
 	return {};
 }

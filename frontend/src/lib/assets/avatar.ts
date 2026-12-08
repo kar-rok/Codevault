@@ -1,7 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
-import { revalidatePath } from "next/cache";
+import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth/auth";
 import { isDemoEmail } from "@/lib/auth/demo-account";
@@ -61,7 +61,8 @@ export async function uploadAvatar(
 	}
 	const oldKey = ownAvatarKey(oldImage, userId, baseURL);
 	if (oldKey) await deleteQuietly(oldKey);
-	revalidatePath("/[lang]", "layout");
+	// The header and the settings page show it: re-render the current page.
+	refresh();
 	return { ok: true, url };
 }
 

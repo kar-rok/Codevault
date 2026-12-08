@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const revokeDevice = vi.fn();
 vi.mock("@/lib/auth/devices", () => ({ revokeDevice }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 
 const { revokeDeviceAction } = await import("./sessions");
 const run = (id?: unknown) => {

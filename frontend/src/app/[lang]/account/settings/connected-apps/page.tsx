@@ -1,6 +1,4 @@
-import { unlinkProviderAction } from "@/app/actions/connected-apps";
-import { ConnectProviderButton } from "@/components/account/ConnectProviderButton";
-import { Button } from "@/components/ui/Button";
+import { ConnectedAppRow } from "@/components/account/ConnectedAppRow";
 import { authEnv, enabledProviders } from "@/lib/auth/auth-env";
 import { authStoreClient } from "@/lib/grpc/client";
 import { accountContext, Card, PageHeader } from "../../shared";
@@ -30,45 +28,17 @@ export default async function ConnectedAppsPage({
 				</Card>
 			) : (
 				<ul className="flex max-w-3xl flex-col gap-3">
-					{providers.map((p) => {
-						const name = PROVIDER_NAMES[p];
-						const accountId = linked.get(p);
-						return (
-							<li
-								key={p}
-								aria-label={name}
-								className="flex items-center justify-between gap-4 rounded-control bg-card px-5 py-4"
-							>
-								<div>
-									<p className="font-bold">{name}</p>
-									{accountId && (
-										<p className="text-xs text-success">{t.connected}</p>
-									)}
-								</div>
-								{accountId ? (
-									<form action={unlinkProviderAction}>
-										<input type="hidden" name="accountId" value={accountId} />
-										<Button
-											type="submit"
-											variant="outline"
-											size="sm"
-											aria-label={`${t.disconnect} ${name}`}
-										>
-											{t.disconnect}
-										</Button>
-									</form>
-								) : (
-									<ConnectProviderButton
-										provider={p}
-										name={name}
-										label={t.connect}
-										callbackURL={callbackURL}
-										disabled={user.demo}
-									/>
-								)}
-							</li>
-						);
-					})}
+					{providers.map((p) => (
+						<ConnectedAppRow
+							key={p}
+							provider={p}
+							name={PROVIDER_NAMES[p]}
+							accountId={linked.get(p) ?? null}
+							t={t}
+							callbackURL={callbackURL}
+							demo={user.demo}
+						/>
+					))}
 				</ul>
 			)}
 		</>

@@ -7,6 +7,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { PricedCart } from "@/lib/cart/price";
 import { formatEur } from "@/lib/catalog/format";
+import { useCartView } from "./CartState";
 import { LineNotes } from "./LineNotes";
 import { LineThumb } from "./LineThumb";
 
@@ -16,8 +17,10 @@ type MiniCartProps = {
 	labels: Dictionary["cart"];
 };
 
-// Header cart dropdown. Prices come from the server on every render.
-export function MiniCart({ cart, lang, labels }: MiniCartProps) {
+// Header cart dropdown. Prices come from the server; changes in flight show
+// at once (CartState).
+export function MiniCart({ cart: server, lang, labels }: MiniCartProps) {
+	const cart = useCartView(server);
 	const [open, setOpen] = useState(false);
 	const root = useRef<HTMLDivElement>(null);
 	const button = useRef<HTMLButtonElement>(null);
