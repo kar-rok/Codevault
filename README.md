@@ -112,7 +112,8 @@ cd frontend && bun run audit   # isolated stack: access control, dead links, Lig
 | `docs/deploy.md` | Production deploy guide |
 | `docs/decisions.md` | What was cut, and how the engineer and Claude worked |
 | `CONVERSATION.md` | Running log of the engineer's requests and Claude's replies |
-| `CLAUDE.md` | Instructions for AI agents working in this repo |
+| `CLAUDE.md`, `AGENTS.md` | Instructions for AI agents working in this repo |
+| `CODE_OF_CONDUCT.md` | Code of conduct |
 
 ## How it was built
 
