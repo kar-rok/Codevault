@@ -2,13 +2,23 @@ import { Info } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import { removeDiscount } from "@/app/actions/discount";
 import { CartLineRow } from "@/components/cart/CartLineRow";
 import { Summary } from "@/components/cart/Summary";
+import { DiscountForm } from "@/components/checkout/DiscountForm";
 import { ProductCard } from "@/components/landing/ProductCard";
 import { buttonClasses } from "@/components/ui/Button";
-import { getDictionary, hasLocale } from "@/i18n/dictionaries";
+import { type Dictionary, getDictionary, hasLocale } from "@/i18n/dictionaries";
+import { getSession } from "@/lib/auth/session";
 import { currentCart } from "@/lib/cart/current";
 import { viewerCountry } from "@/lib/catalog";
+import { formatEur } from "@/lib/catalog/format";
+import {
+	appliedCents,
+	type CartDiscount,
+	cartDiscount,
+} from "@/lib/checkout/discount";
+import { discountMessage } from "@/lib/checkout/discount-message";
 import { inspiredPicks } from "@/lib/orders/inspired";
 import { productHref } from "@/lib/routes";
 
@@ -38,10 +48,10 @@ export default async function CheckoutPage({
 		);
 	}
 
-	const picks = await inspiredPicks(
-		[...new Set(cart.lines.map((l) => l.slug))],
-		viewerCountry(),
-	);
+	const [picks, discount] = await Promise.all([
+		inspiredPicks([...new Set(cart.lines.map((l) => l.slug))], viewerCountry()),
+		getSession().then((user) => cartDiscount(cart, user?.email)),
+	]);
 
 	return (
 		<main className="flex-1 bg-bg-1 page-x py-8">
@@ -60,7 +70,12 @@ export default async function CheckoutPage({
 					</ul>
 				</section>
 				<div className="flex flex-col gap-4">
-					<Summary cart={cart} feeCents={null} labels={c}>
+					<Summary
+						cart={cart}
+						feeCents={null}
+						labels={c}
+						discountCents={appliedCents(discount)}
+					>
 						{cart.hasUnavailable ? (
 							<>
 								<button type="button" disabled className={buttonClasses()}>
@@ -77,23 +92,13 @@ export default async function CheckoutPage({
 							</Link>
 						)}
 					</Summary>
-					<details className="rounded bg-surface p-5">
+					<details open={discount !== null} className="rounded bg-surface p-5">
 						<summary className="cursor-pointer font-bold">{c.discount}</summary>
-						{/* TODO(checkout): discount codes (seed has WELCOME10). */}
-						<div className="mt-3 flex gap-2">
-							<input
-								aria-label={c.discountInput}
-								placeholder={c.discountInput}
-								className="w-full rounded-control bg-bg-1 px-3 text-sm"
-							/>
-							<button
-								type="button"
-								disabled
-								className={buttonClasses("outline")}
-							>
-								{c.apply}
-							</button>
-						</div>
+						{discount ? (
+							<AppliedDiscount discount={discount} labels={c} />
+						) : (
+							<DiscountForm labels={c} />
+						)}
 					</details>
 				</div>
 			</div>
@@ -115,5 +120,44 @@ export default async function CheckoutPage({
 				</section>
 			)}
 		</main>
+	);
+}
+
+// The cookie's code: what it takes off now, or why it no longer applies.
+function AppliedDiscount({
+	discount: { code, quote },
+	labels,
+}: {
+	discount: CartDiscount;
+	labels: Dictionary["checkout"];
+}) {
+	return (
+		<form action={removeDiscount} className="mt-3 flex flex-col gap-2">
+			<div className="flex items-center justify-between gap-2 text-sm">
+				<span className="font-bold">
+					{quote?.reason === ""
+						? labels.discountApplied
+								.replace("{code}", code)
+								.replace("{amount}", formatEur(quote.discountCents))
+						: code}
+				</span>
+				<button
+					type="submit"
+					aria-label={labels.discountRemoveLabel}
+					className={buttonClasses("outline")}
+				>
+					{labels.discountRemove}
+				</button>
+			</div>
+			{quote?.reason !== "" && (
+				<p role="status" className="text-xs text-danger">
+					{discountMessage(
+						labels,
+						quote?.reason ?? "failed",
+						quote?.minPurchaseCents ?? 0,
+					)}
+				</p>
+			)}
+		</form>
 	);
 }

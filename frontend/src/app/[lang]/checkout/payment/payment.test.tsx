@@ -6,9 +6,11 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import type { PricedCart } from "@/lib/cart/price";
+import { expectNoAxeViolations } from "../../../../../test/axe";
 import { pricedCart, pricedLine } from "../../../../../test/cart-fixtures";
 
 let cart: PricedCart = pricedCart();
@@ -17,9 +19,16 @@ vi.mock("@/app/actions/cart", () => ({
 	updateQty: vi.fn(),
 	removeFromCart: vi.fn(),
 }));
-vi.mock("@/app/actions/pay", () => ({ payOrder: vi.fn() }));
+const startStripePayment = vi.fn();
+vi.mock("@/app/actions/pay", () => ({
+	payOrder: vi.fn(),
+	payWithWallet: vi.fn(),
+	startStripePayment,
+}));
 let short: { slug: string; vendor: string; available: number }[] = [];
 let session: { id: string; email: string; name: string } | null = null;
+let stripeKeys: { publishableKey: string } | null = null;
+let balance: number | null = null;
 const jar = new Map<string, string>();
 const holdCart = vi.fn(async () => ({ holdId: "h-aaaaaaaaaaaa", short }));
 vi.mock("@/lib/orders/backend", () => ({ HOLD_COOKIE: "cv_hold", holdCart }));
@@ -28,6 +37,34 @@ vi.mock("@/lib/cart", () => ({
 		cart.lines.map(({ slug, vendor, qty }) => ({ slug, vendor, qty })),
 }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
+vi.mock("@/lib/stripe/client", () => ({ stripeConfig: () => stripeKeys }));
+vi.mock("@/lib/checkout/wallet-balance", () => ({
+	walletBalanceCents: async () => balance,
+}));
+// Stripe.js loads from js.stripe.com; these stand in for it in jsdom.
+const elementsOptions = vi.fn();
+const stripeJs = {
+	confirmPayment: vi.fn(async () => ({
+		error: { message: "Your card was declined." },
+	})),
+};
+const elements = { submit: vi.fn(async () => ({})) };
+vi.mock("@stripe/stripe-js", () => ({ loadStripe: vi.fn(async () => ({})) }));
+vi.mock("@stripe/react-stripe-js", () => ({
+	Elements: ({
+		children,
+		options,
+	}: {
+		children: ReactNode;
+		options: unknown;
+	}) => {
+		elementsOptions(options);
+		return children;
+	},
+	PaymentElement: () => <div>Stripe Payment Element</div>,
+	useStripe: () => stripeJs,
+	useElements: () => elements,
+}));
 vi.mock("next/headers", () => ({
 	cookies: async () => ({
 		get: (n: string) => (jar.has(n) ? { value: jar.get(n) } : undefined),
@@ -51,13 +88,23 @@ const show = async (error?: string) =>
 		} as never),
 	);
 const cont = () => screen.getByRole("button", { name: p.continue });
+const radio = (name: RegExp) => screen.getByRole("radio", { name });
+const signIn = () => {
+	session = { id: "user-u", email: "u@example.com", name: "u" };
+};
 
 describe("payment page", () => {
 	beforeEach(() => {
 		cart = pricedCart([pricedLine()]);
 		short = [];
 		session = null;
+		stripeKeys = null;
+		balance = null;
 		jar.clear();
+		startStripePayment.mockReset();
+		stripeJs.confirmPayment.mockClear();
+		elements.submit.mockClear();
+		elementsOptions.mockClear();
 	});
 
 	it("empty or unavailable cart redirects to the cart", async () => {
@@ -94,30 +141,35 @@ describe("payment page", () => {
 		).toBeInTheDocument();
 		expect(screen.getByText(p.outOfStock)).toBeInTheDocument();
 		await userEvent.type(screen.getByLabelText(p.email), "g@example.com");
-		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
+		await userEvent.click(radio(/SEB/));
 		expect(cont()).toBeDisabled();
 	});
 
 	it("guests must give an email; accounts don't see the field", async () => {
 		await show();
-		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
+		await userEvent.click(radio(/SEB/));
 		expect(cont()).toBeDisabled();
 		await userEvent.type(screen.getByLabelText(p.email), "g@example.com");
 		await waitFor(() => expect(cont()).toBeEnabled());
 		cleanup();
-		session = { id: "user-u", email: "u@example.com", name: "u" };
+		signIn();
 		await show();
 		expect(screen.queryByLabelText(p.email)).toBeNull();
-		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
+		await userEvent.click(radio(/SEB/));
 		await waitFor(() => expect(cont()).toBeEnabled());
 	});
 
-	it("lists methods, wallet disabled, fee -- until picked", async () => {
+	it("guests see Stripe and the three test banks, no wallet and no removed methods", async () => {
 		await show();
-		expect(
-			screen.getByRole("radio", { name: /Codevault Wallet/ }),
-		).toBeDisabled();
-		expect(screen.getByRole("radio", { name: /PayPal/ })).toBeEnabled();
+		const names = screen
+			.getAllByRole("radio")
+			.map((r) => r.closest("label")?.textContent ?? "");
+		expect(names).toHaveLength(4);
+		expect(names[0]).toContain("Card & more (Stripe)");
+		for (const bank of ["Swedbank", "SEB", "Luminor"]) {
+			expect(names.some((n) => n.includes(`${bank} (test bank)`))).toBe(true);
+		}
+		expect(screen.queryByText(/Codevault Wallet|Crypto|PayPal/)).toBeNull();
 		expect(screen.getByText("--")).toBeInTheDocument();
 		expect(
 			screen.getByText("Payment collected on behalf of PixelVault"),
@@ -125,12 +177,27 @@ describe("payment page", () => {
 		expect(cont()).toBeDisabled();
 	});
 
-	it("card needs all four fields", async () => {
-		session = { id: "user-u", email: "u@example.com", name: "u" };
+	it("the wallet shows the real balance and is disabled when short", async () => {
+		signIn();
+		balance = 999;
 		await show();
-		await userEvent.click(
-			screen.getByRole("radio", { name: /Credit or debit card/ }),
-		);
+		expect(radio(/Codevault Wallet/)).toBeDisabled();
+		expect(screen.getByText("Balance: €9.99")).toBeInTheDocument();
+		cleanup();
+		balance = 1000;
+		await show();
+		expect(radio(/Codevault Wallet/)).toBeEnabled();
+		await userEvent.click(radio(/Codevault Wallet/));
+		await waitFor(() => expect(cont()).toBeEnabled());
+		const summary = screen.getByRole("region", { name: en.checkout.summary });
+		expect(within(summary).getByText("€0.00")).toBeInTheDocument();
+	});
+
+	it("without Stripe keys the card is the mock card and needs all four fields", async () => {
+		signIn();
+		await show();
+		expect(screen.getByText(p.stripeMock)).toBeInTheDocument();
+		await userEvent.click(radio(/Card & more/));
 		expect(cont()).toBeDisabled();
 		await userEvent.type(
 			screen.getByLabelText(p.cardNumber),
@@ -144,15 +211,56 @@ describe("payment page", () => {
 		expect(screen.getByText(p.secure)).toBeInTheDocument();
 	});
 
-	it("PayPal fee updates the total", async () => {
-		session = { id: "user-u", email: "u@example.com", name: "u" };
+	it("with Stripe keys the card is the Payment Element, confirmed after the server starts the payment", async () => {
+		stripeKeys = { publishableKey: "pk_test_page" };
+		signIn();
+		startStripePayment.mockResolvedValue({
+			ok: true,
+			clientSecret: "pi_1_secret_2",
+			orderId: "o-abcdefabcdef",
+		});
 		await show();
-		await userEvent.click(screen.getByRole("radio", { name: /PayPal/ }));
+		expect(screen.queryByText(p.stripeMock)).toBeNull();
+		await userEvent.click(radio(/Card & more/));
+		expect(screen.getByText("Stripe Payment Element")).toBeInTheDocument();
+		expect(screen.queryByLabelText(p.cardNumber)).toBeNull();
+		expect(elementsOptions).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				mode: "payment",
+				amount: 1070,
+				currency: "eur",
+			}),
+		);
+		await waitFor(() => expect(cont()).toBeEnabled());
+		await userEvent.click(cont());
+		await waitFor(() => expect(stripeJs.confirmPayment).toHaveBeenCalled());
+		expect(startStripePayment).toHaveBeenCalledTimes(1);
+		expect(stripeJs.confirmPayment).toHaveBeenCalledWith({
+			elements,
+			clientSecret: "pi_1_secret_2",
+			confirmParams: {
+				return_url: `${window.location.origin}/en/checkout/complete/o-abcdefabcdef`,
+			},
+		});
+		// A decline shows Stripe's message inline; the retry reuses the same intent.
+		expect(
+			await screen.findByText("Your card was declined."),
+		).toBeInTheDocument();
+		await userEvent.click(cont());
+		await waitFor(() =>
+			expect(stripeJs.confirmPayment).toHaveBeenCalledTimes(2),
+		);
+		expect(startStripePayment).toHaveBeenCalledTimes(1);
+	});
+
+	it("bank fee updates the total", async () => {
+		signIn();
+		await show();
+		await userEvent.click(radio(/SEB/));
 		await waitFor(() => expect(cont()).toBeEnabled());
 		const summary = screen.getByRole("region", { name: en.checkout.summary });
-		expect(within(summary).getByText("€0.85")).toBeInTheDocument();
-		expect(within(summary).getByText("€10.85")).toBeInTheDocument();
-		expect(cont()).toBeEnabled();
+		expect(within(summary).getByText("€0.49")).toBeInTheDocument();
+		expect(within(summary).getByText("€10.49")).toBeInTheDocument();
 	});
 
 	it("multiple vendors wording", async () => {
@@ -167,6 +275,7 @@ describe("payment page", () => {
 		["card", p.errorCard],
 		["declined", p.errorDeclined],
 		["stock", p.errorStock],
+		["balance", p.errorBalance],
 	])("error=%s shows a dismissible box", async (error, title) => {
 		await show(error);
 		const alert = screen.getByRole("alert");
@@ -175,5 +284,33 @@ describe("payment page", () => {
 			within(alert).getByRole("button", { name: p.dismiss }),
 		);
 		expect(screen.queryByRole("alert")).toBeNull();
+	});
+});
+
+describe("payment summary lines", () => {
+	it("keep their quantity and remove buttons without nesting forms", async () => {
+		cart = pricedCart([pricedLine()]);
+		session = null;
+		const { container } = await show();
+		// A form inside the payment form is invalid HTML and breaks hydration.
+		expect(container.querySelectorAll("form form")).toHaveLength(0);
+		const c = en.checkout;
+		for (const name of [c.increase, c.remove]) {
+			const button = screen.getByRole("button", { name });
+			// Submits its own action, skipping the payment form's validation.
+			expect(button).toHaveAttribute("formnovalidate");
+			expect(button.closest("form")).not.toBeNull();
+		}
+	});
+});
+
+describe("payment page accessibility", () => {
+	it("has no axe violations in the method list and email field", async () => {
+		cart = pricedCart([pricedLine()]);
+		session = null;
+		const { container } = await show();
+		expect(screen.getByLabelText(p.email)).toBeInTheDocument();
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

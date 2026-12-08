@@ -18,13 +18,18 @@ import (
 	"github.com/Trol/Codevault/backend/internal/db"
 )
 
-// HoldTTL is how long reserved stock stays with a hold after its last refresh.
-const HoldTTL = 15 * time.Minute
+const (
+	// HoldTTL is how long reserved stock stays with a hold after its last refresh.
+	HoldTTL = 15 * time.Minute
+	// StripeHoldTTL covers 3DS and PayPal/Revolut redirects once a PaymentIntent is attached.
+	StripeHoldTTL = 30 * time.Minute
+)
 
 var (
-	ErrNotFound = errors.New("orders: not found")
-	ErrConflict = errors.New("orders: conflict")
-	ErrInvalid  = errors.New("orders: invalid input")
+	ErrNotFound     = errors.New("orders: not found")
+	ErrConflict     = errors.New("orders: conflict")
+	ErrInvalid      = errors.New("orders: invalid input")
+	ErrInsufficient = errors.New("orders: insufficient wallet balance")
 )
 
 // Line is one cart line: qty units of a product from a vendor.
@@ -115,12 +120,17 @@ func validateLines(lines []Line) error {
 }
 
 func (s *Store) inTx(ctx context.Context, fn func(q *db.Queries) error) error {
+	return s.inPgxTx(ctx, func(tx pgx.Tx) error { return fn(db.New(tx)) })
+}
+
+// inPgxTx is inTx for work that also goes through the wallet package.
+func (s *Store) inPgxTx(ctx context.Context, fn func(tx pgx.Tx) error) error {
 	tx, err := s.pool.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if err := fn(db.New(tx)); err != nil {
+	if err := fn(tx); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

@@ -91,7 +91,7 @@ export function MiniCart({ cart, lang, labels }: MiniCartProps) {
 										key={`${line.slug}|${line.vendor}`}
 										className="flex gap-3 border-b border-surface-2 p-4"
 									>
-										<LineThumb />
+										<LineThumb imageKey={line.imageKey} />
 										<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 											<p className="truncate text-sm font-bold">{line.name}</p>
 											<p className="text-xs text-muted">

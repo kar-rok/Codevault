@@ -141,13 +141,11 @@ func (Platform) EnumDescriptor() ([]byte, []int) {
 type Product struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Public readable product id, e.g. "elden-ring-pc-steam-key-global".
-	Slug     string      `protobuf:"bytes,11,opt,name=slug,proto3" json:"slug,omitempty"`
-	Name     string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Type     ProductType `protobuf:"varint,3,opt,name=type,proto3,enum=codevault.catalog.v1.ProductType" json:"type,omitempty"`
-	Platform Platform    `protobuf:"varint,4,opt,name=platform,proto3,enum=codevault.catalog.v1.Platform" json:"platform,omitempty"`
-	// Empty when the product has no image yet.
-	ImageUrl      string `protobuf:"bytes,5,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
-	OriginalCents int32  `protobuf:"varint,6,opt,name=original_cents,json=originalCents,proto3" json:"original_cents,omitempty"`
+	Slug          string      `protobuf:"bytes,11,opt,name=slug,proto3" json:"slug,omitempty"`
+	Name          string      `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Type          ProductType `protobuf:"varint,3,opt,name=type,proto3,enum=codevault.catalog.v1.ProductType" json:"type,omitempty"`
+	Platform      Platform    `protobuf:"varint,4,opt,name=platform,proto3,enum=codevault.catalog.v1.Platform" json:"platform,omitempty"`
+	OriginalCents int32       `protobuf:"varint,6,opt,name=original_cents,json=originalCents,proto3" json:"original_cents,omitempty"`
 	// Price after the best active global sale.
 	FinalCents int32 `protobuf:"varint,7,opt,name=final_cents,json=finalCents,proto3" json:"final_cents,omitempty"`
 	// Rounded discount, 0 when there is no sale.
@@ -159,7 +157,9 @@ type Product struct {
 	// Extra search terms (abbreviations, alternate names). Only filled by ListProducts.
 	Keywords []string `protobuf:"bytes,12,rep,name=keywords,proto3" json:"keywords,omitempty"`
 	// Whether any offer has a free key. Only filled by ListProducts and GetProduct.
-	InStock       bool `protobuf:"varint,13,opt,name=in_stock,json=inStock,proto3" json:"in_stock,omitempty"`
+	InStock bool `protobuf:"varint,13,opt,name=in_stock,json=inStock,proto3" json:"in_stock,omitempty"`
+	// Object-storage key of the cover, e.g. "covers/elden-ring.webp". Empty when there is none.
+	ImageKey      string `protobuf:"bytes,14,opt,name=image_key,json=imageKey,proto3" json:"image_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -222,13 +222,6 @@ func (x *Product) GetPlatform() Platform {
 	return Platform_PLATFORM_UNSPECIFIED
 }
 
-func (x *Product) GetImageUrl() string {
-	if x != nil {
-		return x.ImageUrl
-	}
-	return ""
-}
-
 func (x *Product) GetOriginalCents() int32 {
 	if x != nil {
 		return x.OriginalCents
@@ -276,6 +269,13 @@ func (x *Product) GetInStock() bool {
 		return x.InStock
 	}
 	return false
+}
+
+func (x *Product) GetImageKey() string {
+	if x != nil {
+		return x.ImageKey
+	}
+	return ""
 }
 
 // LandingRow is one curated landing collection.
@@ -342,10 +342,11 @@ func (x *LandingRow) GetProducts() []*Product {
 
 // Brand is a category shown as an eGift brand tile.
 type Brand struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Slug          string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
-	Title         string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
-	ImageUrl      string                 `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Slug  string                 `protobuf:"bytes,1,opt,name=slug,proto3" json:"slug,omitempty"`
+	Title string                 `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
+	// Object-storage key of the logo. Empty when the tile shows the title as text.
+	ImageKey      string `protobuf:"bytes,4,opt,name=image_key,json=imageKey,proto3" json:"image_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -394,9 +395,9 @@ func (x *Brand) GetTitle() string {
 	return ""
 }
 
-func (x *Brand) GetImageUrl() string {
+func (x *Brand) GetImageKey() string {
 	if x != nil {
-		return x.ImageUrl
+		return x.ImageKey
 	}
 	return ""
 }
@@ -1150,13 +1151,12 @@ var File_codevault_catalog_v1_catalog_service_proto protoreflect.FileDescriptor
 
 const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	"\n" +
-	"*codevault/catalog/v1/catalog_service.proto\x12\x14codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xbd\x03\n" +
+	"*codevault/catalog/v1/catalog_service.proto\x12\x14codevault.catalog.v1\x1a\x1bbuf/validate/validate.proto\"\xce\x03\n" +
 	"\aProduct\x12\x12\n" +
 	"\x04slug\x18\v \x01(\tR\x04slug\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x125\n" +
 	"\x04type\x18\x03 \x01(\x0e2!.codevault.catalog.v1.ProductTypeR\x04type\x12:\n" +
-	"\bplatform\x18\x04 \x01(\x0e2\x1e.codevault.catalog.v1.PlatformR\bplatform\x12\x1b\n" +
-	"\timage_url\x18\x05 \x01(\tR\bimageUrl\x12%\n" +
+	"\bplatform\x18\x04 \x01(\x0e2\x1e.codevault.catalog.v1.PlatformR\bplatform\x12%\n" +
 	"\x0eoriginal_cents\x18\x06 \x01(\x05R\roriginalCents\x12\x1f\n" +
 	"\vfinal_cents\x18\a \x01(\x05R\n" +
 	"finalCents\x12)\n" +
@@ -1167,16 +1167,17 @@ const file_codevault_catalog_v1_catalog_service_proto_rawDesc = "" +
 	" \x01(\bR\n" +
 	"compatible\x12\x1a\n" +
 	"\bkeywords\x18\f \x03(\tR\bkeywords\x12\x19\n" +
-	"\bin_stock\x18\r \x01(\bR\ainStockJ\x04\b\x01\x10\x02R\aslug_id\"o\n" +
+	"\bin_stock\x18\r \x01(\bR\ainStock\x12\x1b\n" +
+	"\timage_key\x18\x0e \x01(\tR\bimageKeyJ\x04\b\x01\x10\x02J\x04\b\x05\x10\x06R\aslug_idR\timage_url\"o\n" +
 	"\n" +
 	"LandingRow\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x129\n" +
-	"\bproducts\x18\x03 \x03(\v2\x1d.codevault.catalog.v1.ProductR\bproducts\"N\n" +
+	"\bproducts\x18\x03 \x03(\v2\x1d.codevault.catalog.v1.ProductR\bproducts\"_\n" +
 	"\x05Brand\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1b\n" +
-	"\timage_url\x18\x03 \x01(\tR\bimageUrl\"4\n" +
+	"\timage_key\x18\x04 \x01(\tR\bimageKeyJ\x04\b\x03\x10\x04R\timage_url\"4\n" +
 	"\bCategory\x12\x12\n" +
 	"\x04slug\x18\x01 \x01(\tR\x04slug\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\"P\n" +

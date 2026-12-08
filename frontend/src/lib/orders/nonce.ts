@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 
-// One-time tokens for the payment form: a double submit can't pay twice.
-// TODO(stripe): idempotency keys on the payment intent.
+// One-time tokens for the mock-bank payment form: a double submit can't pay
+// twice. Stripe payments use idempotency keys instead.
 const TTL_MS = 30 * 60_000;
 const g = globalThis as { __cvNonces?: Map<string, number> };
 const store = () => {

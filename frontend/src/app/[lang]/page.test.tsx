@@ -2,6 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import { createMemorySource } from "@/lib/catalog/memory-source";
+import { expectNoAxeViolations } from "../../../test/axe";
 import { categories, landing } from "../../../test/catalog-fixtures";
 import Home from "./page";
 
@@ -38,7 +39,6 @@ describe("landing page", () => {
 			en.home.giftCards,
 			en.home.upcoming,
 			"Fresh from the CMS",
-			en.home.genres,
 		]);
 		expect(getLanding).toHaveBeenCalledWith("LT");
 	});
@@ -62,10 +62,21 @@ describe("landing page", () => {
 		expect(within(section).queryByText(en.card.addToCart)).toBeNull();
 	});
 
-	it("Show all links stay localized", async () => {
+	it("Show all opens a category that exists", async () => {
 		render(await Home(params("en")));
-		for (const link of screen.getAllByRole("link", { name: en.home.showAll }))
-			expect(link.getAttribute("href")).toMatch(/^\/en\//);
+		const hrefs = screen
+			.getAllByRole("link", { name: en.home.showAll })
+			.map((a) => a.getAttribute("href"));
+		// Collections have no page of their own: each row opens its category.
+		expect(hrefs).toEqual([
+			"/en/store/games",
+			"/en/store/games",
+			"/en/store/egift-cards",
+			"/en/store/egift-cards",
+			"/en/store/pre-orders",
+			// A row the frontend doesn't know yet falls back to games.
+			"/en/store/games",
+		]);
 	});
 
 	it("propagates backend failure", async () => {
@@ -75,5 +86,13 @@ describe("landing page", () => {
 
 	it("rejects unknown locales", async () => {
 		await expect(Home(params("de"))).rejects.toThrow("NEXT_NOT_FOUND");
+	});
+});
+
+describe("home page accessibility", () => {
+	it("has no axe violations", async () => {
+		const { container } = render(await Home(params("en")));
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

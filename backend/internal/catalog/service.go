@@ -51,7 +51,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 			rows[it.CollectionKey] = row
 		}
 		row.Products = append(row.Products, pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageKey, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		}))
 	}
 	resp := &catalogv1.GetLandingResponse{}
@@ -65,7 +65,7 @@ func (s *Service) GetLanding(ctx context.Context, req *catalogv1.GetLandingReque
 		return nil, internal(err)
 	}
 	for _, b := range brands {
-		resp.Brands = append(resp.Brands, &catalogv1.Brand{Slug: b.Slug, Title: b.Title, ImageUrl: b.ImageUrl})
+		resp.Brands = append(resp.Brands, &catalogv1.Brand{Slug: b.Slug, Title: b.Title, ImageKey: b.ImageKey})
 	}
 	return resp, nil
 }
@@ -88,7 +88,7 @@ func (s *Service) ListCategoryProducts(ctx context.Context, req *catalogv1.ListC
 	}
 	for _, it := range page.Products {
 		resp.Products = append(resp.Products, pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageKey, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		}))
 	}
 	return resp, nil
@@ -110,7 +110,7 @@ func (s *Service) ListProducts(ctx context.Context, req *catalogv1.ListProductsR
 			continue
 		}
 		p := pricer.product(productFields{
-			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageUrl, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
+			it.ID, it.Slug, it.Name, it.Type, it.Platform, it.ImageKey, it.SupportedCountries, it.OfferVendorIds, it.OfferPrices,
 		})
 		p.Keywords = it.Keywords
 		p.InStock = true
@@ -149,7 +149,7 @@ func (s *Service) GetProduct(ctx context.Context, req *catalogv1.GetProductReque
 		prices = append(prices, o.PriceCents)
 	}
 	card := pricer.product(productFields{
-		p.ID, p.Slug, p.Name, p.Type, p.Platform, p.ImageUrl, p.SupportedCountries, vendorIDs, prices,
+		p.ID, p.Slug, p.Name, p.Type, p.Platform, p.ImageKey, p.SupportedCountries, vendorIDs, prices,
 	})
 	card.InStock = inStock
 	detail := &catalogv1.ProductDetail{
@@ -232,7 +232,7 @@ type productFields struct {
 	name         string
 	typ          db.ProductType
 	platform     db.Platform
-	imageURL     pgtype.Text
+	imageKey     pgtype.Text
 	countries    []string
 	offerVendors []uuid.UUID
 	offerPrices  []int32
@@ -253,7 +253,7 @@ func (p *pricer) product(f productFields) *catalogv1.Product {
 		Name:            f.name,
 		Type:            productTypes[f.typ],
 		Platform:        platforms[f.platform],
-		ImageUrl:        f.imageURL.String,
+		ImageKey:        f.imageKey.String,
 		OriginalCents:   price.OriginalCents,
 		FinalCents:      price.FinalCents,
 		DiscountPercent: price.DiscountPercent,

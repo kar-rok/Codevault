@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { expectNoAxeViolations } from "../../../../test/axe";
 import { categories } from "../../../../test/catalog-fixtures";
 import SearchPage from "./page";
 
@@ -71,5 +72,13 @@ describe("search results page", () => {
 		await expect(SearchPage(props("xx", "elden"))).rejects.toThrow(
 			"NEXT_NOT_FOUND",
 		);
+	});
+});
+
+describe("search page accessibility", () => {
+	it("has no axe violations with results", async () => {
+		const { container } = render(await SearchPage(props("en", all[0].name)));
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

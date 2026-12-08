@@ -228,6 +228,167 @@ func (e SaleKind) Valid() bool {
 	return false
 }
 
+type TicketAuthor string
+
+const (
+	TicketAuthorUser    TicketAuthor = "user"
+	TicketAuthorSupport TicketAuthor = "support"
+)
+
+func (e *TicketAuthor) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TicketAuthor(s)
+	case string:
+		*e = TicketAuthor(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TicketAuthor: %T", src)
+	}
+	return nil
+}
+
+type NullTicketAuthor struct {
+	TicketAuthor TicketAuthor
+	Valid        bool // Valid is true if TicketAuthor is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTicketAuthor) Scan(value interface{}) error {
+	if value == nil {
+		ns.TicketAuthor, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TicketAuthor.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTicketAuthor) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TicketAuthor), nil
+}
+
+func (e TicketAuthor) Valid() bool {
+	switch e {
+	case TicketAuthorUser,
+		TicketAuthorSupport:
+		return true
+	}
+	return false
+}
+
+type TicketStatus string
+
+const (
+	TicketStatusOpen     TicketStatus = "open"
+	TicketStatusAnswered TicketStatus = "answered"
+	TicketStatusClosed   TicketStatus = "closed"
+)
+
+func (e *TicketStatus) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = TicketStatus(s)
+	case string:
+		*e = TicketStatus(s)
+	default:
+		return fmt.Errorf("unsupported scan type for TicketStatus: %T", src)
+	}
+	return nil
+}
+
+type NullTicketStatus struct {
+	TicketStatus TicketStatus
+	Valid        bool // Valid is true if TicketStatus is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullTicketStatus) Scan(value interface{}) error {
+	if value == nil {
+		ns.TicketStatus, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.TicketStatus.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullTicketStatus) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.TicketStatus), nil
+}
+
+func (e TicketStatus) Valid() bool {
+	switch e {
+	case TicketStatusOpen,
+		TicketStatusAnswered,
+		TicketStatusClosed:
+		return true
+	}
+	return false
+}
+
+type WalletKind string
+
+const (
+	WalletKindTopUp    WalletKind = "top_up"
+	WalletKindPurchase WalletKind = "purchase"
+	WalletKindRefund   WalletKind = "refund"
+	WalletKindCashback WalletKind = "cashback"
+	WalletKindRedeem   WalletKind = "redeem"
+)
+
+func (e *WalletKind) Scan(src interface{}) error {
+	switch s := src.(type) {
+	case []byte:
+		*e = WalletKind(s)
+	case string:
+		*e = WalletKind(s)
+	default:
+		return fmt.Errorf("unsupported scan type for WalletKind: %T", src)
+	}
+	return nil
+}
+
+type NullWalletKind struct {
+	WalletKind WalletKind
+	Valid      bool // Valid is true if WalletKind is not NULL
+}
+
+// Scan implements the Scanner interface.
+func (ns *NullWalletKind) Scan(value interface{}) error {
+	if value == nil {
+		ns.WalletKind, ns.Valid = "", false
+		return nil
+	}
+	ns.Valid = true
+	return ns.WalletKind.Scan(value)
+}
+
+// Value implements the driver Valuer interface.
+func (ns NullWalletKind) Value() (driver.Value, error) {
+	if !ns.Valid {
+		return nil, nil
+	}
+	return string(ns.WalletKind), nil
+}
+
+func (e WalletKind) Valid() bool {
+	switch e {
+	case WalletKindTopUp,
+		WalletKindPurchase,
+		WalletKindRefund,
+		WalletKindCashback,
+		WalletKindRedeem:
+		return true
+	}
+	return false
+}
+
 type Account struct {
 	ID                    string
 	UserID                string
@@ -244,11 +405,17 @@ type Account struct {
 	UpdatedAt             pgtype.Timestamptz
 }
 
+type Cart struct {
+	UserID    string
+	Lines     []byte
+	ExpiresAt pgtype.Timestamptz
+}
+
 type Category struct {
 	ID       uuid.UUID
 	Slug     string
 	Title    string
-	ImageUrl pgtype.Text
+	ImageKey pgtype.Text
 }
 
 type Collection struct {
@@ -271,13 +438,14 @@ type Hold struct {
 }
 
 type Key struct {
-	ID          uuid.UUID
-	PublicID    string
-	OrderItemID uuid.UUID
-	StockID     uuid.UUID
-	State       string
-	RevealedAt  pgtype.Timestamptz
-	RefundedAt  pgtype.Timestamptz
+	ID             uuid.UUID
+	PublicID       string
+	OrderItemID    uuid.UUID
+	StockID        uuid.UUID
+	State          string
+	RevealedAt     pgtype.Timestamptz
+	RefundedAt     pgtype.Timestamptz
+	StripeRefundID pgtype.Text
 }
 
 type KeyStock struct {
@@ -309,6 +477,13 @@ type Order struct {
 	TotalCents      int32
 	Status          string
 	HoldID          uuid.NullUUID
+	PaymentIntentID pgtype.Text
+	EmailedAt       pgtype.Timestamptz
+	EmailTokenHash  []byte
+	DiscountCode    pgtype.Text
+	DiscountCents   int32
+	PaidAt          pgtype.Timestamptz
+	DeclineReason   pgtype.Text
 }
 
 type OrderItem struct {
@@ -325,7 +500,7 @@ type Product struct {
 	Name               string
 	Type               ProductType
 	Platform           Platform
-	ImageUrl           pgtype.Text
+	ImageKey           pgtype.Text
 	SupportedCountries []string
 	Description        string
 	Languages          []string
@@ -334,11 +509,25 @@ type Product struct {
 	Developers         []string
 	MinSpecs           []byte
 	Keywords           []string
+	IgdbCheckedAt      pgtype.Timestamptz
 }
 
 type ProductCategory struct {
 	ProductID  uuid.UUID
 	CategoryID uuid.UUID
+}
+
+type RedeemCode struct {
+	ID          uuid.UUID
+	CodeHash    string
+	AmountCents int32
+	ExpiresAt   pgtype.Timestamptz
+}
+
+type RedeemCodeUse struct {
+	CodeID     uuid.UUID
+	UserID     string
+	RedeemedAt pgtype.Timestamptz
 }
 
 type Region struct {
@@ -366,6 +555,12 @@ type SaleProduct struct {
 	ProductID uuid.UUID
 }
 
+type SeedState struct {
+	ID       bool
+	Sha256   string
+	SeededAt pgtype.Timestamptz
+}
+
 type Session struct {
 	ID        string
 	UserID    string
@@ -377,14 +572,49 @@ type Session struct {
 	UpdatedAt pgtype.Timestamptz
 }
 
+type StripeEvent struct {
+	ID         string
+	ReceivedAt pgtype.Timestamptz
+}
+
+type SupportTicket struct {
+	ID        uuid.UUID
+	PublicID  string
+	UserID    string
+	Subject   string
+	Status    TicketStatus
+	CreatedAt pgtype.Timestamptz
+	UpdatedAt pgtype.Timestamptz
+}
+
+type TicketMessage struct {
+	ID        uuid.UUID
+	TicketID  uuid.UUID
+	Author    TicketAuthor
+	Body      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type TwoFactor struct {
+	ID                      string
+	UserID                  string
+	Secret                  string
+	BackupCodes             string
+	Verified                bool
+	FailedVerificationCount int32
+	LockedUntil             pgtype.Timestamptz
+}
+
 type User struct {
-	ID            string
-	Name          string
-	Email         string
-	EmailVerified bool
-	Image         pgtype.Text
-	CreatedAt     pgtype.Timestamptz
-	UpdatedAt     pgtype.Timestamptz
+	ID               string
+	Name             string
+	Email            string
+	EmailVerified    bool
+	Image            pgtype.Text
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+	DemoExpiresAt    pgtype.Timestamptz
+	TwoFactorEnabled bool
 }
 
 type Vendor struct {
@@ -403,4 +633,15 @@ type Verification struct {
 	ExpiresAt  pgtype.Timestamptz
 	CreatedAt  pgtype.Timestamptz
 	UpdatedAt  pgtype.Timestamptz
+}
+
+type WalletTransaction struct {
+	ID              uuid.UUID
+	PublicID        string
+	UserID          string
+	Kind            WalletKind
+	AmountCents     int32
+	OrderID         pgtype.Text
+	CreatedAt       pgtype.Timestamptz
+	PaymentIntentID pgtype.Text
 }

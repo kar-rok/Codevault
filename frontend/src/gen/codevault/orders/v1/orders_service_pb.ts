@@ -2,8 +2,8 @@
 // @generated from file codevault/orders/v1/orders_service.proto (package codevault.orders.v1, syntax proto3)
 /* eslint-disable */
 
-import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
-import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
+import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
+import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import { file_buf_validate_validate } from "../../../buf/validate/validate_pb";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file codevault/orders/v1/orders_service.proto.
  */
 export const file_codevault_orders_v1_orders_service: GenFile = /*@__PURE__*/
-  fileDesc("Cihjb2RldmF1bHQvb3JkZXJzL3YxL29yZGVyc19zZXJ2aWNlLnByb3RvEhNjb2RldmF1bHQub3JkZXJzLnYxIoYBCghDYXJ0TGluZRIyCgRzbHVnGAEgASgJQiS6SCFyHxABGIABMhheW2EtejAtOV0rKC1bYS16MC05XSspKiQSLgoGdmVuZG9yGAIgASgJQh66SBtyGRABGEAyE15bXlx4MDAtXHgxZlx4N2ZdKyQSFgoDcXR5GAMgASgFQgm6SAYaBBgKKAEiPAoJU2hvcnRmYWxsEgwKBHNsdWcYASABKAkSDgoGdmVuZG9yGAIgASgJEhEKCWF2YWlsYWJsZRgDIAEoBSJyCgVPd25lchIsCghvcmRlcl9pZBgCIAEoCUIaukgXchUyE14oby1bMC05YS16XXsxMn0pPyQSLAoFdG9rZW4YAyABKAlCHbpIGnIYMhZeKFtBLVphLXowLTlfLV17NDN9KT8kSgQIARACUgdhY2NvdW50InYKD0hvbGRDYXJ0UmVxdWVzdBIrCgdob2xkX2lkGAEgASgJQhq6SBdyFTITXihoLVswLTlhLXpdezEyfSk/JBI2CgVsaW5lcxgCIAMoCzIdLmNvZGV2YXVsdC5vcmRlcnMudjEuQ2FydExpbmVCCLpIBZIBAhAUIlcKEEhvbGRDYXJ0UmVzcG9uc2USDwoHaG9sZF9pZBgBIAEoCRIyCgpzaG9ydGZhbGxzGAIgAygLMh4uY29kZXZhdWx0Lm9yZGVycy52MS5TaG9ydGZhbGwiQQoSUmVsZWFzZUhvbGRSZXF1ZXN0EisKB2hvbGRfaWQYASABKAlCGrpIF8gBAXISMhBeaC1bMC05YS16XXsxMn0kIhUKE1JlbGVhc2VIb2xkUmVzcG9uc2UikAIKEkNyZWF0ZU9yZGVyUmVxdWVzdBIrCgdob2xkX2lkGAEgASgJQhq6SBdyFTITXihoLVswLTlhLXpdezEyfSk/JBI4CgVsaW5lcxgCIAMoCzIdLmNvZGV2YXVsdC5vcmRlcnMudjEuQ2FydExpbmVCCrpIB5IBBAgBEBQSaQoGbWV0aG9kGAMgASgJQlm6SFZyVFIEY2FyZFIFYXBwbGVSBmdvb2dsZVIGcGF5cGFsUg1iYW5rLXN3ZWRiYW5rUghiYW5rLXNlYlIMYmFuay1sdW1pbm9yUgZjcnlwdG9SBndhbGxldBIZCgVlbWFpbBgEIAEoCUIKukgHcgUY/gFgAUoECAUQBlIHYWNjb3VudCJxChNDcmVhdGVPcmRlclJlc3BvbnNlEhAKCG9yZGVyX2lkGAEgASgJEhQKDGFjY2Vzc190b2tlbhgCIAEoCRIyCgpzaG9ydGZhbGxzGAMgAygLMh4uY29kZXZhdWx0Lm9yZGVycy52MS5TaG9ydGZhbGwiYwoSU2V0dGxlT3JkZXJSZXF1ZXN0EikKCG9yZGVyX2lkGAEgASgJQhe6SBRyEjIQXm8tWzAtOWEtel17MTJ9JBIPCgdhcHByb3ZlGAIgASgIEhEKCWtlZXBfaG9sZBgDIAEoCCIVChNTZXR0bGVPcmRlclJlc3BvbnNlImgKCU9yZGVySXRlbRIUCgxwcm9kdWN0X3NsdWcYASABKAkSFAoMcHJvZHVjdF9uYW1lGAIgASgJEg4KBnZlbmRvchgDIAEoCRILCgNxdHkYBCABKAUSEgoKdW5pdF9jZW50cxgFIAEoBSLgAQoDS2V5EgoKAmlkGAEgASgJEhQKDHByb2R1Y3Rfc2x1ZxgCIAEoCRIUCgxwcm9kdWN0X25hbWUYAyABKAkSDgoGdmVuZG9yGAQgASgJEhIKCnVuaXRfY2VudHMYBSABKAUSDQoFc3RhdGUYBiABKAkSDAoEY29kZRgHIAEoCRIvCgtyZXZlYWxlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLcmVmdW5kZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIokCCgVPcmRlchIKCgJpZBgBIAEoCRIOCgZzdGF0dXMYAiABKAkSDgoGbWV0aG9kGAMgASgJEg0KBWVtYWlsGAQgASgJEhYKDnN1YnRvdGFsX2NlbnRzGAUgASgFEhEKCWZlZV9jZW50cxgGIAEoBRITCgt0b3RhbF9jZW50cxgHIAEoBRIuCgpjcmVhdGVkX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCgVpdGVtcxgJIAMoCzIeLmNvZGV2YXVsdC5vcmRlcnMudjEuT3JkZXJJdGVtEiYKBGtleXMYCiADKAsyGC5jb2RldmF1bHQub3JkZXJzLnYxLktleSJvCg9HZXRPcmRlclJlcXVlc3QSKQoIb3JkZXJfaWQYASABKAlCF7pIFHISMhBeby1bMC05YS16XXsxMn0kEjEKBW93bmVyGAIgASgLMhouY29kZXZhdWx0Lm9yZGVycy52MS5Pd25lckIGukgDyAEBIj0KEEdldE9yZGVyUmVzcG9uc2USKQoFb3JkZXIYASABKAsyGi5jb2RldmF1bHQub3JkZXJzLnYxLk9yZGVyIkMKFkdldE9yZGVyQnlUb2tlblJlcXVlc3QSKQoFdG9rZW4YASABKAlCGrpIF3IVMhNeW0EtWmEtejAtOV8tXXs0M30kIkQKF0dldE9yZGVyQnlUb2tlblJlc3BvbnNlEikKBW9yZGVyGAEgASgLMhouY29kZXZhdWx0Lm9yZGVycy52MS5PcmRlciIiChFMaXN0T3JkZXJzUmVxdWVzdEoECAEQAlIHYWNjb3VudCJAChJMaXN0T3JkZXJzUmVzcG9uc2USKgoGb3JkZXJzGAEgAygLMhouY29kZXZhdWx0Lm9yZGVycy52MS5PcmRlciIgCg9MaXN0S2V5c1JlcXVlc3RKBAgBEAJSB2FjY291bnQiOgoQTGlzdEtleXNSZXNwb25zZRImCgRrZXlzGAEgAygLMhguY29kZXZhdWx0Lm9yZGVycy52MS5LZXkibgoQUmV2ZWFsS2V5UmVxdWVzdBInCgZrZXlfaWQYASABKAlCF7pIFHISMhBeay1bMC05YS16XXsxMn0kEjEKBW93bmVyGAIgASgLMhouY29kZXZhdWx0Lm9yZGVycy52MS5Pd25lckIGukgDyAEBIjoKEVJldmVhbEtleVJlc3BvbnNlEiUKA2tleRgBIAEoCzIYLmNvZGV2YXVsdC5vcmRlcnMudjEuS2V5Im4KEFJldHVybktleVJlcXVlc3QSJwoGa2V5X2lkGAEgASgJQhe6SBRyEjIQXmstWzAtOWEtel17MTJ9JBIxCgVvd25lchgCIAEoCzIaLmNvZGV2YXVsdC5vcmRlcnMudjEuT3duZXJCBrpIA8gBASI6ChFSZXR1cm5LZXlSZXNwb25zZRIlCgNrZXkYASABKAsyGC5jb2RldmF1bHQub3JkZXJzLnYxLktleTLFBwoNT3JkZXJzU2VydmljZRJXCghIb2xkQ2FydBIkLmNvZGV2YXVsdC5vcmRlcnMudjEuSG9sZENhcnRSZXF1ZXN0GiUuY29kZXZhdWx0Lm9yZGVycy52MS5Ib2xkQ2FydFJlc3BvbnNlEmAKC1JlbGVhc2VIb2xkEicuY29kZXZhdWx0Lm9yZGVycy52MS5SZWxlYXNlSG9sZFJlcXVlc3QaKC5jb2RldmF1bHQub3JkZXJzLnYxLlJlbGVhc2VIb2xkUmVzcG9uc2USYAoLQ3JlYXRlT3JkZXISJy5jb2RldmF1bHQub3JkZXJzLnYxLkNyZWF0ZU9yZGVyUmVxdWVzdBooLmNvZGV2YXVsdC5vcmRlcnMudjEuQ3JlYXRlT3JkZXJSZXNwb25zZRJgCgtTZXR0bGVPcmRlchInLmNvZGV2YXVsdC5vcmRlcnMudjEuU2V0dGxlT3JkZXJSZXF1ZXN0GiguY29kZXZhdWx0Lm9yZGVycy52MS5TZXR0bGVPcmRlclJlc3BvbnNlElcKCEdldE9yZGVyEiQuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlclJlcXVlc3QaJS5jb2RldmF1bHQub3JkZXJzLnYxLkdldE9yZGVyUmVzcG9uc2USbAoPR2V0T3JkZXJCeVRva2VuEisuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlckJ5VG9rZW5SZXF1ZXN0GiwuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlckJ5VG9rZW5SZXNwb25zZRJdCgpMaXN0T3JkZXJzEiYuY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0T3JkZXJzUmVxdWVzdBonLmNvZGV2YXVsdC5vcmRlcnMudjEuTGlzdE9yZGVyc1Jlc3BvbnNlElcKCExpc3RLZXlzEiQuY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0S2V5c1JlcXVlc3QaJS5jb2RldmF1bHQub3JkZXJzLnYxLkxpc3RLZXlzUmVzcG9uc2USWgoJUmV2ZWFsS2V5EiUuY29kZXZhdWx0Lm9yZGVycy52MS5SZXZlYWxLZXlSZXF1ZXN0GiYuY29kZXZhdWx0Lm9yZGVycy52MS5SZXZlYWxLZXlSZXNwb25zZRJaCglSZXR1cm5LZXkSJS5jb2RldmF1bHQub3JkZXJzLnYxLlJldHVybktleVJlcXVlc3QaJi5jb2RldmF1bHQub3JkZXJzLnYxLlJldHVybktleVJlc3BvbnNlQt8BChdjb20uY29kZXZhdWx0Lm9yZGVycy52MUIST3JkZXJzU2VydmljZVByb3RvUAFaQmdpdGh1Yi5jb20vVHJvbC9Db2RldmF1bHQvYmFja2VuZC9nZW4vY29kZXZhdWx0L29yZGVycy92MTtvcmRlcnN2MaICA0NPWKoCE0NvZGV2YXVsdC5PcmRlcnMuVjHKAhNDb2RldmF1bHRcT3JkZXJzXFYx4gIfQ29kZXZhdWx0XE9yZGVyc1xWMVxHUEJNZXRhZGF0YeoCFUNvZGV2YXVsdDo6T3JkZXJzOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Cihjb2RldmF1bHQvb3JkZXJzL3YxL29yZGVyc19zZXJ2aWNlLnByb3RvEhNjb2RldmF1bHQub3JkZXJzLnYxIoYBCghDYXJ0TGluZRIyCgRzbHVnGAEgASgJQiS6SCFyHxABGIABMhheW2EtejAtOV0rKC1bYS16MC05XSspKiQSLgoGdmVuZG9yGAIgASgJQh66SBtyGRABGEAyE15bXlx4MDAtXHgxZlx4N2ZdKyQSFgoDcXR5GAMgASgFQgm6SAYaBBgKKAEiPAoJU2hvcnRmYWxsEgwKBHNsdWcYASABKAkSDgoGdmVuZG9yGAIgASgJEhEKCWF2YWlsYWJsZRgDIAEoBSJyCgVPd25lchIsCghvcmRlcl9pZBgCIAEoCUIaukgXchUyE14oby1bMC05YS16XXsxMn0pPyQSLAoFdG9rZW4YAyABKAlCHbpIGnIYMhZeKFtBLVphLXowLTlfLV17NDN9KT8kSgQIARACUgdhY2NvdW50InYKD0hvbGRDYXJ0UmVxdWVzdBIrCgdob2xkX2lkGAEgASgJQhq6SBdyFTITXihoLVswLTlhLXpdezEyfSk/JBI2CgVsaW5lcxgCIAMoCzIdLmNvZGV2YXVsdC5vcmRlcnMudjEuQ2FydExpbmVCCLpIBZIBAhAUIlcKEEhvbGRDYXJ0UmVzcG9uc2USDwoHaG9sZF9pZBgBIAEoCRIyCgpzaG9ydGZhbGxzGAIgAygLMh4uY29kZXZhdWx0Lm9yZGVycy52MS5TaG9ydGZhbGwiQQoSUmVsZWFzZUhvbGRSZXF1ZXN0EisKB2hvbGRfaWQYASABKAlCGrpIF8gBAXISMhBeaC1bMC05YS16XXsxMn0kIhUKE1JlbGVhc2VIb2xkUmVzcG9uc2UiqwIKEkNyZWF0ZU9yZGVyUmVxdWVzdBIrCgdob2xkX2lkGAEgASgJQhq6SBdyFTITXihoLVswLTlhLXpdezEyfSk/JBI4CgVsaW5lcxgCIAMoCzIdLmNvZGV2YXVsdC5vcmRlcnMudjEuQ2FydExpbmVCCrpIB5IBBAgBEBQSTAoGbWV0aG9kGAMgASgJQjy6SDlyN1IGd2FsbGV0UgZzdHJpcGVSDWJhbmstc3dlZGJhbmtSCGJhbmstc2ViUgxiYW5rLWx1bWlub3ISGQoFZW1haWwYBCABKAlCCrpIB3IFGP4BYAESNgoNZGlzY291bnRfY29kZRgGIAEoCUIfukgcchoyGF4oW0EtWmEtejAtOV8tXXsxLDMyfSk/JEoECAUQBlIHYWNjb3VudCKKAQoTQ3JlYXRlT3JkZXJSZXNwb25zZRIQCghvcmRlcl9pZBgBIAEoCRIUCgxhY2Nlc3NfdG9rZW4YAiABKAkSMgoKc2hvcnRmYWxscxgDIAMoCzIeLmNvZGV2YXVsdC5vcmRlcnMudjEuU2hvcnRmYWxsEhcKD2Rpc2NvdW50X3JlYXNvbhgEIAEoCSJjChJTZXR0bGVPcmRlclJlcXVlc3QSKQoIb3JkZXJfaWQYASABKAlCF7pIFHISMhBeby1bMC05YS16XXsxMn0kEg8KB2FwcHJvdmUYAiABKAgSEQoJa2VlcF9ob2xkGAMgASgIIhUKE1NldHRsZU9yZGVyUmVzcG9uc2UiewoJT3JkZXJJdGVtEhQKDHByb2R1Y3Rfc2x1ZxgBIAEoCRIUCgxwcm9kdWN0X25hbWUYAiABKAkSDgoGdmVuZG9yGAMgASgJEgsKA3F0eRgEIAEoBRISCgp1bml0X2NlbnRzGAUgASgFEhEKCWltYWdlX2tleRgGIAEoCSK5AgoDS2V5EgoKAmlkGAEgASgJEhQKDHByb2R1Y3Rfc2x1ZxgCIAEoCRIUCgxwcm9kdWN0X25hbWUYAyABKAkSDgoGdmVuZG9yGAQgASgJEhIKCnVuaXRfY2VudHMYBSABKAUSDQoFc3RhdGUYBiABKAkSDAoEY29kZRgHIAEoCRIvCgtyZXZlYWxlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLwoLcmVmdW5kZWRfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhQKDHJlZnVuZF9jZW50cxgKIAEoBRIRCglyZWZ1bmRfdG8YCyABKAkSEwoLcmVmdW5kX293ZWQYDCABKAgSGQoRcHJvZHVjdF9pbWFnZV9rZXkYDSABKAkimAMKBU9yZGVyEgoKAmlkGAEgASgJEg4KBnN0YXR1cxgCIAEoCRIOCgZtZXRob2QYAyABKAkSDQoFZW1haWwYBCABKAkSFgoOc3VidG90YWxfY2VudHMYBSABKAUSEQoJZmVlX2NlbnRzGAYgASgFEhMKC3RvdGFsX2NlbnRzGAcgASgFEi4KCmNyZWF0ZWRfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KBWl0ZW1zGAkgAygLMh4uY29kZXZhdWx0Lm9yZGVycy52MS5PcmRlckl0ZW0SJgoEa2V5cxgKIAMoCzIYLmNvZGV2YXVsdC5vcmRlcnMudjEuS2V5EhkKEXBheW1lbnRfaW50ZW50X2lkGAsgASgJEhYKDmRpc2NvdW50X2NlbnRzGAwgASgFEhUKDWRpc2NvdW50X2NvZGUYDSABKAkSKwoHcGFpZF9hdBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOZGVjbGluZV9yZWFzb24YDyABKAkibwoPR2V0T3JkZXJSZXF1ZXN0EikKCG9yZGVyX2lkGAEgASgJQhe6SBRyEjIQXm8tWzAtOWEtel17MTJ9JBIxCgVvd25lchgCIAEoCzIaLmNvZGV2YXVsdC5vcmRlcnMudjEuT3duZXJCBrpIA8gBASI9ChBHZXRPcmRlclJlc3BvbnNlEikKBW9yZGVyGAEgASgLMhouY29kZXZhdWx0Lm9yZGVycy52MS5PcmRlciJDChZHZXRPcmRlckJ5VG9rZW5SZXF1ZXN0EikKBXRva2VuGAEgASgJQhq6SBdyFTITXltBLVphLXowLTlfLV17NDN9JCJEChdHZXRPcmRlckJ5VG9rZW5SZXNwb25zZRIpCgVvcmRlchgBIAEoCzIaLmNvZGV2YXVsdC5vcmRlcnMudjEuT3JkZXIiIgoRTGlzdE9yZGVyc1JlcXVlc3RKBAgBEAJSB2FjY291bnQiQAoSTGlzdE9yZGVyc1Jlc3BvbnNlEioKBm9yZGVycxgBIAMoCzIaLmNvZGV2YXVsdC5vcmRlcnMudjEuT3JkZXIiIAoPTGlzdEtleXNSZXF1ZXN0SgQIARACUgdhY2NvdW50IjoKEExpc3RLZXlzUmVzcG9uc2USJgoEa2V5cxgBIAMoCzIYLmNvZGV2YXVsdC5vcmRlcnMudjEuS2V5Im4KEFJldmVhbEtleVJlcXVlc3QSJwoGa2V5X2lkGAEgASgJQhe6SBRyEjIQXmstWzAtOWEtel17MTJ9JBIxCgVvd25lchgCIAEoCzIaLmNvZGV2YXVsdC5vcmRlcnMudjEuT3duZXJCBrpIA8gBASI6ChFSZXZlYWxLZXlSZXNwb25zZRIlCgNrZXkYASABKAsyGC5jb2RldmF1bHQub3JkZXJzLnYxLktleSJuChBSZXR1cm5LZXlSZXF1ZXN0EicKBmtleV9pZBgBIAEoCUIXukgUchIyEF5rLVswLTlhLXpdezEyfSQSMQoFb3duZXIYAiABKAsyGi5jb2RldmF1bHQub3JkZXJzLnYxLk93bmVyQga6SAPIAQEicgoRUmV0dXJuS2V5UmVzcG9uc2USJQoDa2V5GAEgASgLMhguY29kZXZhdWx0Lm9yZGVycy52MS5LZXkSGwoTc3RyaXBlX3JlZnVuZF9jZW50cxgCIAEoBRIZChFwYXltZW50X2ludGVudF9pZBgDIAEoCSKkAQoWUmVjb3JkS2V5UmVmdW5kUmVxdWVzdBInCgZrZXlfaWQYASABKAlCF7pIFHISMhBeay1bMC05YS16XXsxMn0kEjEKBW93bmVyGAIgASgLMhouY29kZXZhdWx0Lm9yZGVycy52MS5Pd25lckIGukgDyAEBEi4KCXJlZnVuZF9pZBgDIAEoCUIbukgYchYY/wEyEV5yZV9bQS1aYS16MC05XSskIkAKF1JlY29yZEtleVJlZnVuZFJlc3BvbnNlEiUKA2tleRgBIAEoCzIYLmNvZGV2YXVsdC5vcmRlcnMudjEuS2V5In8KGkF0dGFjaFBheW1lbnRJbnRlbnRSZXF1ZXN0EikKCG9yZGVyX2lkGAEgASgJQhe6SBRyEjIQXm8tWzAtOWEtel17MTJ9JBI2ChFwYXltZW50X2ludGVudF9pZBgCIAEoCUIbukgYchYY/wEyEV5waV9bQS1aYS16MC05XSskIh0KG0F0dGFjaFBheW1lbnRJbnRlbnRSZXNwb25zZSKFAQoYU2V0dGxlU3RyaXBlT3JkZXJSZXF1ZXN0EjYKEXBheW1lbnRfaW50ZW50X2lkGAEgASgJQhu6SBhyFhj/ATIRXnBpX1tBLVphLXowLTldKyQSMQoIZXZlbnRfaWQYAiABKAlCH7pIHHIaGP8BMhVeKGV2dF9bQS1aYS16MC05XSspPyQibQoZU2V0dGxlU3RyaXBlT3JkZXJSZXNwb25zZRI+CgdvdXRjb21lGAEgASgOMi0uY29kZXZhdWx0Lm9yZGVycy52MS5TZXR0bGVTdHJpcGVPcmRlck91dGNvbWUSEAoIb3JkZXJfaWQYAiABKAkiQQoUUGF5V2l0aFdhbGxldFJlcXVlc3QSKQoIb3JkZXJfaWQYASABKAlCF7pIFHISMhBeby1bMC05YS16XXsxMn0kIhcKFVBheVdpdGhXYWxsZXRSZXNwb25zZSLQAQoSQ3JlZGl0VG9wVXBSZXF1ZXN0Ei0KB3VzZXJfaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSIAoFY2VudHMYAiABKAVCEbpIDhoMMPQDMOgHMMQTMIgnEjYKEXBheW1lbnRfaW50ZW50X2lkGAMgASgJQhu6SBhyFhj/ATIRXnBpX1tBLVphLXowLTldKyQSMQoIZXZlbnRfaWQYBCABKAlCH7pIHHIaGP8BMhVeKGV2dF9bQS1aYS16MC05XSspPyQiTwoTQ3JlZGl0VG9wVXBSZXNwb25zZRI4CgdvdXRjb21lGAEgASgOMicuY29kZXZhdWx0Lm9yZGVycy52MS5DcmVkaXRUb3BVcE91dGNvbWUiRgoZQ2xhaW1QdXJjaGFzZUVtYWlsUmVxdWVzdBIpCghvcmRlcl9pZBgBIAEoCUIXukgUchIyEF5vLVswLTlhLXpdezEyfSQiPAoaQ2xhaW1QdXJjaGFzZUVtYWlsUmVzcG9uc2USDwoHYWxyZWFkeRgBIAEoCBINCgV0b2tlbhgCIAEoCSLsAQoUUXVvdGVEaXNjb3VudFJlcXVlc3QSLQoEY29kZRgBIAEoCUIfukgcyAEBchcyFV5bQS1aYS16MC05Xy1dezEsMzJ9JBI4CgVsaW5lcxgCIAMoCzIdLmNvZGV2YXVsdC5vcmRlcnMudjEuQ2FydExpbmVCCrpIB5IBBAgBEBQSawoFZW1haWwYAyABKAlCXLpIWboBUQoOZW1haWxfb3JfZW1wdHkSIW11c3QgYmUgYW4gZW1haWwgYWRkcmVzcyBvciBlbXB0eRocdGhpcyA9PSAnJyB8fCB0aGlzLmlzRW1haWwoKXIDGP4BInMKFVF1b3RlRGlzY291bnRSZXNwb25zZRIWCg5kaXNjb3VudF9jZW50cxgBIAEoBRIOCgZyZWFzb24YAiABKAkSFgoOc3VidG90YWxfY2VudHMYAyABKAUSGgoSbWluX3B1cmNoYXNlX2NlbnRzGAQgASgFInsKGUxpc3RCb3VnaHRUb2dldGhlclJlcXVlc3QSRAoNcHJvZHVjdF9zbHVncxgBIAMoCUItukgqkgEnCAEQFCIhch8QARjIATIYXlthLXowLTldKygtW2EtejAtOV0rKSokEhgKBWxpbWl0GAIgASgFQgm6SAYaBBgKKAEiMwoaTGlzdEJvdWdodFRvZ2V0aGVyUmVzcG9uc2USFQoNcHJvZHVjdF9zbHVncxgBIAMoCSqEAgoYU2V0dGxlU3RyaXBlT3JkZXJPdXRjb21lEisKJ1NFVFRMRV9TVFJJUEVfT1JERVJfT1VUQ09NRV9VTlNQRUNJRklFRBAAEikKJVNFVFRMRV9TVFJJUEVfT1JERVJfT1VUQ09NRV9GVUxGSUxMRUQQARIxCi1TRVRUTEVfU1RSSVBFX09SREVSX09VVENPTUVfQUxSRUFEWV9GVUxGSUxMRUQQAhIsCihTRVRUTEVfU1RSSVBFX09SREVSX09VVENPTUVfTkVFRFNfUkVGVU5EEAMSLworU0VUVExFX1NUUklQRV9PUkRFUl9PVVRDT01FX0RVUExJQ0FURV9FVkVOVBAEKqkBChJDcmVkaXRUb3BVcE91dGNvbWUSJQohQ1JFRElUX1RPUF9VUF9PVVRDT01FX1VOU1BFQ0lGSUVEEAASIgoeQ1JFRElUX1RPUF9VUF9PVVRDT01FX0NSRURJVEVEEAESIwofQ1JFRElUX1RPUF9VUF9PVVRDT01FX0RVUExJQ0FURRACEiMKH0NSRURJVF9UT1BfVVBfT1VUQ09NRV9VU0VSX0dPTkUQAzLBDgoNT3JkZXJzU2VydmljZRJXCghIb2xkQ2FydBIkLmNvZGV2YXVsdC5vcmRlcnMudjEuSG9sZENhcnRSZXF1ZXN0GiUuY29kZXZhdWx0Lm9yZGVycy52MS5Ib2xkQ2FydFJlc3BvbnNlEmAKC1JlbGVhc2VIb2xkEicuY29kZXZhdWx0Lm9yZGVycy52MS5SZWxlYXNlSG9sZFJlcXVlc3QaKC5jb2RldmF1bHQub3JkZXJzLnYxLlJlbGVhc2VIb2xkUmVzcG9uc2USYAoLQ3JlYXRlT3JkZXISJy5jb2RldmF1bHQub3JkZXJzLnYxLkNyZWF0ZU9yZGVyUmVxdWVzdBooLmNvZGV2YXVsdC5vcmRlcnMudjEuQ3JlYXRlT3JkZXJSZXNwb25zZRJgCgtTZXR0bGVPcmRlchInLmNvZGV2YXVsdC5vcmRlcnMudjEuU2V0dGxlT3JkZXJSZXF1ZXN0GiguY29kZXZhdWx0Lm9yZGVycy52MS5TZXR0bGVPcmRlclJlc3BvbnNlElcKCEdldE9yZGVyEiQuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlclJlcXVlc3QaJS5jb2RldmF1bHQub3JkZXJzLnYxLkdldE9yZGVyUmVzcG9uc2USbAoPR2V0T3JkZXJCeVRva2VuEisuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlckJ5VG9rZW5SZXF1ZXN0GiwuY29kZXZhdWx0Lm9yZGVycy52MS5HZXRPcmRlckJ5VG9rZW5SZXNwb25zZRJdCgpMaXN0T3JkZXJzEiYuY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0T3JkZXJzUmVxdWVzdBonLmNvZGV2YXVsdC5vcmRlcnMudjEuTGlzdE9yZGVyc1Jlc3BvbnNlElcKCExpc3RLZXlzEiQuY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0S2V5c1JlcXVlc3QaJS5jb2RldmF1bHQub3JkZXJzLnYxLkxpc3RLZXlzUmVzcG9uc2USWgoJUmV2ZWFsS2V5EiUuY29kZXZhdWx0Lm9yZGVycy52MS5SZXZlYWxLZXlSZXF1ZXN0GiYuY29kZXZhdWx0Lm9yZGVycy52MS5SZXZlYWxLZXlSZXNwb25zZRJaCglSZXR1cm5LZXkSJS5jb2RldmF1bHQub3JkZXJzLnYxLlJldHVybktleVJlcXVlc3QaJi5jb2RldmF1bHQub3JkZXJzLnYxLlJldHVybktleVJlc3BvbnNlEngKE0F0dGFjaFBheW1lbnRJbnRlbnQSLy5jb2RldmF1bHQub3JkZXJzLnYxLkF0dGFjaFBheW1lbnRJbnRlbnRSZXF1ZXN0GjAuY29kZXZhdWx0Lm9yZGVycy52MS5BdHRhY2hQYXltZW50SW50ZW50UmVzcG9uc2UScgoRU2V0dGxlU3RyaXBlT3JkZXISLS5jb2RldmF1bHQub3JkZXJzLnYxLlNldHRsZVN0cmlwZU9yZGVyUmVxdWVzdBouLmNvZGV2YXVsdC5vcmRlcnMudjEuU2V0dGxlU3RyaXBlT3JkZXJSZXNwb25zZRJmCg1QYXlXaXRoV2FsbGV0EikuY29kZXZhdWx0Lm9yZGVycy52MS5QYXlXaXRoV2FsbGV0UmVxdWVzdBoqLmNvZGV2YXVsdC5vcmRlcnMudjEuUGF5V2l0aFdhbGxldFJlc3BvbnNlEmAKC0NyZWRpdFRvcFVwEicuY29kZXZhdWx0Lm9yZGVycy52MS5DcmVkaXRUb3BVcFJlcXVlc3QaKC5jb2RldmF1bHQub3JkZXJzLnYxLkNyZWRpdFRvcFVwUmVzcG9uc2USdQoSQ2xhaW1QdXJjaGFzZUVtYWlsEi4uY29kZXZhdWx0Lm9yZGVycy52MS5DbGFpbVB1cmNoYXNlRW1haWxSZXF1ZXN0Gi8uY29kZXZhdWx0Lm9yZGVycy52MS5DbGFpbVB1cmNoYXNlRW1haWxSZXNwb25zZRJsCg9SZWNvcmRLZXlSZWZ1bmQSKy5jb2RldmF1bHQub3JkZXJzLnYxLlJlY29yZEtleVJlZnVuZFJlcXVlc3QaLC5jb2RldmF1bHQub3JkZXJzLnYxLlJlY29yZEtleVJlZnVuZFJlc3BvbnNlEmYKDVF1b3RlRGlzY291bnQSKS5jb2RldmF1bHQub3JkZXJzLnYxLlF1b3RlRGlzY291bnRSZXF1ZXN0GiouY29kZXZhdWx0Lm9yZGVycy52MS5RdW90ZURpc2NvdW50UmVzcG9uc2USdQoSTGlzdEJvdWdodFRvZ2V0aGVyEi4uY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0Qm91Z2h0VG9nZXRoZXJSZXF1ZXN0Gi8uY29kZXZhdWx0Lm9yZGVycy52MS5MaXN0Qm91Z2h0VG9nZXRoZXJSZXNwb25zZULfAQoXY29tLmNvZGV2YXVsdC5vcmRlcnMudjFCEk9yZGVyc1NlcnZpY2VQcm90b1ABWkJnaXRodWIuY29tL1Ryb2wvQ29kZXZhdWx0L2JhY2tlbmQvZ2VuL2NvZGV2YXVsdC9vcmRlcnMvdjE7b3JkZXJzdjGiAgNDT1iqAhNDb2RldmF1bHQuT3JkZXJzLlYxygITQ29kZXZhdWx0XE9yZGVyc1xWMeICH0NvZGV2YXVsdFxPcmRlcnNcVjFcR1BCTWV0YWRhdGHqAhVDb2RldmF1bHQ6Ok9yZGVyczo6VjFiBnByb3RvMw", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * CartLine is qty units of a product from a vendor.
@@ -211,6 +211,14 @@ export type CreateOrderRequest = Message<"codevault.orders.v1.CreateOrderRequest
    * @generated from field: string email = 4;
    */
   email: string;
+
+  /**
+   * Discount code to apply, or empty. Checked again here; a refused code
+   * creates no order (see CreateOrderResponse.discount_reason).
+   *
+   * @generated from field: string discount_code = 6;
+   */
+  discountCode: string;
 };
 
 /**
@@ -221,20 +229,21 @@ export const CreateOrderRequestSchema: GenMessage<CreateOrderRequest> = /*@__PUR
   messageDesc(file_codevault_orders_v1_orders_service, 7);
 
 /**
- * CreateOrderResponse holds the new order, or only shortfalls when stock ran out.
+ * CreateOrderResponse holds the new order, or only shortfalls or a refused
+ * discount code.
  *
  * @generated from message codevault.orders.v1.CreateOrderResponse
  */
 export type CreateOrderResponse = Message<"codevault.orders.v1.CreateOrderResponse"> & {
   /**
-   * Empty when shortfalls is set.
+   * Empty when shortfalls or discount_reason is set.
    *
    * @generated from field: string order_id = 1;
    */
   orderId: string;
 
   /**
-   * Bearer token for the emailed link; empty when shortfalls is set.
+   * Bearer token for the emailed link; empty unless order_id is set.
    *
    * @generated from field: string access_token = 2;
    */
@@ -244,6 +253,14 @@ export type CreateOrderResponse = Message<"codevault.orders.v1.CreateOrderRespon
    * @generated from field: repeated codevault.orders.v1.Shortfall shortfalls = 3;
    */
   shortfalls: Shortfall[];
+
+  /**
+   * Why the discount code was refused ("unknown", "expired", "min_purchase",
+   * "used"); empty when it applied or none was given.
+   *
+   * @generated from field: string discount_reason = 4;
+   */
+  discountReason: string;
 };
 
 /**
@@ -323,6 +340,13 @@ export type OrderItem = Message<"codevault.orders.v1.OrderItem"> & {
    * @generated from field: int32 unit_cents = 5;
    */
   unitCents: number;
+
+  /**
+   * Object-storage key of the product cover; empty when there is none.
+   *
+   * @generated from field: string image_key = 6;
+   */
+  imageKey: string;
 };
 
 /**
@@ -384,6 +408,34 @@ export type Key = Message<"codevault.orders.v1.Key"> & {
    * @generated from field: google.protobuf.Timestamp refunded_at = 9;
    */
   refundedAt?: Timestamp | undefined;
+
+  /**
+   * What returning this key gives back (or gave back), EUR cents; 0 for nothing.
+   *
+   * @generated from field: int32 refund_cents = 10;
+   */
+  refundCents: number;
+
+  /**
+   * Where refund_cents goes: "wallet", "card" or "" (nothing).
+   *
+   * @generated from field: string refund_to = 11;
+   */
+  refundTo: string;
+
+  /**
+   * Returned to the card, but the Stripe refund is not recorded yet.
+   *
+   * @generated from field: bool refund_owed = 12;
+   */
+  refundOwed: boolean;
+
+  /**
+   * Object-storage key of the product cover; empty when there is none.
+   *
+   * @generated from field: string product_image_key = 13;
+   */
+  productImageKey: string;
 };
 
 /**
@@ -405,7 +457,8 @@ export type Order = Message<"codevault.orders.v1.Order"> & {
   id: string;
 
   /**
-   * "incomplete", "fulfilled" or "declined".
+   * "incomplete", "fulfilled", "declined" or "paid_unfulfilled" (paid through
+   * Stripe without keys, so refunded).
    *
    * @generated from field: string status = 2;
    */
@@ -450,6 +503,43 @@ export type Order = Message<"codevault.orders.v1.Order"> & {
    * @generated from field: repeated codevault.orders.v1.Key keys = 10;
    */
   keys: Key[];
+
+  /**
+   * Stripe PaymentIntent id; empty unless the method is "stripe" and payment started.
+   *
+   * @generated from field: string payment_intent_id = 11;
+   */
+  paymentIntentId: string;
+
+  /**
+   * Taken off the subtotal by discount_code; total_cents is already net of it.
+   *
+   * @generated from field: int32 discount_cents = 12;
+   */
+  discountCents: number;
+
+  /**
+   * Canonical (upper-case) discount code, or empty.
+   *
+   * @generated from field: string discount_code = 13;
+   */
+  discountCode: string;
+
+  /**
+   * When money was taken (fulfilled or paid_unfulfilled); unset otherwise and
+   * for orders paid before it was recorded.
+   *
+   * @generated from field: google.protobuf.Timestamp paid_at = 14;
+   */
+  paidAt?: Timestamp | undefined;
+
+  /**
+   * Why a declined or paid_unfulfilled order got no keys: "bank_declined",
+   * "discount_used", "superseded", "out_of_stock", or empty when unknown.
+   *
+   * @generated from field: string decline_reason = 15;
+   */
+  declineReason: string;
 };
 
 /**
@@ -499,6 +589,8 @@ export const GetOrderResponseSchema: GenMessage<GetOrderResponse> = /*@__PURE__*
   messageDesc(file_codevault_orders_v1_orders_service, 15);
 
 /**
+ * GetOrderByTokenRequest takes the access token from CreateOrder or ClaimPurchaseEmail.
+ *
  * @generated from message codevault.orders.v1.GetOrderByTokenRequest
  */
 export type GetOrderByTokenRequest = Message<"codevault.orders.v1.GetOrderByTokenRequest"> & {
@@ -661,6 +753,18 @@ export type ReturnKeyResponse = Message<"codevault.orders.v1.ReturnKeyResponse">
    * @generated from field: codevault.orders.v1.Key key = 1;
    */
   key?: Key | undefined;
+
+  /**
+   * Set only while a card refund is owed: the amount and the intent to refund.
+   *
+   * @generated from field: int32 stripe_refund_cents = 2;
+   */
+  stripeRefundCents: number;
+
+  /**
+   * @generated from field: string payment_intent_id = 3;
+   */
+  paymentIntentId: string;
 };
 
 /**
@@ -669,6 +773,446 @@ export type ReturnKeyResponse = Message<"codevault.orders.v1.ReturnKeyResponse">
  */
 export const ReturnKeyResponseSchema: GenMessage<ReturnKeyResponse> = /*@__PURE__*/
   messageDesc(file_codevault_orders_v1_orders_service, 25);
+
+/**
+ * @generated from message codevault.orders.v1.RecordKeyRefundRequest
+ */
+export type RecordKeyRefundRequest = Message<"codevault.orders.v1.RecordKeyRefundRequest"> & {
+  /**
+   * @generated from field: string key_id = 1;
+   */
+  keyId: string;
+
+  /**
+   * @generated from field: codevault.orders.v1.Owner owner = 2;
+   */
+  owner?: Owner | undefined;
+
+  /**
+   * @generated from field: string refund_id = 3;
+   */
+  refundId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.RecordKeyRefundRequest.
+ * Use `create(RecordKeyRefundRequestSchema)` to create a new message.
+ */
+export const RecordKeyRefundRequestSchema: GenMessage<RecordKeyRefundRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 26);
+
+/**
+ * @generated from message codevault.orders.v1.RecordKeyRefundResponse
+ */
+export type RecordKeyRefundResponse = Message<"codevault.orders.v1.RecordKeyRefundResponse"> & {
+  /**
+   * @generated from field: codevault.orders.v1.Key key = 1;
+   */
+  key?: Key | undefined;
+};
+
+/**
+ * Describes the message codevault.orders.v1.RecordKeyRefundResponse.
+ * Use `create(RecordKeyRefundResponseSchema)` to create a new message.
+ */
+export const RecordKeyRefundResponseSchema: GenMessage<RecordKeyRefundResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 27);
+
+/**
+ * @generated from message codevault.orders.v1.AttachPaymentIntentRequest
+ */
+export type AttachPaymentIntentRequest = Message<"codevault.orders.v1.AttachPaymentIntentRequest"> & {
+  /**
+   * @generated from field: string order_id = 1;
+   */
+  orderId: string;
+
+  /**
+   * @generated from field: string payment_intent_id = 2;
+   */
+  paymentIntentId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.AttachPaymentIntentRequest.
+ * Use `create(AttachPaymentIntentRequestSchema)` to create a new message.
+ */
+export const AttachPaymentIntentRequestSchema: GenMessage<AttachPaymentIntentRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 28);
+
+/**
+ * @generated from message codevault.orders.v1.AttachPaymentIntentResponse
+ */
+export type AttachPaymentIntentResponse = Message<"codevault.orders.v1.AttachPaymentIntentResponse"> & {
+};
+
+/**
+ * Describes the message codevault.orders.v1.AttachPaymentIntentResponse.
+ * Use `create(AttachPaymentIntentResponseSchema)` to create a new message.
+ */
+export const AttachPaymentIntentResponseSchema: GenMessage<AttachPaymentIntentResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 29);
+
+/**
+ * @generated from message codevault.orders.v1.SettleStripeOrderRequest
+ */
+export type SettleStripeOrderRequest = Message<"codevault.orders.v1.SettleStripeOrderRequest"> & {
+  /**
+   * @generated from field: string payment_intent_id = 1;
+   */
+  paymentIntentId: string;
+
+  /**
+   * Stripe event id from the webhook; empty when the buyer's return page settles.
+   *
+   * @generated from field: string event_id = 2;
+   */
+  eventId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.SettleStripeOrderRequest.
+ * Use `create(SettleStripeOrderRequestSchema)` to create a new message.
+ */
+export const SettleStripeOrderRequestSchema: GenMessage<SettleStripeOrderRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 30);
+
+/**
+ * @generated from message codevault.orders.v1.SettleStripeOrderResponse
+ */
+export type SettleStripeOrderResponse = Message<"codevault.orders.v1.SettleStripeOrderResponse"> & {
+  /**
+   * @generated from field: codevault.orders.v1.SettleStripeOrderOutcome outcome = 1;
+   */
+  outcome: SettleStripeOrderOutcome;
+
+  /**
+   * @generated from field: string order_id = 2;
+   */
+  orderId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.SettleStripeOrderResponse.
+ * Use `create(SettleStripeOrderResponseSchema)` to create a new message.
+ */
+export const SettleStripeOrderResponseSchema: GenMessage<SettleStripeOrderResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 31);
+
+/**
+ * @generated from message codevault.orders.v1.PayWithWalletRequest
+ */
+export type PayWithWalletRequest = Message<"codevault.orders.v1.PayWithWalletRequest"> & {
+  /**
+   * @generated from field: string order_id = 1;
+   */
+  orderId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.PayWithWalletRequest.
+ * Use `create(PayWithWalletRequestSchema)` to create a new message.
+ */
+export const PayWithWalletRequestSchema: GenMessage<PayWithWalletRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 32);
+
+/**
+ * @generated from message codevault.orders.v1.PayWithWalletResponse
+ */
+export type PayWithWalletResponse = Message<"codevault.orders.v1.PayWithWalletResponse"> & {
+};
+
+/**
+ * Describes the message codevault.orders.v1.PayWithWalletResponse.
+ * Use `create(PayWithWalletResponseSchema)` to create a new message.
+ */
+export const PayWithWalletResponseSchema: GenMessage<PayWithWalletResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 33);
+
+/**
+ * @generated from message codevault.orders.v1.CreditTopUpRequest
+ */
+export type CreditTopUpRequest = Message<"codevault.orders.v1.CreditTopUpRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+
+  /**
+   * EUR cents; only the four fixed top-up amounts.
+   *
+   * @generated from field: int32 cents = 2;
+   */
+  cents: number;
+
+  /**
+   * @generated from field: string payment_intent_id = 3;
+   */
+  paymentIntentId: string;
+
+  /**
+   * Stripe event id from the webhook; empty when the return page credits.
+   *
+   * @generated from field: string event_id = 4;
+   */
+  eventId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.CreditTopUpRequest.
+ * Use `create(CreditTopUpRequestSchema)` to create a new message.
+ */
+export const CreditTopUpRequestSchema: GenMessage<CreditTopUpRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 34);
+
+/**
+ * @generated from message codevault.orders.v1.CreditTopUpResponse
+ */
+export type CreditTopUpResponse = Message<"codevault.orders.v1.CreditTopUpResponse"> & {
+  /**
+   * @generated from field: codevault.orders.v1.CreditTopUpOutcome outcome = 1;
+   */
+  outcome: CreditTopUpOutcome;
+};
+
+/**
+ * Describes the message codevault.orders.v1.CreditTopUpResponse.
+ * Use `create(CreditTopUpResponseSchema)` to create a new message.
+ */
+export const CreditTopUpResponseSchema: GenMessage<CreditTopUpResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 35);
+
+/**
+ * @generated from message codevault.orders.v1.ClaimPurchaseEmailRequest
+ */
+export type ClaimPurchaseEmailRequest = Message<"codevault.orders.v1.ClaimPurchaseEmailRequest"> & {
+  /**
+   * @generated from field: string order_id = 1;
+   */
+  orderId: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.ClaimPurchaseEmailRequest.
+ * Use `create(ClaimPurchaseEmailRequestSchema)` to create a new message.
+ */
+export const ClaimPurchaseEmailRequestSchema: GenMessage<ClaimPurchaseEmailRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 36);
+
+/**
+ * @generated from message codevault.orders.v1.ClaimPurchaseEmailResponse
+ */
+export type ClaimPurchaseEmailResponse = Message<"codevault.orders.v1.ClaimPurchaseEmailResponse"> & {
+  /**
+   * Another caller already claimed the emails; token is empty.
+   *
+   * @generated from field: bool already = 1;
+   */
+  already: boolean;
+
+  /**
+   * Access token for the emailed keys link.
+   *
+   * @generated from field: string token = 2;
+   */
+  token: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.ClaimPurchaseEmailResponse.
+ * Use `create(ClaimPurchaseEmailResponseSchema)` to create a new message.
+ */
+export const ClaimPurchaseEmailResponseSchema: GenMessage<ClaimPurchaseEmailResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 37);
+
+/**
+ * @generated from message codevault.orders.v1.QuoteDiscountRequest
+ */
+export type QuoteDiscountRequest = Message<"codevault.orders.v1.QuoteDiscountRequest"> & {
+  /**
+   * @generated from field: string code = 1;
+   */
+  code: string;
+
+  /**
+   * @generated from field: repeated codevault.orders.v1.CartLine lines = 2;
+   */
+  lines: CartLine[];
+
+  /**
+   * Buyer email for the "used" check; empty when not known yet. Ignored for a
+   * signed-in caller, whose account email is used.
+   *
+   * @generated from field: string email = 3;
+   */
+  email: string;
+};
+
+/**
+ * Describes the message codevault.orders.v1.QuoteDiscountRequest.
+ * Use `create(QuoteDiscountRequestSchema)` to create a new message.
+ */
+export const QuoteDiscountRequestSchema: GenMessage<QuoteDiscountRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 38);
+
+/**
+ * @generated from message codevault.orders.v1.QuoteDiscountResponse
+ */
+export type QuoteDiscountResponse = Message<"codevault.orders.v1.QuoteDiscountResponse"> & {
+  /**
+   * EUR cents off the subtotal; 0 when refused.
+   *
+   * @generated from field: int32 discount_cents = 1;
+   */
+  discountCents: number;
+
+  /**
+   * "" when the code applies, else "unknown", "expired", "min_purchase" or "used".
+   *
+   * @generated from field: string reason = 2;
+   */
+  reason: string;
+
+  /**
+   * @generated from field: int32 subtotal_cents = 3;
+   */
+  subtotalCents: number;
+
+  /**
+   * The code's minimum subtotal in EUR cents; 0 when it has none or is unknown.
+   *
+   * @generated from field: int32 min_purchase_cents = 4;
+   */
+  minPurchaseCents: number;
+};
+
+/**
+ * Describes the message codevault.orders.v1.QuoteDiscountResponse.
+ * Use `create(QuoteDiscountResponseSchema)` to create a new message.
+ */
+export const QuoteDiscountResponseSchema: GenMessage<QuoteDiscountResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 39);
+
+/**
+ * @generated from message codevault.orders.v1.ListBoughtTogetherRequest
+ */
+export type ListBoughtTogetherRequest = Message<"codevault.orders.v1.ListBoughtTogetherRequest"> & {
+  /**
+   * @generated from field: repeated string product_slugs = 1;
+   */
+  productSlugs: string[];
+
+  /**
+   * @generated from field: int32 limit = 2;
+   */
+  limit: number;
+};
+
+/**
+ * Describes the message codevault.orders.v1.ListBoughtTogetherRequest.
+ * Use `create(ListBoughtTogetherRequestSchema)` to create a new message.
+ */
+export const ListBoughtTogetherRequestSchema: GenMessage<ListBoughtTogetherRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 40);
+
+/**
+ * @generated from message codevault.orders.v1.ListBoughtTogetherResponse
+ */
+export type ListBoughtTogetherResponse = Message<"codevault.orders.v1.ListBoughtTogetherResponse"> & {
+  /**
+   * Most shared orders first, ties by slug; never one of the requested slugs.
+   *
+   * @generated from field: repeated string product_slugs = 1;
+   */
+  productSlugs: string[];
+};
+
+/**
+ * Describes the message codevault.orders.v1.ListBoughtTogetherResponse.
+ * Use `create(ListBoughtTogetherResponseSchema)` to create a new message.
+ */
+export const ListBoughtTogetherResponseSchema: GenMessage<ListBoughtTogetherResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_orders_v1_orders_service, 41);
+
+/**
+ * @generated from enum codevault.orders.v1.SettleStripeOrderOutcome
+ */
+export enum SettleStripeOrderOutcome {
+  /**
+   * @generated from enum value: SETTLE_STRIPE_ORDER_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * The order was incomplete with its stock held and is now fulfilled.
+   *
+   * @generated from enum value: SETTLE_STRIPE_ORDER_OUTCOME_FULFILLED = 1;
+   */
+  FULFILLED = 1,
+
+  /**
+   * An earlier call fulfilled it.
+   *
+   * @generated from enum value: SETTLE_STRIPE_ORDER_OUTCOME_ALREADY_FULFILLED = 2;
+   */
+  ALREADY_FULFILLED = 2,
+
+  /**
+   * Paid but no keys (superseded, declined, or the hold lost its stock): the
+   * order is paid_unfulfilled and the caller refunds the PaymentIntent.
+   *
+   * @generated from enum value: SETTLE_STRIPE_ORDER_OUTCOME_NEEDS_REFUND = 3;
+   */
+  NEEDS_REFUND = 3,
+
+  /**
+   * This event was already handled.
+   *
+   * @generated from enum value: SETTLE_STRIPE_ORDER_OUTCOME_DUPLICATE_EVENT = 4;
+   */
+  DUPLICATE_EVENT = 4,
+}
+
+/**
+ * Describes the enum codevault.orders.v1.SettleStripeOrderOutcome.
+ */
+export const SettleStripeOrderOutcomeSchema: GenEnum<SettleStripeOrderOutcome> = /*@__PURE__*/
+  enumDesc(file_codevault_orders_v1_orders_service, 0);
+
+/**
+ * @generated from enum codevault.orders.v1.CreditTopUpOutcome
+ */
+export enum CreditTopUpOutcome {
+  /**
+   * @generated from enum value: CREDIT_TOP_UP_OUTCOME_UNSPECIFIED = 0;
+   */
+  UNSPECIFIED = 0,
+
+  /**
+   * @generated from enum value: CREDIT_TOP_UP_OUTCOME_CREDITED = 1;
+   */
+  CREDITED = 1,
+
+  /**
+   * The PaymentIntent or the event was already credited.
+   *
+   * @generated from enum value: CREDIT_TOP_UP_OUTCOME_DUPLICATE = 2;
+   */
+  DUPLICATE = 2,
+
+  /**
+   * The user no longer exists (an expired demo): the caller refunds.
+   *
+   * @generated from enum value: CREDIT_TOP_UP_OUTCOME_USER_GONE = 3;
+   */
+  USER_GONE = 3,
+}
+
+/**
+ * Describes the enum codevault.orders.v1.CreditTopUpOutcome.
+ */
+export const CreditTopUpOutcomeSchema: GenEnum<CreditTopUpOutcome> = /*@__PURE__*/
+  enumDesc(file_codevault_orders_v1_orders_service, 1);
 
 /**
  * OrdersService reserves key stock, creates and settles orders, and delivers keys.
@@ -697,7 +1241,8 @@ export const OrdersService: GenService<{
     output: typeof ReleaseHoldResponseSchema;
   },
   /**
-   * CreateOrder records an incomplete order against the held stock.
+   * CreateOrder records an incomplete order against the held stock. A
+   * signed-in caller's order takes the account email, whatever email says.
    *
    * @generated from rpc codevault.orders.v1.OrdersService.CreateOrder
    */
@@ -708,7 +1253,8 @@ export const OrdersService: GenService<{
   },
   /**
    * SettleOrder approves or declines an incomplete order.
-   * NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost stock.
+   * NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost
+   * stock; "discount_used" when its code was used meanwhile (order declined).
    *
    * @generated from rpc codevault.orders.v1.OrdersService.SettleOrder
    */
@@ -769,6 +1315,7 @@ export const OrdersService: GenService<{
   },
   /**
    * ReturnKey refunds an owned, unrevealed key. FAILED_PRECONDITION otherwise.
+   * A signed-in buyer's order credits the price, less its cashback, to the wallet.
    *
    * @generated from rpc codevault.orders.v1.OrdersService.ReturnKey
    */
@@ -776,6 +1323,95 @@ export const OrdersService: GenService<{
     methodKind: "unary";
     input: typeof ReturnKeyRequestSchema;
     output: typeof ReturnKeyResponseSchema;
+  },
+  /**
+   * AttachPaymentIntent stores the Stripe PaymentIntent on an order and extends
+   * its hold to 30 minutes. FAILED_PRECONDITION unless the order is incomplete.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.AttachPaymentIntent
+   */
+  attachPaymentIntent: {
+    methodKind: "unary";
+    input: typeof AttachPaymentIntentRequestSchema;
+    output: typeof AttachPaymentIntentResponseSchema;
+  },
+  /**
+   * SettleStripeOrder settles the order paid by a succeeded PaymentIntent, once
+   * per Stripe event. NOT_FOUND if no order has the PaymentIntent.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.SettleStripeOrder
+   */
+  settleStripeOrder: {
+    methodKind: "unary";
+    input: typeof SettleStripeOrderRequestSchema;
+    output: typeof SettleStripeOrderResponseSchema;
+  },
+  /**
+   * PayWithWallet pays the session user's incomplete wallet order from their
+   * balance. FAILED_PRECONDITION "insufficient" when the balance is short,
+   * "discount_used" when the order's code was used meanwhile (order declined).
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.PayWithWallet
+   */
+  payWithWallet: {
+    methodKind: "unary";
+    input: typeof PayWithWalletRequestSchema;
+    output: typeof PayWithWalletResponseSchema;
+  },
+  /**
+   * CreditTopUp credits a succeeded top-up PaymentIntent to a wallet, once.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.CreditTopUp
+   */
+  creditTopUp: {
+    methodKind: "unary";
+    input: typeof CreditTopUpRequestSchema;
+    output: typeof CreditTopUpResponseSchema;
+  },
+  /**
+   * ClaimPurchaseEmail lets exactly one caller send a fulfilled order's purchase
+   * emails, minting the access token they carry. FAILED_PRECONDITION unless fulfilled.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.ClaimPurchaseEmail
+   */
+  claimPurchaseEmail: {
+    methodKind: "unary";
+    input: typeof ClaimPurchaseEmailRequestSchema;
+    output: typeof ClaimPurchaseEmailResponseSchema;
+  },
+  /**
+   * RecordKeyRefund stores the Stripe refund of a returned guest card key, once.
+   * NOT_FOUND unless owned; FAILED_PRECONDITION unless the key is a returned card
+   * key without a refund id, or already has this one (then it is a no-op).
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.RecordKeyRefund
+   */
+  recordKeyRefund: {
+    methodKind: "unary";
+    input: typeof RecordKeyRefundRequestSchema;
+    output: typeof RecordKeyRefundResponseSchema;
+  },
+  /**
+   * QuoteDiscount prices a discount code against cart lines without creating
+   * anything. A signed-in caller's own email decides whether it was used.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.QuoteDiscount
+   */
+  quoteDiscount: {
+    methodKind: "unary";
+    input: typeof QuoteDiscountRequestSchema;
+    output: typeof QuoteDiscountResponseSchema;
+  },
+  /**
+   * ListBoughtTogether ranks the products bought in the same fulfilled orders
+   * as the given ones. Public and aggregate only.
+   *
+   * @generated from rpc codevault.orders.v1.OrdersService.ListBoughtTogether
+   */
+  listBoughtTogether: {
+    methodKind: "unary";
+    input: typeof ListBoughtTogetherRequestSchema;
+    output: typeof ListBoughtTogetherResponseSchema;
   },
 }> = /*@__PURE__*/
   serviceDesc(file_codevault_orders_v1_orders_service, 0);

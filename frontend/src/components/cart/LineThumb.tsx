@@ -1,13 +1,19 @@
-import { Gamepad2 } from "lucide-react";
+import { CoverImage } from "@/components/ui/CoverImage";
 
-// Product thumbnail placeholder until product images exist.
-export function LineThumb({ className = "size-14" }: { className?: string }) {
+// Cart line cover; the product name sits right next to it, so it is decorative.
+export function LineThumb({
+	imageKey = null,
+	className = "size-14",
+}: {
+	imageKey?: string | null;
+	className?: string;
+}) {
 	return (
-		<span
-			aria-hidden="true"
-			className={`flex shrink-0 items-center justify-center rounded bg-surface-2 text-muted ${className}`}
-		>
-			<Gamepad2 className="size-1/2" />
-		</span>
+		<CoverImage
+			imageKey={imageKey}
+			name=""
+			decorative
+			className={`rounded ${className}`}
+		/>
 	);
 }

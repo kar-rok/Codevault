@@ -13,9 +13,11 @@ export function clientHeadersInterceptor(
 	};
 }
 
+// A header the call sets itself wins: right after a sign-in the new session
+// is not on the request yet, so the caller passes its token explicitly.
 export const sessionHeadersInterceptor: Interceptor = (next) => async (req) => {
 	for (const [k, v] of Object.entries(await sessionHeaders())) {
-		if (SESSION_HEADER_NAMES.has(k)) req.header.set(k, v);
+		if (SESSION_HEADER_NAMES.has(k) && !req.header.has(k)) req.header.set(k, v);
 	}
 	return next(req);
 };

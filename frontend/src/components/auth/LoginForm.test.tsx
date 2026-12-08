@@ -2,11 +2,13 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { StrictMode, useEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { expectNoAxeViolations } from "../../../test/axe";
 
 const push = vi.fn();
 const refresh = vi.fn();
 const magicLink = vi.fn();
 const authFetch = vi.fn();
+const social = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push, refresh }) }));
 // Like next/script with the script already loaded: onReady fires once per
 // mount, guarded by a ref, so Strict Mode's effect re-run does not repeat it.
@@ -23,7 +25,10 @@ vi.mock("next/script", () => ({
 }));
 vi.mock("@/lib/auth/auth-client", () => ({
 	authClient: {
-		signIn: { magicLink: (...a: unknown[]) => magicLink(...a) },
+		signIn: {
+			magicLink: (...a: unknown[]) => magicLink(...a),
+			social: (...a: unknown[]) => social(...a),
+		},
 		$fetch: (...a: unknown[]) => authFetch(...a),
 	},
 }));
@@ -173,13 +178,49 @@ describe("LoginForm", () => {
 		expect(authFetch).not.toHaveBeenCalled();
 	});
 
-	it("shows OAuth providers as disabled, coming soon", () => {
+	it("without OAuth keys shows no provider buttons", () => {
 		setup();
-		for (const p of ["Google", "Discord", "Steam", "Apple"]) {
-			const b = screen.getByRole("button", { name: new RegExp(p) });
-			expect(b).toBeDisabled();
-			expect(b).toHaveTextContent(en.auth.comingSoon);
-		}
+		expect(
+			screen.queryByRole("button", { name: /Continue with/ }),
+		).not.toBeInTheDocument();
+		expect(screen.queryByText(en.auth.or)).not.toBeInTheDocument();
+	});
+
+	it("an enabled provider signs in with the captcha and next", async () => {
+		social.mockResolvedValue({ data: { url: "https://github.com/x" } });
+		setup({ providers: ["github"] });
+		expect(
+			screen.queryByRole("button", { name: "Continue with Google" }),
+		).not.toBeInTheDocument();
+		fireEvent.click(
+			screen.getByRole("button", { name: "Continue with GitHub" }),
+		);
+		await waitFor(() => expect(social).toHaveBeenCalled());
+		expect(social).toHaveBeenCalledWith(
+			{
+				provider: "github",
+				callbackURL: "/en/account/keys",
+				errorCallbackURL: "/en/login?error=oauth",
+			},
+			{ headers: { "x-captcha-response": "captcha-token" } },
+		);
+	});
+
+	it("a failed provider sign-in shows an error and resets the widget", async () => {
+		social.mockResolvedValue({ error: { status: 400 } });
+		setup({ providers: ["google"] });
+		fireEvent.click(
+			screen.getByRole("button", { name: "Continue with Google" }),
+		);
+		await waitFor(() =>
+			expect(screen.getByRole("alert")).toHaveTextContent(en.auth.errorSend),
+		);
+		expect(turnstile.reset).toHaveBeenCalled();
+	});
+
+	it("error=oauth shows the provider message", () => {
+		setup({ error: "oauth" });
+		expect(screen.getByRole("alert")).toHaveTextContent(en.auth.errorOAuth);
 	});
 
 	it.each([
@@ -199,5 +240,13 @@ describe("LoginForm", () => {
 			"href",
 			"/en/login",
 		);
+	});
+});
+
+describe("LoginForm accessibility", () => {
+	it("has no axe violations", async () => {
+		const { container } = setup();
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

@@ -1,14 +1,20 @@
 import { Pencil, User } from "lucide-react";
 import Link from "next/link";
 import { BalanceCard } from "@/components/account/BalanceCard";
-import { mockKeys } from "@/lib/account/mock";
+import { CoverImage } from "@/components/ui/CoverImage";
+import { getBalance } from "@/lib/account/wallet";
+import { listKeys } from "@/lib/orders/backend";
 import { accountContext, Card, PageHeader } from "./shared";
+
+const LATEST_PURCHASES = 3;
 
 export default async function AccountOverview({
 	params,
 }: PageProps<"/[lang]/account">) {
 	const { lang, t, user } = await accountContext(params);
 	const base = `/${lang}/account`;
+	const [balance, keys] = await Promise.all([getBalance(), listKeys()]);
+	const latest = keys.slice(0, LATEST_PURCHASES);
 	return (
 		<>
 			<PageHeader section={t.nav.myAccount} title={t.nav.overview} />
@@ -36,17 +42,32 @@ export default async function AccountOverview({
 							</div>
 						</div>
 					</Card>
-					<BalanceCard t={t} walletHref={`${base}/balance`} />
+					<BalanceCard
+						t={t}
+						lang={lang}
+						balance={balance}
+						walletHref={`${base}/balance`}
+					/>
 				</div>
 				<Card title={t.latestPurchases} className="self-start">
-					{/* TODO(keys): real covers once keys are delivered. */}
-					<ul className="mb-5 grid grid-cols-3 gap-3">
-						{mockKeys.map((k) => (
+					<ul
+						aria-label={t.latestPurchases}
+						className="mb-5 grid grid-cols-3 gap-3"
+					>
+						{latest.map((k) => (
 							<li
-								key={k.orderId}
-								className="flex aspect-[3/4] items-end rounded-control bg-surface-2 p-2 text-[0.65rem] font-bold leading-tight"
+								key={k.id}
+								className="relative flex aspect-[3/4] items-end overflow-hidden rounded-control bg-surface-2 p-2 text-[0.65rem] font-bold leading-tight"
 							>
-								{k.product}
+								{k.imageKey && (
+									<CoverImage
+										imageKey={k.imageKey}
+										name={k.productName}
+										decorative
+										className="absolute inset-0 size-full"
+									/>
+								)}
+								<span className="relative">{k.productName}</span>
 							</li>
 						))}
 					</ul>

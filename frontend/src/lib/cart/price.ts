@@ -8,7 +8,7 @@ import type { CartLine } from "./line";
 
 export type PricedLine = CartLine & {
 	name: string;
-	imageUrl: string | null;
+	imageKey: string | null;
 	platform: Platform;
 	compatible: boolean;
 	/** False when the product or the vendor's offer is gone. */
@@ -52,7 +52,7 @@ export async function priceCart(
 		return {
 			...line,
 			name: page?.product.name ?? line.slug,
-			imageUrl: page?.product.imageUrl ?? null,
+			imageKey: page?.product.imageKey ?? null,
 			platform: page?.product.platform ?? "other",
 			compatible: page?.product.compatible ?? true,
 			available: offer !== undefined,

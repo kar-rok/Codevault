@@ -1,4 +1,5 @@
 import "server-only";
+import type { MessageInitShape } from "@bufbuild/protobuf";
 import {
 	type Timestamp,
 	timestampDate,
@@ -14,6 +15,8 @@ import type {
 	Account,
 	AuthStoreService,
 	Session,
+	TwoFactor,
+	TwoFactorGuardSchema,
 	User,
 	Verification,
 } from "@/gen/codevault/auth/v1/auth_store_service_pb";
@@ -59,6 +62,16 @@ function storeAdapter(client: AuthStore): CustomAdapter {
 		},
 		async update({ model, where, update }) {
 			return (await updateRow(client, model, where, update as Row)) as never;
+		},
+		async incrementOne({ model, where, increment, set }) {
+			if (model !== "twoFactor")
+				throw unsupported(model, "incrementOne", where);
+			return (await incrementTwoFactor(
+				client,
+				where,
+				increment,
+				(set ?? {}) as Row,
+			)) as never;
 		},
 		async updateMany({ model, where }) {
 			throw unsupported(model, "updateMany", where);
@@ -137,6 +150,8 @@ function userRow(u: User | undefined): Row | null {
 		email: u.email,
 		emailVerified: u.emailVerified,
 		image: u.image || null,
+		twoFactorEnabled: u.twoFactorEnabled,
+		demoExpiresAt: toDate(u.demoExpiresAt),
 		createdAt: toDate(u.createdAt),
 		updatedAt: toDate(u.updatedAt),
 	};
@@ -189,6 +204,19 @@ function accountRow(a: Account): Row {
 	};
 }
 
+function twoFactorRow(t: TwoFactor | undefined): Row | null {
+	if (!t) return null;
+	return {
+		id: t.id,
+		userId: t.userId,
+		secret: t.secret,
+		backupCodes: t.backupCodes,
+		verified: t.verified,
+		failedVerificationCount: t.failedVerificationCount,
+		lockedUntil: toDate(t.lockedUntil),
+	};
+}
+
 async function createRow(
 	client: AuthStore,
 	model: string,
@@ -204,6 +232,7 @@ async function createRow(
 						email: str(d.email),
 						emailVerified: Boolean(d.emailVerified),
 						image: str(d.image),
+						demoExpiresAt: toTimestamp(d.demoExpiresAt),
 					})
 				).user,
 			);
@@ -248,6 +277,18 @@ async function createRow(
 			});
 			return res.account ? accountRow(res.account) : null;
 		}
+		case "twoFactor":
+			return twoFactorRow(
+				(
+					await client.createTwoFactor({
+						id: str(d.id),
+						userId: str(d.userId),
+						secret: str(d.secret),
+						backupCodes: str(d.backupCodes),
+						verified: d.verified === undefined ? true : Boolean(d.verified),
+					})
+				).twoFactor,
+			);
 	}
 	throw unsupported(model, "create", []);
 }
@@ -275,6 +316,32 @@ async function findOneRow(
 			);
 			return verificationRow(res?.verification);
 		}
+		// Credential (password) lookup: 2FA asks whether to demand a password.
+		// We have no password accounts, so this is normally empty.
+		case "account.userId,providerId,accountId": {
+			const { accounts } = await client.listAccounts({
+				userId: value(where, "userId"),
+			});
+			const match = accounts.find(
+				(a) =>
+					a.providerId === value(where, "providerId") &&
+					a.accountId === value(where, "accountId"),
+			);
+			return match ? accountRow(match) : null;
+		}
+		case "twoFactor.userId": {
+			const res = await orNull(
+				client.getTwoFactorByUser({ userId: value(where, "userId") }),
+			);
+			return twoFactorRow(res?.twoFactor);
+		}
+	}
+	const guard = twoFactorGuard(model, where);
+	if (guard) {
+		const res = await orNull(
+			client.getTwoFactor({ id: value(where, "id"), guard }),
+		);
+		return twoFactorRow(res?.twoFactor);
 	}
 	throw unsupported(model, "findOne", where);
 }
@@ -318,6 +385,19 @@ async function findManyRows(
 			const res = await client.listAccounts({ userId: value(where, "userId") });
 			return res.accounts.map(accountRow);
 		}
+		// Unlinking: Better Auth reads the row before deleting it.
+		case "account.id": {
+			const res = await orNull(client.getAccount({ id: value(where, "id") }));
+			return res?.account ? [accountRow(res.account)] : [];
+		}
+		// OAuth sign-in. Better Auth joins the user itself, by a user.id lookup.
+		case "account.providerId,accountId": {
+			const res = await client.findAccountsByProvider({
+				providerId: value(where, "providerId"),
+				accountId: value(where, "accountId"),
+			});
+			return res.accounts.map(accountRow);
+		}
 	}
 	throw unsupported(model, "findMany", where);
 }
@@ -340,6 +420,10 @@ async function updateRow(
 							? undefined
 							: Boolean(u.emailVerified),
 					image: optionalStr(u.image),
+					twoFactorEnabled:
+						u.twoFactorEnabled === undefined
+							? undefined
+							: Boolean(u.twoFactorEnabled),
 				}),
 			);
 			return userRow(res?.user);
@@ -355,6 +439,29 @@ async function updateRow(
 				}),
 			);
 			return sessionRow(res?.session, token);
+		}
+		case "account.id": {
+			const res = await orNull(
+				client.updateAccount({
+					id: value(where, "id"),
+					accessToken: optionalStr(u.accessToken),
+					refreshToken: optionalStr(u.refreshToken),
+					idToken: optionalStr(u.idToken),
+					accessTokenExpiresAt: toTimestamp(u.accessTokenExpiresAt),
+					refreshTokenExpiresAt: toTimestamp(u.refreshTokenExpiresAt),
+					scope: optionalStr(u.scope),
+				}),
+			);
+			return res?.account ? accountRow(res.account) : null;
+		}
+		case "twoFactor.id": {
+			const res = await orNull(
+				client.updateTwoFactor({
+					id: value(where, "id"),
+					...twoFactorChanges(u),
+				}),
+			);
+			return twoFactorRow(res?.twoFactor);
 		}
 	}
 	throw unsupported(model, "update", where);
@@ -375,9 +482,18 @@ async function deleteRow(
 			return;
 		}
 		case "verification.id":
+		case "verification.identifier": {
+			const field = shape(where) as "id" | "identifier";
 			await client.deleteVerification({
-				key: { case: "id", value: value(where, "id") },
+				key: { case: field, value: value(where, field) },
 			});
+			return;
+		}
+		case "account.id":
+			await client.deleteAccount({ id: value(where, "id") });
+			return;
+		case "twoFactor.userId":
+			await client.deleteTwoFactor({ userId: value(where, "userId") });
 			return;
 	}
 	throw unsupported(model, "delete", where);
@@ -418,6 +534,67 @@ async function deleteRows(
 			return 0;
 	}
 	throw unsupported(model, "deleteMany", where);
+}
+
+type Guard = MessageInitShape<typeof TwoFactorGuardSchema>;
+
+// The two-factor plugin reads and swaps rows by id, optionally only while
+// they are in an expected state (backup codes unchanged, enough failures,
+// lock expired). Each enumerated shape maps to a store guard.
+function twoFactorGuard(model: string, where: CleanedWhere[]): Guard | null {
+	if (model !== "twoFactor") return null;
+	const operand = (field: string) =>
+		where.find((w) => w.field === field)?.value;
+	switch (shape(where)) {
+		case "id":
+			return {};
+		case "id,backupCodes":
+			return { backupCodes: value(where, "backupCodes") };
+		case "id,failedVerificationCount:gte":
+			return {
+				minFailedVerificationCount: Number(operand("failedVerificationCount")),
+			};
+		case "id,lockedUntil:lte":
+			return { lockedUntilNotAfter: toTimestamp(operand("lockedUntil")) };
+	}
+	return null;
+}
+
+function twoFactorChanges(u: Row) {
+	return {
+		secret: optionalStr(u.secret),
+		backupCodes: optionalStr(u.backupCodes),
+		verified: u.verified === undefined ? undefined : Boolean(u.verified),
+		failedVerificationCount:
+			u.failedVerificationCount === undefined
+				? undefined
+				: Number(u.failedVerificationCount),
+		lockedUntil: toTimestamp(u.lockedUntil),
+		clearLockedUntil: u.lockedUntil === null,
+	};
+}
+
+// Native, so the store applies the increment and the guard in one statement
+// instead of the factory's read-then-compare-and-swap fallback.
+async function incrementTwoFactor(
+	client: AuthStore,
+	where: CleanedWhere[],
+	increment: Record<string, number>,
+	set: Row,
+): Promise<Row | null> {
+	const guard = twoFactorGuard("twoFactor", where);
+	const fields = Object.keys(increment);
+	if (!guard || fields.some((f) => f !== "failedVerificationCount"))
+		throw unsupported("twoFactor", "incrementOne", where);
+	const res = await orNull(
+		client.updateTwoFactor({
+			id: value(where, "id"),
+			guard,
+			...twoFactorChanges(set),
+			failedVerificationIncrement: increment.failedVerificationCount ?? 0,
+		}),
+	);
+	return twoFactorRow(res?.twoFactor);
 }
 
 // Better Auth consumes a verification by id right after reading it by

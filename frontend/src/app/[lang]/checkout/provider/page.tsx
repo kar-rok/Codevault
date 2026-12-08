@@ -8,7 +8,8 @@ import { formatEur } from "@/lib/catalog/format";
 import { METHODS } from "@/lib/checkout/fees";
 import { viewableOrder } from "@/lib/orders/backend";
 
-// Stand-in for PayPal / bank / wallet pages. TODO(stripe): real redirects.
+// Stand-in for the Baltic bank links, which Stripe doesn't offer: test banks
+// that approve or decline on a click.
 export default async function ProviderPage({
 	params,
 	searchParams,

@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
+import { expectNoAxeViolations } from "../../../test/axe";
 import { product } from "../../../test/catalog-fixtures";
 import { ProductCard } from "./ProductCard";
 
@@ -106,6 +107,18 @@ describe("ProductCard", () => {
 		expect(cover).toHaveAttribute("tabindex", "-1");
 	});
 
+	it("shows the cover named after the product when it has an image key", () => {
+		const { container } = renderCard({ imageKey: "covers/elden-ring.webp" });
+		const img = container.querySelector("img");
+		expect(img).toHaveAttribute("alt", "Elden Ring");
+		expect(img?.getAttribute("src")).toContain("covers/elden-ring.webp");
+	});
+
+	it("renders no image without an image key", () => {
+		const { container } = renderCard({ imageKey: null });
+		expect(container.querySelector("img")).toBeNull();
+	});
+
 	it("lets clicks on the platform strip reach the cover link", () => {
 		renderCard();
 		expect(
@@ -122,5 +135,13 @@ describe("ProductCard", () => {
 		for (const el of actions?.children ?? []) {
 			expect(el).toHaveClass("pointer-events-auto");
 		}
+	});
+});
+
+describe("ProductCard accessibility", () => {
+	it("has no axe violations", async () => {
+		const { container } = renderCard();
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

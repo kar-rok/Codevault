@@ -1,6 +1,5 @@
 "use client";
 
-import { Menu } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { categoryHref } from "@/lib/routes";
@@ -16,13 +15,12 @@ export function CategoryNav({ nav, lang }: CategoryNavProps) {
 	return (
 		<nav className="block bg-nav compact:hidden auto-sm:hidden">
 			<ul className="scrollbar-none flex gap-6 overflow-x-auto page-x py-3.5 text-base whitespace-nowrap text-muted-2">
-				{nav.map((item, i) => (
+				{nav.map((item) => (
 					<li key={item.slug}>
 						<Link
 							href={categoryHref(lang, item.slug)}
-							className="flex items-center gap-2 hover:text-foreground"
+							className="hover:text-foreground"
 						>
-							{i === 0 && <Menu aria-hidden size={16} />}
 							{item.label}
 						</Link>
 					</li>

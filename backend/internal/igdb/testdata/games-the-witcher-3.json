@@ -1,0 +1,28 @@
+[
+  {
+    "id": 900012,
+    "name": "The Witcher 3: Mock Complete Edition",
+    "summary": "A later mock edition recorded for tests.",
+    "first_release_date": 1472169600,
+    "cover": { "id": 800012, "image_id": "comockw3goty" },
+    "involved_companies": [
+      { "id": 700012, "company": { "id": 600012, "name": "Mock Red" }, "developer": true, "publisher": true }
+    ]
+  },
+  {
+    "id": 900011,
+    "name": "The Witcher 3: Mock Hunt",
+    "summary": "The earliest mock edition recorded for tests.",
+    "first_release_date": 1431993600,
+    "cover": { "id": 800011, "image_id": "comockw3" },
+    "involved_companies": [
+      { "id": 700011, "company": { "id": 600012, "name": "Mock Red" }, "developer": true, "publisher": true }
+    ]
+  },
+  {
+    "id": 900013,
+    "name": "The Witcher 3: Undated Mock",
+    "summary": "No release date recorded.",
+    "cover": { "id": 800013, "image_id": "comockw3x" }
+  }
+]

@@ -12,6 +12,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const claimOrderEmail = `-- name: ClaimOrderEmail :execrows
+UPDATE orders SET emailed_at = now(), email_token_hash = $1
+WHERE public_id = $2 AND status = 'fulfilled' AND emailed_at IS NULL
+`
+
+type ClaimOrderEmailParams struct {
+	EmailTokenHash []byte
+	PublicID       string
+}
+
+// Only the first claim of a fulfilled order wins.
+func (q *Queries) ClaimOrderEmail(ctx context.Context, arg ClaimOrderEmailParams) (int64, error) {
+	result, err := q.db.Exec(ctx, claimOrderEmail, arg.EmailTokenHash, arg.PublicID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const countFreeStockByOffer = `-- name: CountFreeStockByOffer :many
 SELECT o.product_id, o._id AS offer_id, count(f._id)::int AS free
 FROM offers o
@@ -57,13 +76,22 @@ func (q *Queries) CountFreeStockByOffer(ctx context.Context, arg CountFreeStockB
 }
 
 const declineIncompleteOnHold = `-- name: DeclineIncompleteOnHold :exec
-UPDATE orders SET status = 'declined', hold_id = NULL
+UPDATE orders SET status = 'declined', decline_reason = 'superseded', hold_id = NULL
 WHERE hold_id = $1 AND status = 'incomplete'
 `
 
 // A new attempt supersedes the hold's unsettled one, so it can't settle later.
 func (q *Queries) DeclineIncompleteOnHold(ctx context.Context, holdID uuid.NullUUID) error {
 	_, err := q.db.Exec(ctx, declineIncompleteOnHold, holdID)
+	return err
+}
+
+const deleteStripeEvent = `-- name: DeleteStripeEvent :exec
+DELETE FROM stripe_events WHERE id = $1
+`
+
+func (q *Queries) DeleteStripeEvent(ctx context.Context, id string) error {
+	_, err := q.db.Exec(ctx, deleteStripeEvent, id)
 	return err
 }
 
@@ -74,6 +102,27 @@ UPDATE orders SET hold_id = NULL WHERE _id = $1
 func (q *Queries) DetachOrderHold(ctx context.Context, orderID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, detachOrderHold, orderID)
 	return err
+}
+
+const discountCodeUsed = `-- name: DiscountCodeUsed :one
+SELECT EXISTS (
+    SELECT 1 FROM orders
+    WHERE buyer_email = $1 AND discount_code = $2
+      AND status = 'fulfilled' AND public_id <> $3
+)
+`
+
+type DiscountCodeUsedParams struct {
+	Email       string
+	Code        pgtype.Text
+	ExceptOrder string
+}
+
+func (q *Queries) DiscountCodeUsed(ctx context.Context, arg DiscountCodeUsedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, discountCodeUsed, arg.Email, arg.Code, arg.ExceptOrder)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const extendHold = `-- name: ExtendHold :exec
@@ -88,6 +137,38 @@ type ExtendHoldParams struct {
 func (q *Queries) ExtendHold(ctx context.Context, arg ExtendHoldParams) error {
 	_, err := q.db.Exec(ctx, extendHold, arg.ExpiresAt, arg.HoldID)
 	return err
+}
+
+const getCodeSale = `-- name: GetCodeSale :one
+SELECT upper(code)::text AS code, discount_kind, discount_value, min_purchase_cents, starts_at, ends_at
+FROM sales
+WHERE kind = 'code' AND upper(code) = upper($1::text)
+ORDER BY code
+LIMIT 1
+`
+
+type GetCodeSaleRow struct {
+	Code             string
+	DiscountKind     DiscountKind
+	DiscountValue    int32
+	MinPurchaseCents pgtype.Int4
+	StartsAt         pgtype.Timestamptz
+	EndsAt           pgtype.Timestamptz
+}
+
+// Codes match case-insensitively; the upper-cased code is the canonical one.
+func (q *Queries) GetCodeSale(ctx context.Context, code string) (GetCodeSaleRow, error) {
+	row := q.db.QueryRow(ctx, getCodeSale, code)
+	var i GetCodeSaleRow
+	err := row.Scan(
+		&i.Code,
+		&i.DiscountKind,
+		&i.DiscountValue,
+		&i.MinPurchaseCents,
+		&i.StartsAt,
+		&i.EndsAt,
+	)
+	return i, err
 }
 
 const getHoldByPublicID = `-- name: GetHoldByPublicID :one
@@ -110,9 +191,13 @@ func (q *Queries) GetHoldByPublicID(ctx context.Context, publicID string) (GetHo
 const getKeyByPublicID = `-- name: GetKeyByPublicID :one
 SELECT k._id, k.public_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
-       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
+       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, p.image_key AS product_image_key, v.name AS vendor_name,
        ord._id AS order_id, ord.public_id AS order_public_id, ord.user_id AS order_user_id,
-       ord.access_token_hash AS order_token_hash
+       ord.subtotal_cents AS order_subtotal_cents, ord.discount_cents AS order_discount_cents,
+       ord.access_token_hash AS order_token_hash, ord.email_token_hash AS order_email_token_hash,
+       (ord.method = 'wallet' OR ord.payment_intent_id IS NOT NULL)::bool AS order_paid_money,
+       (ord.payment_intent_id IS NOT NULL)::bool AS order_paid_by_card,
+       ord.payment_intent_id AS order_payment_intent_id, k.stripe_refund_id
 FROM keys k
 JOIN key_stock ks ON ks._id = k.stock_id
 JOIN order_items oi ON oi._id = k.order_item_id
@@ -124,20 +209,28 @@ WHERE k.public_id = $1
 `
 
 type GetKeyByPublicIDRow struct {
-	ID             uuid.UUID
-	PublicID       string
-	State          string
-	RevealedAt     pgtype.Timestamptz
-	RefundedAt     pgtype.Timestamptz
-	Code           string
-	UnitCents      int32
-	ProductSlug    string
-	ProductName    string
-	VendorName     string
-	OrderID        uuid.UUID
-	OrderPublicID  string
-	OrderUserID    pgtype.Text
-	OrderTokenHash []byte
+	ID                   uuid.UUID
+	PublicID             string
+	State                string
+	RevealedAt           pgtype.Timestamptz
+	RefundedAt           pgtype.Timestamptz
+	Code                 string
+	UnitCents            int32
+	ProductSlug          string
+	ProductName          string
+	ProductImageKey      pgtype.Text
+	VendorName           string
+	OrderID              uuid.UUID
+	OrderPublicID        string
+	OrderUserID          pgtype.Text
+	OrderSubtotalCents   int32
+	OrderDiscountCents   int32
+	OrderTokenHash       []byte
+	OrderEmailTokenHash  []byte
+	OrderPaidMoney       bool
+	OrderPaidByCard      bool
+	OrderPaymentIntentID pgtype.Text
+	StripeRefundID       pgtype.Text
 }
 
 func (q *Queries) GetKeyByPublicID(ctx context.Context, publicID string) (GetKeyByPublicIDRow, error) {
@@ -153,17 +246,25 @@ func (q *Queries) GetKeyByPublicID(ctx context.Context, publicID string) (GetKey
 		&i.UnitCents,
 		&i.ProductSlug,
 		&i.ProductName,
+		&i.ProductImageKey,
 		&i.VendorName,
 		&i.OrderID,
 		&i.OrderPublicID,
 		&i.OrderUserID,
+		&i.OrderSubtotalCents,
+		&i.OrderDiscountCents,
 		&i.OrderTokenHash,
+		&i.OrderEmailTokenHash,
+		&i.OrderPaidMoney,
+		&i.OrderPaidByCard,
+		&i.OrderPaymentIntentID,
+		&i.StripeRefundID,
 	)
 	return i, err
 }
 
 const getOrderByPublicID = `-- name: GetOrderByPublicID :one
-SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE public_id = $1
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id, payment_intent_id, emailed_at, email_token_hash, discount_code, discount_cents, paid_at, decline_reason FROM orders WHERE public_id = $1
 `
 
 func (q *Queries) GetOrderByPublicID(ctx context.Context, publicID string) (Order, error) {
@@ -182,16 +283,25 @@ func (q *Queries) GetOrderByPublicID(ctx context.Context, publicID string) (Orde
 		&i.TotalCents,
 		&i.Status,
 		&i.HoldID,
+		&i.PaymentIntentID,
+		&i.EmailedAt,
+		&i.EmailTokenHash,
+		&i.DiscountCode,
+		&i.DiscountCents,
+		&i.PaidAt,
+		&i.DeclineReason,
 	)
 	return i, err
 }
 
 const getOrderByTokenHash = `-- name: GetOrderByTokenHash :one
-SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE access_token_hash = $1
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id, payment_intent_id, emailed_at, email_token_hash, discount_code, discount_cents, paid_at, decline_reason FROM orders
+WHERE access_token_hash = $1 OR email_token_hash = $1
 `
 
-func (q *Queries) GetOrderByTokenHash(ctx context.Context, accessTokenHash []byte) (Order, error) {
-	row := q.db.QueryRow(ctx, getOrderByTokenHash, accessTokenHash)
+// Either token opens the order: the checkout one, or the one minted for the purchase email.
+func (q *Queries) GetOrderByTokenHash(ctx context.Context, tokenHash []byte) (Order, error) {
+	row := q.db.QueryRow(ctx, getOrderByTokenHash, tokenHash)
 	var i Order
 	err := row.Scan(
 		&i.ID,
@@ -206,8 +316,74 @@ func (q *Queries) GetOrderByTokenHash(ctx context.Context, accessTokenHash []byt
 		&i.TotalCents,
 		&i.Status,
 		&i.HoldID,
+		&i.PaymentIntentID,
+		&i.EmailedAt,
+		&i.EmailTokenHash,
+		&i.DiscountCode,
+		&i.DiscountCents,
+		&i.PaidAt,
+		&i.DeclineReason,
 	)
 	return i, err
+}
+
+const getOrderDiscount = `-- name: GetOrderDiscount :one
+SELECT buyer_email, discount_code FROM orders WHERE public_id = $1
+`
+
+type GetOrderDiscountRow struct {
+	BuyerEmail   string
+	DiscountCode pgtype.Text
+}
+
+func (q *Queries) GetOrderDiscount(ctx context.Context, publicID string) (GetOrderDiscountRow, error) {
+	row := q.db.QueryRow(ctx, getOrderDiscount, publicID)
+	var i GetOrderDiscountRow
+	err := row.Scan(&i.BuyerEmail, &i.DiscountCode)
+	return i, err
+}
+
+const getOrderDiscountByPaymentIntent = `-- name: GetOrderDiscountByPaymentIntent :one
+SELECT buyer_email, discount_code FROM orders WHERE payment_intent_id = $1
+`
+
+type GetOrderDiscountByPaymentIntentRow struct {
+	BuyerEmail   string
+	DiscountCode pgtype.Text
+}
+
+func (q *Queries) GetOrderDiscountByPaymentIntent(ctx context.Context, paymentIntentID pgtype.Text) (GetOrderDiscountByPaymentIntentRow, error) {
+	row := q.db.QueryRow(ctx, getOrderDiscountByPaymentIntent, paymentIntentID)
+	var i GetOrderDiscountByPaymentIntentRow
+	err := row.Scan(&i.BuyerEmail, &i.DiscountCode)
+	return i, err
+}
+
+const getOrderEmailState = `-- name: GetOrderEmailState :one
+SELECT status, emailed_at FROM orders WHERE public_id = $1
+`
+
+type GetOrderEmailStateRow struct {
+	Status    string
+	EmailedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetOrderEmailState(ctx context.Context, publicID string) (GetOrderEmailStateRow, error) {
+	row := q.db.QueryRow(ctx, getOrderEmailState, publicID)
+	var i GetOrderEmailStateRow
+	err := row.Scan(&i.Status, &i.EmailedAt)
+	return i, err
+}
+
+const getUserEmail = `-- name: GetUserEmail :one
+SELECT email FROM users WHERE id = $1
+`
+
+func (q *Queries) GetUserEmail(ctx context.Context, id string) (string, error) {
+	row := q.db.QueryRow(ctx, getUserEmail, id)
+	var email string
+	err := row.Scan(&email)
+	return email, err
 }
 
 const insertKey = `-- name: InsertKey :one
@@ -231,10 +407,10 @@ func (q *Queries) InsertKey(ctx context.Context, arg InsertKeyParams) (uuid.UUID
 
 const insertOrder = `-- name: InsertOrder :one
 INSERT INTO orders (public_id, buyer_email, user_id, access_token_hash, method,
-                    subtotal_cents, fee_cents, total_cents, hold_id)
+                    subtotal_cents, fee_cents, total_cents, hold_id, discount_code, discount_cents)
 VALUES ($1, $2, $3, $4,
         $5, $6, $7, $8,
-        $9)
+        $9, $10, $11)
 RETURNING _id, created_at
 `
 
@@ -248,6 +424,8 @@ type InsertOrderParams struct {
 	FeeCents        int32
 	TotalCents      int32
 	HoldID          uuid.NullUUID
+	DiscountCode    pgtype.Text
+	DiscountCents   int32
 }
 
 type InsertOrderRow struct {
@@ -266,6 +444,8 @@ func (q *Queries) InsertOrder(ctx context.Context, arg InsertOrderParams) (Inser
 		arg.FeeCents,
 		arg.TotalCents,
 		arg.HoldID,
+		arg.DiscountCode,
+		arg.DiscountCents,
 	)
 	var i InsertOrderRow
 	err := row.Scan(&i.ID, &i.CreatedAt)
@@ -295,6 +475,61 @@ func (q *Queries) InsertOrderItem(ctx context.Context, arg InsertOrderItemParams
 	var _id uuid.UUID
 	err := row.Scan(&_id)
 	return _id, err
+}
+
+const insertStripeEvent = `-- name: InsertStripeEvent :execrows
+INSERT INTO stripe_events (id) VALUES ($1) ON CONFLICT (id) DO NOTHING
+`
+
+func (q *Queries) InsertStripeEvent(ctx context.Context, id string) (int64, error) {
+	result, err := q.db.Exec(ctx, insertStripeEvent, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const listBoughtTogether = `-- name: ListBoughtTogether :many
+SELECT p2.slug::text AS slug
+FROM orders ord
+JOIN order_items oi1 ON oi1.order_id = ord._id
+JOIN offers of1 ON of1._id = oi1.offer_id
+JOIN products p1 ON p1._id = of1.product_id
+JOIN order_items oi2 ON oi2.order_id = ord._id
+JOIN offers of2 ON of2._id = oi2.offer_id
+JOIN products p2 ON p2._id = of2.product_id
+WHERE ord.status = 'fulfilled'
+  AND p1.slug = ANY($1::text[])
+  AND NOT (p2.slug = ANY($1::text[]))
+GROUP BY p2.slug
+ORDER BY count(DISTINCT ord._id) DESC, p2.slug
+LIMIT $2
+`
+
+type ListBoughtTogetherParams struct {
+	Slugs    []string
+	RowLimit int32
+}
+
+// Products in the same fulfilled orders as any of slugs, most shared orders first.
+func (q *Queries) ListBoughtTogether(ctx context.Context, arg ListBoughtTogetherParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listBoughtTogether, arg.Slugs, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []string
+	for rows.Next() {
+		var slug string
+		if err := rows.Scan(&slug); err != nil {
+			return nil, err
+		}
+		items = append(items, slug)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listHeldStock = `-- name: ListHeldStock :many
@@ -336,10 +571,15 @@ func (q *Queries) ListHeldStock(ctx context.Context, holdID uuid.NullUUID) ([]Li
 const listKeysByOrder = `-- name: ListKeysByOrder :many
 SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
-       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name
+       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, p.image_key AS product_image_key, v.name AS vendor_name,
+       ord.user_id AS order_user_id, ord.subtotal_cents AS order_subtotal_cents, ord.discount_cents AS order_discount_cents,
+       (ord.method = 'wallet' OR ord.payment_intent_id IS NOT NULL)::bool AS order_paid_money,
+       (ord.payment_intent_id IS NOT NULL)::bool AS order_paid_by_card,
+       k.stripe_refund_id
 FROM keys k
 JOIN key_stock ks ON ks._id = k.stock_id
 JOIN order_items oi ON oi._id = k.order_item_id
+JOIN orders ord ON ord._id = oi.order_id
 JOIN offers o ON o._id = oi.offer_id
 JOIN products p ON p._id = o.product_id
 JOIN vendors v ON v._id = o.vendor_id
@@ -348,17 +588,24 @@ ORDER BY k._id
 `
 
 type ListKeysByOrderRow struct {
-	ID          uuid.UUID
-	PublicID    string
-	OrderItemID uuid.UUID
-	State       string
-	RevealedAt  pgtype.Timestamptz
-	RefundedAt  pgtype.Timestamptz
-	Code        string
-	UnitCents   int32
-	ProductSlug string
-	ProductName string
-	VendorName  string
+	ID                 uuid.UUID
+	PublicID           string
+	OrderItemID        uuid.UUID
+	State              string
+	RevealedAt         pgtype.Timestamptz
+	RefundedAt         pgtype.Timestamptz
+	Code               string
+	UnitCents          int32
+	ProductSlug        string
+	ProductName        string
+	ProductImageKey    pgtype.Text
+	VendorName         string
+	OrderUserID        pgtype.Text
+	OrderSubtotalCents int32
+	OrderDiscountCents int32
+	OrderPaidMoney     bool
+	OrderPaidByCard    bool
+	StripeRefundID     pgtype.Text
 }
 
 func (q *Queries) ListKeysByOrder(ctx context.Context, orderID uuid.UUID) ([]ListKeysByOrderRow, error) {
@@ -381,7 +628,14 @@ func (q *Queries) ListKeysByOrder(ctx context.Context, orderID uuid.UUID) ([]Lis
 			&i.UnitCents,
 			&i.ProductSlug,
 			&i.ProductName,
+			&i.ProductImageKey,
 			&i.VendorName,
+			&i.OrderUserID,
+			&i.OrderSubtotalCents,
+			&i.OrderDiscountCents,
+			&i.OrderPaidMoney,
+			&i.OrderPaidByCard,
+			&i.StripeRefundID,
 		); err != nil {
 			return nil, err
 		}
@@ -396,8 +650,12 @@ func (q *Queries) ListKeysByOrder(ctx context.Context, orderID uuid.UUID) ([]Lis
 const listKeysByUser = `-- name: ListKeysByUser :many
 SELECT k._id, k.public_id, k.order_item_id, k.state, k.revealed_at, k.refunded_at,
        COALESCE(CASE WHEN k.state = 'revealed' THEN ks.code END, '')::text AS code,
-       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name,
-       ord.public_id AS order_public_id, ord.created_at AS order_created_at
+       oi.unit_cents, p.slug AS product_slug, p.name AS product_name, p.image_key AS product_image_key, v.name AS vendor_name,
+       ord.public_id AS order_public_id, ord.created_at AS order_created_at,
+       ord.user_id AS order_user_id, ord.subtotal_cents AS order_subtotal_cents, ord.discount_cents AS order_discount_cents,
+       (ord.method = 'wallet' OR ord.payment_intent_id IS NOT NULL)::bool AS order_paid_money,
+       (ord.payment_intent_id IS NOT NULL)::bool AS order_paid_by_card,
+       k.stripe_refund_id
 FROM keys k
 JOIN key_stock ks ON ks._id = k.stock_id
 JOIN order_items oi ON oi._id = k.order_item_id
@@ -410,19 +668,26 @@ ORDER BY ord.created_at DESC, k._id
 `
 
 type ListKeysByUserRow struct {
-	ID             uuid.UUID
-	PublicID       string
-	OrderItemID    uuid.UUID
-	State          string
-	RevealedAt     pgtype.Timestamptz
-	RefundedAt     pgtype.Timestamptz
-	Code           string
-	UnitCents      int32
-	ProductSlug    string
-	ProductName    string
-	VendorName     string
-	OrderPublicID  string
-	OrderCreatedAt pgtype.Timestamptz
+	ID                 uuid.UUID
+	PublicID           string
+	OrderItemID        uuid.UUID
+	State              string
+	RevealedAt         pgtype.Timestamptz
+	RefundedAt         pgtype.Timestamptz
+	Code               string
+	UnitCents          int32
+	ProductSlug        string
+	ProductName        string
+	ProductImageKey    pgtype.Text
+	VendorName         string
+	OrderPublicID      string
+	OrderCreatedAt     pgtype.Timestamptz
+	OrderUserID        pgtype.Text
+	OrderSubtotalCents int32
+	OrderDiscountCents int32
+	OrderPaidMoney     bool
+	OrderPaidByCard    bool
+	StripeRefundID     pgtype.Text
 }
 
 func (q *Queries) ListKeysByUser(ctx context.Context, userID pgtype.Text) ([]ListKeysByUserRow, error) {
@@ -445,9 +710,16 @@ func (q *Queries) ListKeysByUser(ctx context.Context, userID pgtype.Text) ([]Lis
 			&i.UnitCents,
 			&i.ProductSlug,
 			&i.ProductName,
+			&i.ProductImageKey,
 			&i.VendorName,
 			&i.OrderPublicID,
 			&i.OrderCreatedAt,
+			&i.OrderUserID,
+			&i.OrderSubtotalCents,
+			&i.OrderDiscountCents,
+			&i.OrderPaidMoney,
+			&i.OrderPaidByCard,
+			&i.StripeRefundID,
 		); err != nil {
 			return nil, err
 		}
@@ -461,7 +733,7 @@ func (q *Queries) ListKeysByUser(ctx context.Context, userID pgtype.Text) ([]Lis
 
 const listOrderItems = `-- name: ListOrderItems :many
 SELECT oi._id, oi.offer_id, oi.qty, oi.unit_cents,
-       p.slug AS product_slug, p.name AS product_name, v.name AS vendor_name
+       p.slug AS product_slug, p.name AS product_name, p.image_key AS product_image_key, v.name AS vendor_name
 FROM order_items oi
 JOIN offers o ON o._id = oi.offer_id
 JOIN products p ON p._id = o.product_id
@@ -471,13 +743,14 @@ ORDER BY oi._id
 `
 
 type ListOrderItemsRow struct {
-	ID          uuid.UUID
-	OfferID     uuid.UUID
-	Qty         int32
-	UnitCents   int32
-	ProductSlug string
-	ProductName string
-	VendorName  string
+	ID              uuid.UUID
+	OfferID         uuid.UUID
+	Qty             int32
+	UnitCents       int32
+	ProductSlug     string
+	ProductName     string
+	ProductImageKey pgtype.Text
+	VendorName      string
 }
 
 func (q *Queries) ListOrderItems(ctx context.Context, orderID uuid.UUID) ([]ListOrderItemsRow, error) {
@@ -496,6 +769,7 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID uuid.UUID) ([]List
 			&i.UnitCents,
 			&i.ProductSlug,
 			&i.ProductName,
+			&i.ProductImageKey,
 			&i.VendorName,
 		); err != nil {
 			return nil, err
@@ -509,7 +783,7 @@ func (q *Queries) ListOrderItems(ctx context.Context, orderID uuid.UUID) ([]List
 }
 
 const listOrdersByUser = `-- name: ListOrdersByUser :many
-SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id FROM orders WHERE user_id = $1
+SELECT _id, public_id, created_at, buyer_email, user_id, access_token_hash, method, subtotal_cents, fee_cents, total_cents, status, hold_id, payment_intent_id, emailed_at, email_token_hash, discount_code, discount_cents, paid_at, decline_reason FROM orders WHERE user_id = $1
 ORDER BY created_at DESC, _id
 `
 
@@ -535,6 +809,13 @@ func (q *Queries) ListOrdersByUser(ctx context.Context, userID pgtype.Text) ([]O
 			&i.TotalCents,
 			&i.Status,
 			&i.HoldID,
+			&i.PaymentIntentID,
+			&i.EmailedAt,
+			&i.EmailTokenHash,
+			&i.DiscountCode,
+			&i.DiscountCents,
+			&i.PaidAt,
+			&i.DeclineReason,
 		); err != nil {
 			return nil, err
 		}
@@ -544,6 +825,16 @@ func (q *Queries) ListOrdersByUser(ctx context.Context, userID pgtype.Text) ([]O
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockDiscountEmail = `-- name: LockDiscountEmail :exec
+SELECT pg_advisory_xact_lock(hashtext(lower($1::text)))
+`
+
+// Serialises discount checks for one buyer email until the transaction ends.
+func (q *Queries) LockDiscountEmail(ctx context.Context, email string) error {
+	_, err := q.db.Exec(ctx, lockDiscountEmail, email)
+	return err
 }
 
 const lockFreeStock = `-- name: LockFreeStock :many
@@ -583,21 +874,133 @@ func (q *Queries) LockFreeStock(ctx context.Context, arg LockFreeStockParams) ([
 	return items, nil
 }
 
+const lockFreeStockByProduct = `-- name: LockFreeStockByProduct :one
+SELECT ks._id, ks.offer_id, o.price_cents FROM key_stock ks
+JOIN offers o ON o._id = ks.offer_id
+JOIN products p ON p._id = o.product_id
+LEFT JOIN holds h ON h._id = ks.hold_id
+WHERE p.slug = $1
+  AND (ks.state = 'available' OR (ks.state = 'reserved' AND h.expires_at <= now()))
+ORDER BY o.price_cents, ks._id
+LIMIT 1
+FOR UPDATE OF ks SKIP LOCKED
+`
+
+type LockFreeStockByProductRow struct {
+	ID         uuid.UUID
+	OfferID    uuid.UUID
+	PriceCents int32
+}
+
+// The cheapest free key of a product; expired holds count as free.
+func (q *Queries) LockFreeStockByProduct(ctx context.Context, slug string) (LockFreeStockByProductRow, error) {
+	row := q.db.QueryRow(ctx, lockFreeStockByProduct, slug)
+	var i LockFreeStockByProductRow
+	err := row.Scan(&i.ID, &i.OfferID, &i.PriceCents)
+	return i, err
+}
+
+const lockOrderByPaymentIntent = `-- name: LockOrderByPaymentIntent :one
+SELECT _id, public_id, status, hold_id, user_id, method, total_cents, payment_intent_id, buyer_email, discount_code
+FROM orders WHERE payment_intent_id = $1 FOR UPDATE
+`
+
+type LockOrderByPaymentIntentRow struct {
+	ID              uuid.UUID
+	PublicID        string
+	Status          string
+	HoldID          uuid.NullUUID
+	UserID          pgtype.Text
+	Method          string
+	TotalCents      int32
+	PaymentIntentID pgtype.Text
+	BuyerEmail      string
+	DiscountCode    pgtype.Text
+}
+
+func (q *Queries) LockOrderByPaymentIntent(ctx context.Context, paymentIntentID pgtype.Text) (LockOrderByPaymentIntentRow, error) {
+	row := q.db.QueryRow(ctx, lockOrderByPaymentIntent, paymentIntentID)
+	var i LockOrderByPaymentIntentRow
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.Status,
+		&i.HoldID,
+		&i.UserID,
+		&i.Method,
+		&i.TotalCents,
+		&i.PaymentIntentID,
+		&i.BuyerEmail,
+		&i.DiscountCode,
+	)
+	return i, err
+}
+
 const lockOrderByPublicID = `-- name: LockOrderByPublicID :one
-SELECT _id, status, hold_id FROM orders WHERE public_id = $1 FOR UPDATE
+SELECT _id, public_id, status, hold_id, user_id, method, total_cents, payment_intent_id, buyer_email, discount_code
+FROM orders WHERE public_id = $1 FOR UPDATE
 `
 
 type LockOrderByPublicIDRow struct {
-	ID     uuid.UUID
-	Status string
-	HoldID uuid.NullUUID
+	ID              uuid.UUID
+	PublicID        string
+	Status          string
+	HoldID          uuid.NullUUID
+	UserID          pgtype.Text
+	Method          string
+	TotalCents      int32
+	PaymentIntentID pgtype.Text
+	BuyerEmail      string
+	DiscountCode    pgtype.Text
 }
 
 func (q *Queries) LockOrderByPublicID(ctx context.Context, publicID string) (LockOrderByPublicIDRow, error) {
 	row := q.db.QueryRow(ctx, lockOrderByPublicID, publicID)
 	var i LockOrderByPublicIDRow
-	err := row.Scan(&i.ID, &i.Status, &i.HoldID)
+	err := row.Scan(
+		&i.ID,
+		&i.PublicID,
+		&i.Status,
+		&i.HoldID,
+		&i.UserID,
+		&i.Method,
+		&i.TotalCents,
+		&i.PaymentIntentID,
+		&i.BuyerEmail,
+		&i.DiscountCode,
+	)
 	return i, err
+}
+
+const lockTopUpUser = `-- name: LockTopUpUser :one
+SELECT id FROM users WHERE id = $1 FOR UPDATE
+`
+
+// Holds the user against a concurrent delete (demo cleanup) and serialises their top-ups.
+func (q *Queries) LockTopUpUser(ctx context.Context, userID string) (string, error) {
+	row := q.db.QueryRow(ctx, lockTopUpUser, userID)
+	var id string
+	err := row.Scan(&id)
+	return id, err
+}
+
+const recordKeyRefund = `-- name: RecordKeyRefund :execrows
+UPDATE keys SET stripe_refund_id = $1
+WHERE public_id = $2 AND state = 'refunded' AND stripe_refund_id IS NULL
+`
+
+type RecordKeyRefundParams struct {
+	StripeRefundID pgtype.Text
+	PublicID       string
+}
+
+// Records a returned card key's Stripe refund once; a second id changes nothing.
+func (q *Queries) RecordKeyRefund(ctx context.Context, arg RecordKeyRefundParams) (int64, error) {
+	result, err := q.db.Exec(ctx, recordKeyRefund, arg.StripeRefundID, arg.PublicID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const refundKey = `-- name: RefundKey :one
@@ -632,6 +1035,34 @@ func (q *Queries) RefundKey(ctx context.Context, arg RefundKeyParams) (RefundKey
 	return i, err
 }
 
+const refundUnrevealedKeysByUser = `-- name: RefundUnrevealedKeysByUser :many
+UPDATE keys k SET state = 'refunded', refunded_at = now()
+FROM order_items oi, orders o
+WHERE oi._id = k.order_item_id AND o._id = oi.order_id
+  AND o.user_id = $1 AND k.state = 'unrevealed'
+RETURNING k.stock_id
+`
+
+func (q *Queries) RefundUnrevealedKeysByUser(ctx context.Context, userID pgtype.Text) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, refundUnrevealedKeysByUser, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []uuid.UUID
+	for rows.Next() {
+		var stock_id uuid.UUID
+		if err := rows.Scan(&stock_id); err != nil {
+			return nil, err
+		}
+		items = append(items, stock_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const releaseHoldStock = `-- name: ReleaseHoldStock :exec
 UPDATE key_stock SET state = 'available', hold_id = NULL
 WHERE hold_id = $1 AND state = 'reserved'
@@ -639,6 +1070,16 @@ WHERE hold_id = $1 AND state = 'reserved'
 
 func (q *Queries) ReleaseHoldStock(ctx context.Context, holdID uuid.NullUUID) error {
 	_, err := q.db.Exec(ctx, releaseHoldStock, holdID)
+	return err
+}
+
+const releaseSoldStock = `-- name: ReleaseSoldStock :exec
+UPDATE key_stock SET state = 'available', hold_id = NULL
+WHERE _id = ANY($1::uuid[]) AND state = 'sold'
+`
+
+func (q *Queries) ReleaseSoldStock(ctx context.Context, ids []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, releaseSoldStock, ids)
 	return err
 }
 
@@ -766,18 +1207,77 @@ func (q *Queries) SellHeldStock(ctx context.Context, holdID uuid.NullUUID) ([]Se
 	return items, nil
 }
 
+const sellStockRow = `-- name: SellStockRow :exec
+UPDATE key_stock SET state = 'sold', hold_id = NULL WHERE _id = $1
+`
+
+func (q *Queries) SellStockRow(ctx context.Context, stockID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, sellStockRow, stockID)
+	return err
+}
+
+const setOrderPaymentIntent = `-- name: SetOrderPaymentIntent :exec
+UPDATE orders SET payment_intent_id = $1 WHERE _id = $2
+`
+
+type SetOrderPaymentIntentParams struct {
+	PaymentIntentID pgtype.Text
+	OrderID         uuid.UUID
+}
+
+func (q *Queries) SetOrderPaymentIntent(ctx context.Context, arg SetOrderPaymentIntentParams) error {
+	_, err := q.db.Exec(ctx, setOrderPaymentIntent, arg.PaymentIntentID, arg.OrderID)
+	return err
+}
+
 const setOrderStatus = `-- name: SetOrderStatus :exec
-UPDATE orders SET status = $1 WHERE _id = $2
+UPDATE orders SET status = $1::text,
+    decline_reason = $2,
+    paid_at = CASE WHEN $1::text IN ('fulfilled', 'paid_unfulfilled') THEN now() ELSE paid_at END
+WHERE _id = $3
 `
 
 type SetOrderStatusParams struct {
-	Status  string
-	OrderID uuid.UUID
+	Status        string
+	DeclineReason pgtype.Text
+	OrderID       uuid.UUID
 }
 
+// paid_at marks when money was taken: the order is fulfilled or paid without keys.
 func (q *Queries) SetOrderStatus(ctx context.Context, arg SetOrderStatusParams) error {
-	_, err := q.db.Exec(ctx, setOrderStatus, arg.Status, arg.OrderID)
+	_, err := q.db.Exec(ctx, setOrderStatus, arg.Status, arg.DeclineReason, arg.OrderID)
 	return err
+}
+
+const tagNewTopUp = `-- name: TagNewTopUp :execrows
+UPDATE wallet_transactions SET payment_intent_id = $1
+WHERE user_id = $2 AND kind = 'top_up' AND payment_intent_id IS NULL
+`
+
+type TagNewTopUpParams struct {
+	PaymentIntentID pgtype.Text
+	UserID          string
+}
+
+// Every top-up is tagged in the transaction that credits it, so the user's one
+// untagged top-up row is the one just credited.
+func (q *Queries) TagNewTopUp(ctx context.Context, arg TagNewTopUpParams) (int64, error) {
+	result, err := q.db.Exec(ctx, tagNewTopUp, arg.PaymentIntentID, arg.UserID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const topUpCredited = `-- name: TopUpCredited :one
+SELECT EXISTS (SELECT 1 FROM wallet_transactions WHERE payment_intent_id = $1)
+`
+
+func (q *Queries) TopUpCredited(ctx context.Context, paymentIntentID pgtype.Text) (bool, error) {
+	row := q.db.QueryRow(ctx, topUpCredited, paymentIntentID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const upsertHold = `-- name: UpsertHold :one

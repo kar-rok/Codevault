@@ -15,7 +15,7 @@ import (
 )
 
 // keyPrefix is bumped whenever a cached value's shape changes.
-const keyPrefix = "catalog:v3:"
+const keyPrefix = "catalog:v4:"
 
 // CacheTTL configures CachedStore lifetimes and the per-call Redis timeout.
 type CacheTTL struct {

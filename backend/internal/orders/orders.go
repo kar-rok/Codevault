@@ -7,12 +7,14 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/Trol/Codevault/backend/internal/db"
+	"github.com/Trol/Codevault/backend/internal/wallet"
 )
 
 // PriceFunc returns the final unit price in cents for each line, in order.
@@ -23,32 +25,44 @@ type NewOrder struct {
 	Lines         []Line
 	Method        Method
 	Email, UserID string
+	// DiscountCode is applied when it passes the code rules; "" for none.
+	DiscountCode string
 }
 
-// Created holds the new order, or only Short when stock ran out.
+// Created holds the new order, or only Short when stock ran out, or only
+// DiscountReason when the code was refused.
 type Created struct {
 	OrderID, AccessToken string
 	Short                []Shortfall
+	DiscountReason       string
 }
 
 const (
-	statusIncomplete = "incomplete"
-	statusFulfilled  = "fulfilled"
-	statusDeclined   = "declined"
+	statusIncomplete      = "incomplete"
+	statusFulfilled       = "fulfilled"
+	statusDeclined        = "declined"
+	statusPaidUnfulfilled = "paid_unfulfilled"
+)
+
+// Why an order was declined or paid without keys, as stored in decline_reason.
+const (
+	reasonBankDeclined = "bank_declined"
+	reasonDiscountUsed = "discount_used"
+	reasonSuperseded   = "superseded"
+	reasonOutOfStock   = "out_of_stock"
 )
 
 // CreateOrder re-holds the lines (extending the hold) and records an
-// incomplete order against it. Any shortfall means no order is created.
+// incomplete order against it. Any shortfall or a refused discount code
+// means no order is created.
 func (s *Store) CreateOrder(ctx context.Context, in NewOrder, prices PriceFunc) (Created, error) {
 	if err := validateNewOrder(in); err != nil {
 		return Created{}, err
 	}
-	units, err := prices(ctx, in.Lines)
+	in.Email = normalEmail(in.Email)
+	units, err := unitPrices(ctx, in.Lines, prices)
 	if err != nil {
 		return Created{}, err
-	}
-	if len(units) != len(in.Lines) {
-		return Created{}, fmt.Errorf("orders: %d prices for %d lines", len(units), len(in.Lines))
 	}
 	token, tokenHash := newAccessToken()
 	var (
@@ -57,6 +71,11 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrder, prices PriceFunc) 
 	)
 	err = s.inTx(ctx, func(q *db.Queries) error {
 		now := s.now()
+		disc, err := s.orderDiscount(ctx, q, in, subtotalAt(in.Lines, units), now)
+		if err != nil || disc.Reason != "" {
+			created = Created{DiscountReason: disc.Reason}
+			return err
+		}
 		hold, err := s.openHold(ctx, q, in.HoldID, now, touched)
 		if err != nil {
 			return err
@@ -69,7 +88,7 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrder, prices PriceFunc) 
 		if err := q.DeclineIncompleteOnHold(ctx, uuid.NullUUID{UUID: hold.ID, Valid: true}); err != nil {
 			return err
 		}
-		orderID, err := insertOrder(ctx, q, in, units, hold.ID, tokenHash)
+		orderID, err := insertOrder(ctx, q, in, units, disc, hold.ID, tokenHash)
 		created = Created{OrderID: orderID, AccessToken: token}
 		return err
 	})
@@ -80,12 +99,44 @@ func (s *Store) CreateOrder(ctx context.Context, in NewOrder, prices PriceFunc) 
 	return created, nil
 }
 
-// Settle finishes an incomplete order. Approve sells the held stock as keys;
-// decline marks it declined and, unless keepHold, releases the hold. Only an
-// incomplete order can be settled, which makes repeated settles safe.
+func unitPrices(ctx context.Context, lines []Line, prices PriceFunc) ([]int32, error) {
+	units, err := prices(ctx, lines)
+	if err != nil {
+		return nil, err
+	}
+	if len(units) != len(lines) {
+		return nil, fmt.Errorf("orders: %d prices for %d lines", len(units), len(lines))
+	}
+	return units, nil
+}
+
+// orderDiscount checks in.DiscountCode under the buyer's email lock; the
+// lock is the first one CreateOrder takes. No code is no discount.
+func (s *Store) orderDiscount(ctx context.Context, q *db.Queries, in NewOrder, subtotal int32, now time.Time) (discount, error) {
+	if in.DiscountCode == "" {
+		return discount{}, nil
+	}
+	if err := q.LockDiscountEmail(ctx, in.Email); err != nil {
+		return discount{}, err
+	}
+	return checkDiscount(ctx, q, in.DiscountCode, subtotal, in.Email, now)
+}
+
+// Settle finishes an incomplete order paid by a mock bank. Approve sells the
+// held stock as keys and credits a signed-in buyer's cashback; decline marks it
+// declined and, unless keepHold, releases the hold. Only an incomplete order
+// can be settled, which makes repeated settles safe. Wallet orders and orders
+// with a PaymentIntent are paid only through PayWithWallet and SettleStripeOrder.
+// Approving an order whose discount code the same email used meanwhile
+// declines it instead and answers ErrConflict.
 func (s *Store) Settle(ctx context.Context, orderID string, approve, keepHold bool) error {
 	touched := map[string]bool{}
-	err := s.inTx(ctx, func(q *db.Queries) error {
+	taken := false
+	err := s.inPgxTx(ctx, func(tx pgx.Tx) error {
+		q := db.New(tx)
+		if err := lockOrderDiscount(ctx, q, func() (db.GetOrderDiscountRow, error) { return q.GetOrderDiscount(ctx, orderID) }); err != nil {
+			return err
+		}
 		order, err := q.LockOrderByPublicID(ctx, orderID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrNotFound
@@ -97,9 +148,19 @@ func (s *Store) Settle(ctx context.Context, orderID string, approve, keepHold bo
 			return fmt.Errorf("%w: order %s is %s", ErrConflict, orderID, order.Status)
 		}
 		if approve {
+			if Method(order.Method) == MethodWallet || order.PaymentIntentID.Valid {
+				return fmt.Errorf("%w: order %s is not paid by a mock bank", ErrConflict, orderID)
+			}
+			if taken, err = codeTaken(ctx, q, order); err != nil {
+				return err
+			}
+			if taken {
+				return declineTaken(ctx, q, order, touched)
+			}
+			// A mock bank takes no money, so it earns no cashback.
 			return fulfil(ctx, q, order.ID, order.HoldID, touched)
 		}
-		if err := q.SetOrderStatus(ctx, db.SetOrderStatusParams{Status: statusDeclined, OrderID: order.ID}); err != nil {
+		if err := setOrderStatus(ctx, q, order.ID, statusDeclined, reasonBankDeclined); err != nil {
 			return err
 		}
 		if keepHold || !order.HoldID.Valid {
@@ -111,6 +172,9 @@ func (s *Store) Settle(ctx context.Context, orderID string, approve, keepHold bo
 		return err
 	}
 	s.invalidate(ctx, touched)
+	if taken {
+		return fmt.Errorf("%w: order %s: %w", ErrConflict, orderID, ErrCodeUsed)
+	}
 	return nil
 }
 
@@ -124,12 +188,11 @@ func validateNewOrder(in NewOrder) error {
 	return validateLines(in.Lines)
 }
 
-func insertOrder(ctx context.Context, q *db.Queries, in NewOrder, units []int32, holdID uuid.UUID, tokenHash []byte) (string, error) {
-	var subtotal int32
-	for i, l := range in.Lines {
-		subtotal += units[i] * l.Qty
-	}
-	fee, _ := FeeCents(in.Method, subtotal)
+// insertOrder records the order; the fee is charged on the discounted subtotal.
+func insertOrder(ctx context.Context, q *db.Queries, in NewOrder, units []int32, disc discount, holdID uuid.UUID, tokenHash []byte) (string, error) {
+	subtotal := subtotalAt(in.Lines, units)
+	net := subtotal - disc.Cents
+	fee, _ := FeeCents(in.Method, net)
 	publicID := newPublicID("o")
 	row, err := q.InsertOrder(ctx, db.InsertOrderParams{
 		PublicID:        publicID,
@@ -139,8 +202,10 @@ func insertOrder(ctx context.Context, q *db.Queries, in NewOrder, units []int32,
 		Method:          string(in.Method),
 		SubtotalCents:   subtotal,
 		FeeCents:        fee,
-		TotalCents:      subtotal + fee,
+		TotalCents:      net + fee,
 		HoldID:          uuid.NullUUID{UUID: holdID, Valid: true},
+		DiscountCode:    pgtype.Text{String: disc.Code, Valid: disc.Code != ""},
+		DiscountCents:   disc.Cents,
 	})
 	if err != nil {
 		return "", err
@@ -189,10 +254,44 @@ func fulfil(ctx context.Context, q *db.Queries, orderID uuid.UUID, holdID uuid.N
 			return err
 		}
 	}
-	if err := q.SetOrderStatus(ctx, db.SetOrderStatusParams{Status: statusFulfilled, OrderID: orderID}); err != nil {
+	if err := setOrderStatus(ctx, q, orderID, statusFulfilled, ""); err != nil {
 		return err
 	}
 	return q.DetachOrderHold(ctx, orderID)
+}
+
+// setOrderStatus records status with its decline reason ("" for none); the
+// query stamps paid_at when the status means money was taken.
+func setOrderStatus(ctx context.Context, q *db.Queries, orderID uuid.UUID, status, reason string) error {
+	return q.SetOrderStatus(ctx, db.SetOrderStatusParams{
+		Status: status, DeclineReason: pgtype.Text{String: reason, Valid: reason != ""}, OrderID: orderID,
+	})
+}
+
+// tryFulfil runs fulfil in a savepoint: false when the hold lost stock, with
+// the partial sale undone so the caller can still record the outcome.
+func tryFulfil(ctx context.Context, tx pgx.Tx, orderID uuid.UUID, holdID uuid.NullUUID, touched map[string]bool) (bool, error) {
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return false, err
+	}
+	if err := fulfil(ctx, db.New(sp), orderID, holdID, touched); err != nil {
+		_ = sp.Rollback(ctx)
+		if errors.Is(err, ErrConflict) {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, sp.Commit(ctx)
+}
+
+// creditCashback credits a signed-in buyer's cashback on a paid order total.
+func creditCashback(ctx context.Context, tx pgx.Tx, userID pgtype.Text, totalCents int32, orderID string) error {
+	cents := wallet.CashbackCents(int64(totalCents))
+	if !userID.Valid || cents <= 0 {
+		return nil
+	}
+	return wallet.Credit(ctx, tx, userID.String, wallet.KindCashback, cents, orderID)
 }
 
 // newAccessToken returns a bearer token and the sha256 digest that is stored.

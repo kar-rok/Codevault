@@ -1,20 +1,22 @@
 import "server-only";
 import type { Client } from "@connectrpc/connect";
-import { betterAuth } from "better-auth";
+import { type BetterAuthPlugin, betterAuth } from "better-auth";
 import { createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { captcha } from "better-auth/plugins/captcha";
 import { magicLink } from "better-auth/plugins/magic-link";
+import { twoFactor } from "better-auth/plugins/two-factor";
 import { after } from "next/server";
 import type { AuthStoreService } from "@/gen/codevault/auth/v1/auth_store_service_pb";
+import { mergeGuestCart } from "@/lib/cart/backend";
 import { CART_COOKIE } from "@/lib/cart/line";
-import { mergeGuestCart } from "@/lib/cart/store";
 import { authStoreClient } from "@/lib/grpc/client";
 import { grpcAdapter } from "./adapter";
 import { type AuthEnv, authEnv } from "./auth-env";
-import { isDemoEmail } from "./demo-account";
+import { demoUserFields, isDemoEmail } from "./demo-account";
 import { DEMO_SIGN_IN_PATH, demoSignIn } from "./demo-sign-in";
 import { sendMagicLinkEmail } from "./email";
+import { twoFactorChallenge } from "./two-factor-challenge";
 
 type AuthStore = Client<typeof AuthStoreService>;
 export type Schedule = (task: () => Promise<void>) => void;
@@ -38,14 +40,28 @@ export function createAuth(
 	env: AuthEnv,
 	schedule: Schedule = runInBackground,
 ) {
+	// TOTP only. Passwordless: our users have no password to confirm with,
+	// so a signed-in session is enough to enable or disable it.
+	const twoFactorPlugin = twoFactor({
+		issuer: "Codevault",
+		allowPasswordless: true,
+	});
 	return betterAuth({
 		baseURL: env.baseURL,
 		secret: env.secret,
 		trustedOrigins: [env.baseURL],
 		database: grpcAdapter(client),
+		user: { additionalFields: demoUserFields },
+		socialProviders: {
+			...(env.github && { github: env.github }),
+			...(env.google && { google: env.google }),
+		},
+		// The default rule links a provider only when it reports the email as
+		// verified. Unlinking every provider is safe: magic-link users have no
+		// account row and their email link always works.
+		account: { accountLinking: { allowUnlinkingAll: true } },
 		session: { cookieCache: { enabled: false } },
 		advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
-		hooks: { after: mergeGuestCartOnSignIn },
 		plugins: [
 			magicLink({
 				expiresIn: MAGIC_LINK_TTL_SECONDS,
@@ -54,8 +70,8 @@ export function createAuth(
 				// Answer at once: rate-limit, lookup and send run after the response,
 				// so timing cannot tell known, new or throttled addresses apart.
 				sendMagicLink: ({ email, url, metadata }, ctx) => {
-					// Better Auth's email check rejects the dotless demo address
-					// today; this keeps it from ever being emailed if that loosens.
+					// Demo addresses are never mailable: the shared one has no
+					// domain and the per-visitor ones end in .invalid.
 					if (isDemoEmail(email)) return;
 					const ip = ctx?.request?.headers.get(CLIENT_IP_HEADER) ?? undefined;
 					const lang = String(metadata?.lang ?? "en");
@@ -77,25 +93,63 @@ export function createAuth(
 			captcha({
 				provider: "cloudflare-turnstile",
 				secretKey: env.turnstileSecretKey,
-				endpoints: ["/sign-in/magic-link", DEMO_SIGN_IN_PATH],
+				endpoints: [
+					"/sign-in/magic-link",
+					"/sign-in/social",
+					DEMO_SIGN_IN_PATH,
+				],
 			}),
-			demoSignIn(),
+			demoSignIn(client),
+			twoFactorPlugin,
+			// Order matters: the challenge drops the new session before the cart
+			// hook looks for one, so a challenged sign-in merges only after the
+			// code is accepted.
+			twoFactorChallenge(twoFactorPlugin),
+			guestCartMerge(),
 			nextCookies(),
 		],
 	});
 }
 
-const SIGN_IN_PATHS = new Set(["/magic-link/verify", DEMO_SIGN_IN_PATH]);
+const SIGN_IN_PATHS = new Set([
+	"/magic-link/verify",
+	"/callback/:id",
+	"/two-factor/verify-totp",
+	"/two-factor/verify-backup-code",
+	DEMO_SIGN_IN_PATH,
+]);
 
 // The guest cart moves into the account cart once a sign-in succeeds.
-const mergeGuestCartOnSignIn = createAuthMiddleware(async (ctx) => {
-	if (!SIGN_IN_PATHS.has(ctx.path)) return;
-	const userId = ctx.context.newSession?.user.id;
-	const guest = ctx.getCookie(CART_COOKIE);
-	if (!userId || !guest) return;
-	mergeGuestCart(userId, guest);
-	ctx.setCookie(CART_COOKIE, "", { path: "/", maxAge: 0 });
-});
+function guestCartMerge() {
+	const isSignIn = (ctx: { path?: string }) =>
+		SIGN_IN_PATHS.has(ctx.path ?? "");
+	return {
+		id: "guest-cart-merge",
+		hooks: {
+			after: [
+				{
+					matcher: isSignIn,
+					handler: createAuthMiddleware(async (ctx) => {
+						const token = ctx.context.newSession?.session.token;
+						const guest = ctx.getCookie(CART_COOKIE);
+						if (!token || !guest) return;
+						try {
+							await mergeGuestCart(guest, token);
+						} catch (err) {
+							// Keep the cookie: the lines come back as a guest cart.
+							console.error(
+								"[auth] guest cart merge failed:",
+								err instanceof Error ? err.message : "unknown error",
+							);
+							return;
+						}
+						ctx.setCookie(CART_COOKIE, "", { path: "/", maxAge: 0 });
+					}),
+				},
+			],
+		},
+	} satisfies BetterAuthPlugin;
+}
 
 // Rate-limited or unknown: the caller still answers {status:true}, so the
 // response never tells whether an address exists or was throttled.

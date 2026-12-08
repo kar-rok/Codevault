@@ -41,7 +41,7 @@ function toView(p: Product): ProductView {
 		name: p.name,
 		type: productTypes[p.type] ?? "digital_key",
 		platform: platforms[p.platform] ?? "other",
-		imageUrl: p.imageUrl || null,
+		imageKey: p.imageKey || null,
 		original: formatEur(p.originalCents),
 		final: formatEur(p.finalCents),
 		discountPercent: p.discountPercent,
@@ -89,7 +89,7 @@ export function createGrpcSource(client?: CatalogClient): CatalogSource {
 				brands: res.brands.map((b) => ({
 					slug: b.slug,
 					title: b.title,
-					imageUrl: b.imageUrl,
+					imageKey: b.imageKey || null,
 				})),
 			};
 		},

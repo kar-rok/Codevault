@@ -9,12 +9,16 @@
 		"lint": "biome check .",
 		"format": "biome check --write .",
 		"test": "vitest run",
-		"test:status": "scripts/check-status.sh"
+		"test:status": "scripts/check-status.sh",
+		"audit": "scripts/audit/run.sh"
 	},
 	"dependencies": {
+		"@aws-sdk/client-s3": "^3.1185.0",
 		"@bufbuild/protobuf": "^2.17.0",
 		"@connectrpc/connect": "^2.3.0",
 		"@connectrpc/connect-node": "^2.3.0",
+		"@stripe/react-stripe-js": "^8.0.0",
+		"@stripe/stripe-js": "^10.5.0",
 		"better-auth": "1.7.29",
 		"fuse.js": "^7.5.0",
 		"lucide-react": "^1.85.0",
@@ -22,7 +26,10 @@
 		"react": "19.3.0",
 		"react-dom": "19.3.0",
 		"resend": "6.41.0",
-		"server-only": "^0.0.1"
+		"server-only": "^0.0.1",
+		"sharp": "0.35.6",
+		"uqr": "^0.1.3",
+		"stripe": "^23.2.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.6.9",
@@ -36,10 +43,12 @@
 		"@types/react-dom": "^19",
 		"@vitejs/plugin-react": "^6.3.0",
 		"jsdom": "^31.0.1",
+		"playwright-core": "^1.65.2",
 		"tailwindcss": "4.3.3",
 		"typescript": "^5",
 		"vite-tsconfig-paths": "^6.1.1",
-		"vitest": "^5.1.2"
+		"vitest": "^5.1.2",
+		"vitest-axe": "^0.1.0"
 	},
 	"packageManager": "bun@1.4.5",
 	"ignoreScripts": [

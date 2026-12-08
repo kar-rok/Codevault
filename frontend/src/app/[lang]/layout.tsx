@@ -7,6 +7,7 @@ import { SiteShell } from "@/components/layout/SiteShell";
 import { getDictionary, hasLocale, locales } from "@/i18n/dictionaries";
 import { getSession } from "@/lib/auth/session";
 import { currentCart } from "@/lib/cart/current";
+import { walletBalanceCents } from "@/lib/checkout/wallet-balance";
 import { metropolis } from "@/theme/fonts";
 import "../globals.css";
 
@@ -34,6 +35,7 @@ export default async function RootLayout({
 		getSession(),
 		currentCart(),
 	]);
+	const balanceCents = user ? await walletBalanceCents() : null;
 	// /checkout gets its own distraction-free shell (no nav, search or footer).
 	const checkout = (step: 1 | 2 | 3) => (
 		<CheckoutHeader dict={dict} lang={lang} step={step} />
@@ -43,7 +45,15 @@ export default async function RootLayout({
 			<body className="flex min-h-dvh flex-col overflow-x-hidden">
 				<SiteShell
 					lang={lang}
-					site={<SiteHeader dict={dict} lang={lang} user={user} cart={cart} />}
+					site={
+						<SiteHeader
+							dict={dict}
+							lang={lang}
+							user={user}
+							balanceCents={balanceCents}
+							cart={cart}
+						/>
+					}
 					footer={<SiteFooter dict={dict} lang={lang} />}
 					checkout={{ 1: checkout(1), 2: checkout(2), 3: checkout(3) }}
 				>

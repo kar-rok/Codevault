@@ -39,10 +39,9 @@ const ENTRIES: Entry[] = [
 			["wallet", "/balance"],
 			["transactions", "/balance/transactions"],
 			["cashback", "/balance/cashback"],
-			["bonus", "/balance/bonus"],
 			["redeem", "/balance/redeem"],
-			// Add funds = buy a Codevault gift card (TODO(catalog): seed one).
-			["addFunds", "", "/all?text=Codevault%20Gift%20Card"],
+			// Add funds = the Stripe top-up on the wallet page.
+			["addFunds", "", "/account/balance"],
 		],
 	},
 	{ label: "orders", icon: ShoppingCart, path: "/orders" },

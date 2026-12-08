@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file codevault/auth/v1/auth_store_service.proto.
  */
 export const file_codevault_auth_v1_auth_store_service: GenFile = /*@__PURE__*/
-  fileDesc("Cipjb2RldmF1bHQvYXV0aC92MS9hdXRoX3N0b3JlX3NlcnZpY2UucHJvdG8SEWNvZGV2YXVsdC5hdXRoLnYxIrYBCgRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSFgoOZW1haWxfdmVyaWZpZWQYBCABKAgSDQoFaW1hZ2UYBSABKAkSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi7QEKB1Nlc3Npb24SCgoCaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRINCgV0b2tlbhgDIAEoCRIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgppcF9hZGRyZXNzGAUgASgJEhIKCnVzZXJfYWdlbnQYBiABKAkSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAizQEKDFZlcmlmaWNhdGlvbhIKCgJpZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgJEg0KBXZhbHVlGAMgASgJEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIooDCgdBY2NvdW50EgoKAmlkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSEgoKYWNjb3VudF9pZBgDIAEoCRITCgtwcm92aWRlcl9pZBgEIAEoCRIUCgxhY2Nlc3NfdG9rZW4YBSABKAkSFQoNcmVmcmVzaF90b2tlbhgGIAEoCRIQCghpZF90b2tlbhgHIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVzY29wZRgKIAEoCRIQCghwYXNzd29yZBgLIAEoCRIuCgpjcmVhdGVkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCLLAQoRQ3JlYXRlVXNlclJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSKwoEbmFtZRgCIAEoCUIdukgachgYgAEyE15bXlx4MDAtXHgxZlx4N2ZdKiQSGQoFZW1haWwYAyABKAlCCrpIB3IFGP4BYAESFgoOZW1haWxfdmVyaWZpZWQYBCABKAgSLAoFaW1hZ2UYBSABKAlCHbpIGnIYGIAQMhNeW15ceDAwLVx4MWZceDdmXSokIjsKEkNyZWF0ZVVzZXJSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuY29kZXZhdWx0LmF1dGgudjEuVXNlciJnCg5HZXRVc2VyUmVxdWVzdBIqCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JEgAEhsKBWVtYWlsGAIgASgJQgq6SAdyBRj+AWABSABCDAoDa2V5EgW6SAIIASI4Cg9HZXRVc2VyUmVzcG9uc2USJQoEdXNlchgBIAEoCzIXLmNvZGV2YXVsdC5hdXRoLnYxLlVzZXIijwIKEVVwZGF0ZVVzZXJSZXF1ZXN0EigKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEjAKBG5hbWUYAiABKAlCHbpIGnIYGIABMhNeW15ceDAwLVx4MWZceDdmXSokSACIAQESHgoFZW1haWwYAyABKAlCCrpIB3IFGP4BYAFIAYgBARIbCg5lbWFpbF92ZXJpZmllZBgEIAEoCEgCiAEBEjEKBWltYWdlGAUgASgJQh26SBpyGBiAEDITXlteXHgwMC1ceDFmXHg3Zl0qJEgDiAEBQgcKBV9uYW1lQggKBl9lbWFpbEIRCg9fZW1haWxfdmVyaWZpZWRCCAoGX2ltYWdlIjsKElVwZGF0ZVVzZXJSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuY29kZXZhdWx0LmF1dGgudjEuVXNlciKnAgoUQ3JlYXRlU2Vzc2lvblJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSLQoHdXNlcl9pZBgCIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JBIZCgV0b2tlbhgDIAEoCUIKukgHcgUQARiAAhI2CgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGukgDyAEBEjAKCmlwX2FkZHJlc3MYBSABKAlCHLpIGXIXGEAyE15bXlx4MDAtXHgxZlx4N2ZdKiQSMQoKdXNlcl9hZ2VudBgGIAEoCUIdukgachgYgAgyE15bXlx4MDAtXHgxZlx4N2ZdKiQiRAoVQ3JlYXRlU2Vzc2lvblJlc3BvbnNlEisKB3Nlc3Npb24YASABKAsyGi5jb2RldmF1bHQuYXV0aC52MS5TZXNzaW9uIjUKGEdldFNlc3Npb25CeVRva2VuUmVxdWVzdBIZCgV0b2tlbhgBIAEoCUIKukgHcgUQARiAAiJIChlHZXRTZXNzaW9uQnlUb2tlblJlc3BvbnNlEisKB3Nlc3Npb24YASABKAsyGi5jb2RldmF1bHQuYXV0aC52MS5TZXNzaW9uIkQKE0xpc3RTZXNzaW9uc1JlcXVlc3QSLQoHdXNlcl9pZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JCJEChRMaXN0U2Vzc2lvbnNSZXNwb25zZRIsCghzZXNzaW9ucxgBIAMoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLlNlc3Npb24i7gEKFFVwZGF0ZVNlc3Npb25SZXF1ZXN0EhkKBXRva2VuGAEgASgJQgq6SAdyBRABGIACEi4KCmV4cGlyZXNfYXQYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjUKCmlwX2FkZHJlc3MYAyABKAlCHLpIGXIXGEAyE15bXlx4MDAtXHgxZlx4N2ZdKiRIAIgBARI2Cgp1c2VyX2FnZW50GAQgASgJQh26SBpyGBiACDITXlteXHgwMC1ceDFmXHg3Zl0qJEgBiAEBQg0KC19pcF9hZGRyZXNzQg0KC191c2VyX2FnZW50IkQKFVVwZGF0ZVNlc3Npb25SZXNwb25zZRIrCgdzZXNzaW9uGAEgASgLMhouY29kZXZhdWx0LmF1dGgudjEuU2Vzc2lvbiJtChREZWxldGVTZXNzaW9uUmVxdWVzdBIqCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JEgAEhsKBXRva2VuGAIgASgJQgq6SAdyBRABGIACSABCDAoDa2V5EgW6SAIIASIoChVEZWxldGVTZXNzaW9uUmVzcG9uc2USDwoHZGVsZXRlZBgBIAEoAyJKChlEZWxldGVVc2VyU2Vzc2lvbnNSZXF1ZXN0Ei0KB3VzZXJfaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQiLQoaRGVsZXRlVXNlclNlc3Npb25zUmVzcG9uc2USDwoHZGVsZXRlZBgBIAEoAyLZAQoZQ3JlYXRlVmVyaWZpY2F0aW9uUmVxdWVzdBIoCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JBIzCgppZGVudGlmaWVyGAIgASgJQh+6SBxyGhABGIAEMhNeW15ceDAwLVx4MWZceDdmXSskEiUKBXZhbHVlGAMgASgJQha6SBNyERABGIAQMgpeW15ceDAwXSskEjYKCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQga6SAPIAQEiUwoaQ3JlYXRlVmVyaWZpY2F0aW9uUmVzcG9uc2USNQoMdmVyaWZpY2F0aW9uGAEgASgLMh8uY29kZXZhdWx0LmF1dGgudjEuVmVyaWZpY2F0aW9uIk0KFkdldFZlcmlmaWNhdGlvblJlcXVlc3QSMwoKaWRlbnRpZmllchgBIAEoCUIfukgcchoQARiABDITXlteXHgwMC1ceDFmXHg3Zl0rJCJQChdHZXRWZXJpZmljYXRpb25SZXNwb25zZRI1Cgx2ZXJpZmljYXRpb24YASABKAsyHy5jb2RldmF1bHQuYXV0aC52MS5WZXJpZmljYXRpb24ijAEKGURlbGV0ZVZlcmlmaWNhdGlvblJlcXVlc3QSKgoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSRIABI1CgppZGVudGlmaWVyGAIgASgJQh+6SBxyGhABGIAEMhNeW15ceDAwLVx4MWZceDdmXSskSABCDAoDa2V5EgW6SAIIASItChpEZWxldGVWZXJpZmljYXRpb25SZXNwb25zZRIPCgdkZWxldGVkGAEgASgDIqkEChRDcmVhdGVBY2NvdW50UmVxdWVzdBIoCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JBItCgd1c2VyX2lkGAIgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEjMKCmFjY291bnRfaWQYAyABKAlCH7pIHHIaEAEY/wEyE15bXlx4MDAtXHgxZlx4N2ZdKyQSMQoLcHJvdmlkZXJfaWQYBCABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSKgoMYWNjZXNzX3Rva2VuGAUgASgJQhS6SBFyDxiAIDIKXlteXHgwMF0qJBIrCg1yZWZyZXNoX3Rva2VuGAYgASgJQhS6SBFyDxiAIDIKXlteXHgwMF0qJBImCghpZF90b2tlbhgHIAEoCUIUukgRcg8YgEAyCl5bXlx4MDBdKiQSOwoXYWNjZXNzX3Rva2VuX2V4cGlyZXNfYXQYCCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjwKGHJlZnJlc2hfdG9rZW5fZXhwaXJlc19hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLAoFc2NvcGUYCiABKAlCHbpIGnIYGIAIMhNeW15ceDAwLVx4MWZceDdmXSokEiYKCHBhc3N3b3JkGAsgASgJQhS6SBFyDxiACDIKXlteXHgwMF0qJCJEChVDcmVhdGVBY2NvdW50UmVzcG9uc2USKwoHYWNjb3VudBgBIAEoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLkFjY291bnQiRAoTTGlzdEFjY291bnRzUmVxdWVzdBItCgd1c2VyX2lkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kIkQKFExpc3RBY2NvdW50c1Jlc3BvbnNlEiwKCGFjY291bnRzGAEgAygLMhouY29kZXZhdWx0LmF1dGgudjEuQWNjb3VudCI3ChpDaGVja0VtYWlsUmF0ZUxpbWl0UmVxdWVzdBIZCgVlbWFpbBgBIAEoCUIKukgHcgUY/gFgASIuChtDaGVja0VtYWlsUmF0ZUxpbWl0UmVzcG9uc2USDwoHYWxsb3dlZBgBIAEoCDKVDAoQQXV0aFN0b3JlU2VydmljZRJZCgpDcmVhdGVVc2VyEiQuY29kZXZhdWx0LmF1dGgudjEuQ3JlYXRlVXNlclJlcXVlc3QaJS5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVVc2VyUmVzcG9uc2USUAoHR2V0VXNlchIhLmNvZGV2YXVsdC5hdXRoLnYxLkdldFVzZXJSZXF1ZXN0GiIuY29kZXZhdWx0LmF1dGgudjEuR2V0VXNlclJlc3BvbnNlElkKClVwZGF0ZVVzZXISJC5jb2RldmF1bHQuYXV0aC52MS5VcGRhdGVVc2VyUmVxdWVzdBolLmNvZGV2YXVsdC5hdXRoLnYxLlVwZGF0ZVVzZXJSZXNwb25zZRJiCg1DcmVhdGVTZXNzaW9uEicuY29kZXZhdWx0LmF1dGgudjEuQ3JlYXRlU2Vzc2lvblJlcXVlc3QaKC5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVTZXNzaW9uUmVzcG9uc2USbgoRR2V0U2Vzc2lvbkJ5VG9rZW4SKy5jb2RldmF1bHQuYXV0aC52MS5HZXRTZXNzaW9uQnlUb2tlblJlcXVlc3QaLC5jb2RldmF1bHQuYXV0aC52MS5HZXRTZXNzaW9uQnlUb2tlblJlc3BvbnNlEl8KDExpc3RTZXNzaW9ucxImLmNvZGV2YXVsdC5hdXRoLnYxLkxpc3RTZXNzaW9uc1JlcXVlc3QaJy5jb2RldmF1bHQuYXV0aC52MS5MaXN0U2Vzc2lvbnNSZXNwb25zZRJiCg1VcGRhdGVTZXNzaW9uEicuY29kZXZhdWx0LmF1dGgudjEuVXBkYXRlU2Vzc2lvblJlcXVlc3QaKC5jb2RldmF1bHQuYXV0aC52MS5VcGRhdGVTZXNzaW9uUmVzcG9uc2USYgoNRGVsZXRlU2Vzc2lvbhInLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZVNlc3Npb25SZXF1ZXN0GiguY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlU2Vzc2lvblJlc3BvbnNlEnEKEkRlbGV0ZVVzZXJTZXNzaW9ucxIsLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZVVzZXJTZXNzaW9uc1JlcXVlc3QaLS5jb2RldmF1bHQuYXV0aC52MS5EZWxldGVVc2VyU2Vzc2lvbnNSZXNwb25zZRJxChJDcmVhdGVWZXJpZmljYXRpb24SLC5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVWZXJpZmljYXRpb25SZXF1ZXN0Gi0uY29kZXZhdWx0LmF1dGgudjEuQ3JlYXRlVmVyaWZpY2F0aW9uUmVzcG9uc2USaAoPR2V0VmVyaWZpY2F0aW9uEikuY29kZXZhdWx0LmF1dGgudjEuR2V0VmVyaWZpY2F0aW9uUmVxdWVzdBoqLmNvZGV2YXVsdC5hdXRoLnYxLkdldFZlcmlmaWNhdGlvblJlc3BvbnNlEnEKEkRlbGV0ZVZlcmlmaWNhdGlvbhIsLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZVZlcmlmaWNhdGlvblJlcXVlc3QaLS5jb2RldmF1bHQuYXV0aC52MS5EZWxldGVWZXJpZmljYXRpb25SZXNwb25zZRJiCg1DcmVhdGVBY2NvdW50EicuY29kZXZhdWx0LmF1dGgudjEuQ3JlYXRlQWNjb3VudFJlcXVlc3QaKC5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVBY2NvdW50UmVzcG9uc2USXwoMTGlzdEFjY291bnRzEiYuY29kZXZhdWx0LmF1dGgudjEuTGlzdEFjY291bnRzUmVxdWVzdBonLmNvZGV2YXVsdC5hdXRoLnYxLkxpc3RBY2NvdW50c1Jlc3BvbnNlEnQKE0NoZWNrRW1haWxSYXRlTGltaXQSLS5jb2RldmF1bHQuYXV0aC52MS5DaGVja0VtYWlsUmF0ZUxpbWl0UmVxdWVzdBouLmNvZGV2YXVsdC5hdXRoLnYxLkNoZWNrRW1haWxSYXRlTGltaXRSZXNwb25zZULUAQoVY29tLmNvZGV2YXVsdC5hdXRoLnYxQhVBdXRoU3RvcmVTZXJ2aWNlUHJvdG9QAVo+Z2l0aHViLmNvbS9Ucm9sL0NvZGV2YXVsdC9iYWNrZW5kL2dlbi9jb2RldmF1bHQvYXV0aC92MTthdXRodjGiAgNDQViqAhFDb2RldmF1bHQuQXV0aC5WMcoCEUNvZGV2YXVsdFxBdXRoXFYx4gIdQ29kZXZhdWx0XEF1dGhcVjFcR1BCTWV0YWRhdGHqAhNDb2RldmF1bHQ6OkF1dGg6OlYxYgZwcm90bzM", [file_buf_validate_validate, file_google_protobuf_timestamp]);
+  fileDesc("Cipjb2RldmF1bHQvYXV0aC92MS9hdXRoX3N0b3JlX3NlcnZpY2UucHJvdG8SEWNvZGV2YXVsdC5hdXRoLnYxIocCCgRVc2VyEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAkSDQoFZW1haWwYAyABKAkSFgoOZW1haWxfdmVyaWZpZWQYBCABKAgSDQoFaW1hZ2UYBSABKAkSLgoKY3JlYXRlZF9hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGgoSdHdvX2ZhY3Rvcl9lbmFibGVkGAggASgIEjMKD2RlbW9fZXhwaXJlc19hdBgJIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAi7QEKB1Nlc3Npb24SCgoCaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRINCgV0b2tlbhgDIAEoCRIuCgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBISCgppcF9hZGRyZXNzGAUgASgJEhIKCnVzZXJfYWdlbnQYBiABKAkSLgoKY3JlYXRlZF9hdBgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLgoKdXBkYXRlZF9hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAizQEKDFZlcmlmaWNhdGlvbhIKCgJpZBgBIAEoCRISCgppZGVudGlmaWVyGAIgASgJEg0KBXZhbHVlGAMgASgJEi4KCmV4cGlyZXNfYXQYBCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmNyZWF0ZWRfYXQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCnVwZGF0ZWRfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIooDCgdBY2NvdW50EgoKAmlkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSEgoKYWNjb3VudF9pZBgDIAEoCRITCgtwcm92aWRlcl9pZBgEIAEoCRIUCgxhY2Nlc3NfdG9rZW4YBSABKAkSFQoNcmVmcmVzaF90b2tlbhgGIAEoCRIQCghpZF90b2tlbhgHIAEoCRI7ChdhY2Nlc3NfdG9rZW5fZXhwaXJlc19hdBgIIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASPAoYcmVmcmVzaF90b2tlbl9leHBpcmVzX2F0GAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBINCgVzY29wZRgKIAEoCRIQCghwYXNzd29yZBgLIAEoCRIuCgpjcmVhdGVkX2F0GAwgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgp1cGRhdGVkX2F0GA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCKAAgoRQ3JlYXRlVXNlclJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSKwoEbmFtZRgCIAEoCUIdukgachgYgAEyE15bXlx4MDAtXHgxZlx4N2ZdKiQSGQoFZW1haWwYAyABKAlCCrpIB3IFGP4BYAESFgoOZW1haWxfdmVyaWZpZWQYBCABKAgSLAoFaW1hZ2UYBSABKAlCHbpIGnIYGIAQMhNeW15ceDAwLVx4MWZceDdmXSokEjMKD2RlbW9fZXhwaXJlc19hdBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiOwoSQ3JlYXRlVXNlclJlc3BvbnNlEiUKBHVzZXIYASABKAsyFy5jb2RldmF1bHQuYXV0aC52MS5Vc2VyImcKDkdldFVzZXJSZXF1ZXN0EioKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kSAASGwoFZW1haWwYAiABKAlCCrpIB3IFGP4BYAFIAEIMCgNrZXkSBbpIAggBIjgKD0dldFVzZXJSZXNwb25zZRIlCgR1c2VyGAEgASgLMhcuY29kZXZhdWx0LmF1dGgudjEuVXNlciLHAgoRVXBkYXRlVXNlclJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSMAoEbmFtZRgCIAEoCUIdukgachgYgAEyE15bXlx4MDAtXHgxZlx4N2ZdKiRIAIgBARIeCgVlbWFpbBgDIAEoCUIKukgHcgUY/gFgAUgBiAEBEhsKDmVtYWlsX3ZlcmlmaWVkGAQgASgISAKIAQESMQoFaW1hZ2UYBSABKAlCHbpIGnIYGIAQMhNeW15ceDAwLVx4MWZceDdmXSokSAOIAQESHwoSdHdvX2ZhY3Rvcl9lbmFibGVkGAYgASgISASIAQFCBwoFX25hbWVCCAoGX2VtYWlsQhEKD19lbWFpbF92ZXJpZmllZEIICgZfaW1hZ2VCFQoTX3R3b19mYWN0b3JfZW5hYmxlZCI7ChJVcGRhdGVVc2VyUmVzcG9uc2USJQoEdXNlchgBIAEoCzIXLmNvZGV2YXVsdC5hdXRoLnYxLlVzZXIipwIKFENyZWF0ZVNlc3Npb25SZXF1ZXN0EigKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEi0KB3VzZXJfaWQYAiABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSGQoFdG9rZW4YAyABKAlCCrpIB3IFEAEYgAISNgoKZXhwaXJlc19hdBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBrpIA8gBARIwCgppcF9hZGRyZXNzGAUgASgJQhy6SBlyFxhAMhNeW15ceDAwLVx4MWZceDdmXSokEjEKCnVzZXJfYWdlbnQYBiABKAlCHbpIGnIYGIAIMhNeW15ceDAwLVx4MWZceDdmXSokIkQKFUNyZWF0ZVNlc3Npb25SZXNwb25zZRIrCgdzZXNzaW9uGAEgASgLMhouY29kZXZhdWx0LmF1dGgudjEuU2Vzc2lvbiI1ChhHZXRTZXNzaW9uQnlUb2tlblJlcXVlc3QSGQoFdG9rZW4YASABKAlCCrpIB3IFEAEYgAIiSAoZR2V0U2Vzc2lvbkJ5VG9rZW5SZXNwb25zZRIrCgdzZXNzaW9uGAEgASgLMhouY29kZXZhdWx0LmF1dGgudjEuU2Vzc2lvbiJEChNMaXN0U2Vzc2lvbnNSZXF1ZXN0Ei0KB3VzZXJfaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQiRAoUTGlzdFNlc3Npb25zUmVzcG9uc2USLAoIc2Vzc2lvbnMYASADKAsyGi5jb2RldmF1bHQuYXV0aC52MS5TZXNzaW9uIu4BChRVcGRhdGVTZXNzaW9uUmVxdWVzdBIZCgV0b2tlbhgBIAEoCUIKukgHcgUQARiAAhIuCgpleHBpcmVzX2F0GAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI1CgppcF9hZGRyZXNzGAMgASgJQhy6SBlyFxhAMhNeW15ceDAwLVx4MWZceDdmXSokSACIAQESNgoKdXNlcl9hZ2VudBgEIAEoCUIdukgachgYgAgyE15bXlx4MDAtXHgxZlx4N2ZdKiRIAYgBAUINCgtfaXBfYWRkcmVzc0INCgtfdXNlcl9hZ2VudCJEChVVcGRhdGVTZXNzaW9uUmVzcG9uc2USKwoHc2Vzc2lvbhgBIAEoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLlNlc3Npb24ibQoURGVsZXRlU2Vzc2lvblJlcXVlc3QSKgoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSRIABIbCgV0b2tlbhgCIAEoCUIKukgHcgUQARiAAkgAQgwKA2tleRIFukgCCAEiKAoVRGVsZXRlU2Vzc2lvblJlc3BvbnNlEg8KB2RlbGV0ZWQYASABKAMiSgoZRGVsZXRlVXNlclNlc3Npb25zUmVxdWVzdBItCgd1c2VyX2lkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kIi0KGkRlbGV0ZVVzZXJTZXNzaW9uc1Jlc3BvbnNlEg8KB2RlbGV0ZWQYASABKAMi2QEKGUNyZWF0ZVZlcmlmaWNhdGlvblJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSMwoKaWRlbnRpZmllchgCIAEoCUIfukgcchoQARiABDITXlteXHgwMC1ceDFmXHg3Zl0rJBIlCgV2YWx1ZRgDIAEoCUIWukgTchEQARiAEDIKXlteXHgwMF0rJBI2CgpleHBpcmVzX2F0GAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIGukgDyAEBIlMKGkNyZWF0ZVZlcmlmaWNhdGlvblJlc3BvbnNlEjUKDHZlcmlmaWNhdGlvbhgBIAEoCzIfLmNvZGV2YXVsdC5hdXRoLnYxLlZlcmlmaWNhdGlvbiJNChZHZXRWZXJpZmljYXRpb25SZXF1ZXN0EjMKCmlkZW50aWZpZXIYASABKAlCH7pIHHIaEAEYgAQyE15bXlx4MDAtXHgxZlx4N2ZdKyQiUAoXR2V0VmVyaWZpY2F0aW9uUmVzcG9uc2USNQoMdmVyaWZpY2F0aW9uGAEgASgLMh8uY29kZXZhdWx0LmF1dGgudjEuVmVyaWZpY2F0aW9uIowBChlEZWxldGVWZXJpZmljYXRpb25SZXF1ZXN0EioKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kSAASNQoKaWRlbnRpZmllchgCIAEoCUIfukgcchoQARiABDITXlteXHgwMC1ceDFmXHg3Zl0rJEgAQgwKA2tleRIFukgCCAEiLQoaRGVsZXRlVmVyaWZpY2F0aW9uUmVzcG9uc2USDwoHZGVsZXRlZBgBIAEoAyKpBAoUQ3JlYXRlQWNjb3VudFJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSLQoHdXNlcl9pZBgCIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JBIzCgphY2NvdW50X2lkGAMgASgJQh+6SBxyGhABGP8BMhNeW15ceDAwLVx4MWZceDdmXSskEjEKC3Byb3ZpZGVyX2lkGAQgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEioKDGFjY2Vzc190b2tlbhgFIAEoCUIUukgRcg8YgCAyCl5bXlx4MDBdKiQSKwoNcmVmcmVzaF90b2tlbhgGIAEoCUIUukgRcg8YgCAyCl5bXlx4MDBdKiQSJgoIaWRfdG9rZW4YByABKAlCFLpIEXIPGIBAMgpeW15ceDAwXSokEjsKF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI8ChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYCSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiwKBXNjb3BlGAogASgJQh26SBpyGBiACDITXlteXHgwMC1ceDFmXHg3Zl0qJBImCghwYXNzd29yZBgLIAEoCUIUukgRcg8YgAgyCl5bXlx4MDBdKiQiRAoVQ3JlYXRlQWNjb3VudFJlc3BvbnNlEisKB2FjY291bnQYASABKAsyGi5jb2RldmF1bHQuYXV0aC52MS5BY2NvdW50IkQKE0xpc3RBY2NvdW50c1JlcXVlc3QSLQoHdXNlcl9pZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JCJEChRMaXN0QWNjb3VudHNSZXNwb25zZRIsCghhY2NvdW50cxgBIAMoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLkFjY291bnQihwEKHUZpbmRBY2NvdW50c0J5UHJvdmlkZXJSZXF1ZXN0EjEKC3Byb3ZpZGVyX2lkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEjMKCmFjY291bnRfaWQYAiABKAlCH7pIHHIaEAEY/wEyE15bXlx4MDAtXHgxZlx4N2ZdKyQiTgoeRmluZEFjY291bnRzQnlQcm92aWRlclJlc3BvbnNlEiwKCGFjY291bnRzGAEgAygLMhouY29kZXZhdWx0LmF1dGgudjEuQWNjb3VudCI9ChFHZXRBY2NvdW50UmVxdWVzdBIoCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JCJBChJHZXRBY2NvdW50UmVzcG9uc2USKwoHYWNjb3VudBgBIAEoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLkFjY291bnQiuAMKFFVwZGF0ZUFjY291bnRSZXF1ZXN0EigKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEi8KDGFjY2Vzc190b2tlbhgCIAEoCUIUukgRcg8YgCAyCl5bXlx4MDBdKiRIAIgBARIwCg1yZWZyZXNoX3Rva2VuGAMgASgJQhS6SBFyDxiAIDIKXlteXHgwMF0qJEgBiAEBEisKCGlkX3Rva2VuGAQgASgJQhS6SBFyDxiAQDIKXlteXHgwMF0qJEgCiAEBEjsKF2FjY2Vzc190b2tlbl9leHBpcmVzX2F0GAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI8ChhyZWZyZXNoX3Rva2VuX2V4cGlyZXNfYXQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjEKBXNjb3BlGAcgASgJQh26SBpyGBiACDITXlteXHgwMC1ceDFmXHg3Zl0qJEgDiAEBQg8KDV9hY2Nlc3NfdG9rZW5CEAoOX3JlZnJlc2hfdG9rZW5CCwoJX2lkX3Rva2VuQggKBl9zY29wZSJEChVVcGRhdGVBY2NvdW50UmVzcG9uc2USKwoHYWNjb3VudBgBIAEoCzIaLmNvZGV2YXVsdC5hdXRoLnYxLkFjY291bnQiQAoURGVsZXRlQWNjb3VudFJlcXVlc3QSKAoCaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQiKAoVRGVsZXRlQWNjb3VudFJlc3BvbnNlEg8KB2RlbGV0ZWQYASABKAMitQEKCVR3b0ZhY3RvchIKCgJpZBgBIAEoCRIPCgd1c2VyX2lkGAIgASgJEg4KBnNlY3JldBgDIAEoCRIUCgxiYWNrdXBfY29kZXMYBCABKAkSEAoIdmVyaWZpZWQYBSABKAgSIQoZZmFpbGVkX3ZlcmlmaWNhdGlvbl9jb3VudBgGIAEoBRIwCgxsb2NrZWRfdW50aWwYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wItkBChZDcmVhdGVUd29GYWN0b3JSZXF1ZXN0EigKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEi0KB3VzZXJfaWQYAiABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQSJgoGc2VjcmV0GAMgASgJQha6SBNyERABGIAIMgpeW15ceDAwXSskEiwKDGJhY2t1cF9jb2RlcxgEIAEoCUIWukgTchEQARiAQDIKXlteXHgwMF0rJBIQCgh2ZXJpZmllZBgFIAEoCCJLChdDcmVhdGVUd29GYWN0b3JSZXNwb25zZRIwCgp0d29fZmFjdG9yGAEgASgLMhwuY29kZXZhdWx0LmF1dGgudjEuVHdvRmFjdG9yIkoKGUdldFR3b0ZhY3RvckJ5VXNlclJlcXVlc3QSLQoHdXNlcl9pZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JCJOChpHZXRUd29GYWN0b3JCeVVzZXJSZXNwb25zZRIwCgp0d29fZmFjdG9yGAEgASgLMhwuY29kZXZhdWx0LmF1dGgudjEuVHdvRmFjdG9yIuUBCg5Ud29GYWN0b3JHdWFyZBIvCgxiYWNrdXBfY29kZXMYASABKAlCFLpIEXIPGIBAMgpeW15ceDAwXSokSACIAQESMwodbWluX2ZhaWxlZF92ZXJpZmljYXRpb25fY291bnQYAiABKAVCB7pIBBoCKABIAYgBARI6ChZsb2NrZWRfdW50aWxfbm90X2FmdGVyGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIPCg1fYmFja3VwX2NvZGVzQiAKHl9taW5fZmFpbGVkX3ZlcmlmaWNhdGlvbl9jb3VudCJxChNHZXRUd29GYWN0b3JSZXF1ZXN0EigKAmlkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kEjAKBWd1YXJkGAIgASgLMiEuY29kZXZhdWx0LmF1dGgudjEuVHdvRmFjdG9yR3VhcmQiSAoUR2V0VHdvRmFjdG9yUmVzcG9uc2USMAoKdHdvX2ZhY3RvchgBIAEoCzIcLmNvZGV2YXVsdC5hdXRoLnYxLlR3b0ZhY3RvciLjAwoWVXBkYXRlVHdvRmFjdG9yUmVxdWVzdBIoCgJpZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JBIwCgVndWFyZBgCIAEoCzIhLmNvZGV2YXVsdC5hdXRoLnYxLlR3b0ZhY3Rvckd1YXJkEisKBnNlY3JldBgDIAEoCUIWukgTchEQARiACDIKXlteXHgwMF0rJEgAiAEBEjEKDGJhY2t1cF9jb2RlcxgEIAEoCUIWukgTchEQARiAQDIKXlteXHgwMF0rJEgBiAEBEhUKCHZlcmlmaWVkGAUgASgISAKIAQESLwoZZmFpbGVkX3ZlcmlmaWNhdGlvbl9jb3VudBgGIAEoBUIHukgEGgIoAEgDiAEBEjAKHWZhaWxlZF92ZXJpZmljYXRpb25faW5jcmVtZW50GAcgASgFQgm6SAYaBBgBKAASMAoMbG9ja2VkX3VudGlsGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJjbGVhcl9sb2NrZWRfdW50aWwYCSABKAhCCQoHX3NlY3JldEIPCg1fYmFja3VwX2NvZGVzQgsKCV92ZXJpZmllZEIcChpfZmFpbGVkX3ZlcmlmaWNhdGlvbl9jb3VudCJLChdVcGRhdGVUd29GYWN0b3JSZXNwb25zZRIwCgp0d29fZmFjdG9yGAEgASgLMhwuY29kZXZhdWx0LmF1dGgudjEuVHdvRmFjdG9yIkcKFkRlbGV0ZVR3b0ZhY3RvclJlcXVlc3QSLQoHdXNlcl9pZBgBIAEoCUIcukgZchcyFV5bQS1aYS16MC05Xy1dezEsNjR9JCIqChdEZWxldGVUd29GYWN0b3JSZXNwb25zZRIPCgdkZWxldGVkGAEgASgDIkkKGFByb3Zpc2lvbkRlbW9Vc2VyUmVxdWVzdBItCgd1c2VyX2lkGAEgASgJQhy6SBlyFzIVXltBLVphLXowLTlfLV17MSw2NH0kIhsKGVByb3Zpc2lvbkRlbW9Vc2VyUmVzcG9uc2UiRgoVRGVsZXRlRGVtb1VzZXJSZXF1ZXN0Ei0KB3VzZXJfaWQYASABKAlCHLpIGXIXMhVeW0EtWmEtejAtOV8tXXsxLDY0fSQiKQoWRGVsZXRlRGVtb1VzZXJSZXNwb25zZRIPCgdkZWxldGVkGAEgASgDIjcKGkNoZWNrRW1haWxSYXRlTGltaXRSZXF1ZXN0EhkKBWVtYWlsGAEgASgJQgq6SAdyBRj+AWABIi4KG0NoZWNrRW1haWxSYXRlTGltaXRSZXNwb25zZRIPCgdhbGxvd2VkGAEgASgIMqAVChBBdXRoU3RvcmVTZXJ2aWNlElkKCkNyZWF0ZVVzZXISJC5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVVc2VyUmVxdWVzdBolLmNvZGV2YXVsdC5hdXRoLnYxLkNyZWF0ZVVzZXJSZXNwb25zZRJQCgdHZXRVc2VyEiEuY29kZXZhdWx0LmF1dGgudjEuR2V0VXNlclJlcXVlc3QaIi5jb2RldmF1bHQuYXV0aC52MS5HZXRVc2VyUmVzcG9uc2USWQoKVXBkYXRlVXNlchIkLmNvZGV2YXVsdC5hdXRoLnYxLlVwZGF0ZVVzZXJSZXF1ZXN0GiUuY29kZXZhdWx0LmF1dGgudjEuVXBkYXRlVXNlclJlc3BvbnNlEmIKDUNyZWF0ZVNlc3Npb24SJy5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVTZXNzaW9uUmVxdWVzdBooLmNvZGV2YXVsdC5hdXRoLnYxLkNyZWF0ZVNlc3Npb25SZXNwb25zZRJuChFHZXRTZXNzaW9uQnlUb2tlbhIrLmNvZGV2YXVsdC5hdXRoLnYxLkdldFNlc3Npb25CeVRva2VuUmVxdWVzdBosLmNvZGV2YXVsdC5hdXRoLnYxLkdldFNlc3Npb25CeVRva2VuUmVzcG9uc2USXwoMTGlzdFNlc3Npb25zEiYuY29kZXZhdWx0LmF1dGgudjEuTGlzdFNlc3Npb25zUmVxdWVzdBonLmNvZGV2YXVsdC5hdXRoLnYxLkxpc3RTZXNzaW9uc1Jlc3BvbnNlEmIKDVVwZGF0ZVNlc3Npb24SJy5jb2RldmF1bHQuYXV0aC52MS5VcGRhdGVTZXNzaW9uUmVxdWVzdBooLmNvZGV2YXVsdC5hdXRoLnYxLlVwZGF0ZVNlc3Npb25SZXNwb25zZRJiCg1EZWxldGVTZXNzaW9uEicuY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlU2Vzc2lvblJlcXVlc3QaKC5jb2RldmF1bHQuYXV0aC52MS5EZWxldGVTZXNzaW9uUmVzcG9uc2UScQoSRGVsZXRlVXNlclNlc3Npb25zEiwuY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlVXNlclNlc3Npb25zUmVxdWVzdBotLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZVVzZXJTZXNzaW9uc1Jlc3BvbnNlEnEKEkNyZWF0ZVZlcmlmaWNhdGlvbhIsLmNvZGV2YXVsdC5hdXRoLnYxLkNyZWF0ZVZlcmlmaWNhdGlvblJlcXVlc3QaLS5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVWZXJpZmljYXRpb25SZXNwb25zZRJoCg9HZXRWZXJpZmljYXRpb24SKS5jb2RldmF1bHQuYXV0aC52MS5HZXRWZXJpZmljYXRpb25SZXF1ZXN0GiouY29kZXZhdWx0LmF1dGgudjEuR2V0VmVyaWZpY2F0aW9uUmVzcG9uc2UScQoSRGVsZXRlVmVyaWZpY2F0aW9uEiwuY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlVmVyaWZpY2F0aW9uUmVxdWVzdBotLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZVZlcmlmaWNhdGlvblJlc3BvbnNlEmIKDUNyZWF0ZUFjY291bnQSJy5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVBY2NvdW50UmVxdWVzdBooLmNvZGV2YXVsdC5hdXRoLnYxLkNyZWF0ZUFjY291bnRSZXNwb25zZRJfCgxMaXN0QWNjb3VudHMSJi5jb2RldmF1bHQuYXV0aC52MS5MaXN0QWNjb3VudHNSZXF1ZXN0GicuY29kZXZhdWx0LmF1dGgudjEuTGlzdEFjY291bnRzUmVzcG9uc2USfQoWRmluZEFjY291bnRzQnlQcm92aWRlchIwLmNvZGV2YXVsdC5hdXRoLnYxLkZpbmRBY2NvdW50c0J5UHJvdmlkZXJSZXF1ZXN0GjEuY29kZXZhdWx0LmF1dGgudjEuRmluZEFjY291bnRzQnlQcm92aWRlclJlc3BvbnNlElkKCkdldEFjY291bnQSJC5jb2RldmF1bHQuYXV0aC52MS5HZXRBY2NvdW50UmVxdWVzdBolLmNvZGV2YXVsdC5hdXRoLnYxLkdldEFjY291bnRSZXNwb25zZRJiCg1VcGRhdGVBY2NvdW50EicuY29kZXZhdWx0LmF1dGgudjEuVXBkYXRlQWNjb3VudFJlcXVlc3QaKC5jb2RldmF1bHQuYXV0aC52MS5VcGRhdGVBY2NvdW50UmVzcG9uc2USYgoNRGVsZXRlQWNjb3VudBInLmNvZGV2YXVsdC5hdXRoLnYxLkRlbGV0ZUFjY291bnRSZXF1ZXN0GiguY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlQWNjb3VudFJlc3BvbnNlEmgKD0NyZWF0ZVR3b0ZhY3RvchIpLmNvZGV2YXVsdC5hdXRoLnYxLkNyZWF0ZVR3b0ZhY3RvclJlcXVlc3QaKi5jb2RldmF1bHQuYXV0aC52MS5DcmVhdGVUd29GYWN0b3JSZXNwb25zZRJxChJHZXRUd29GYWN0b3JCeVVzZXISLC5jb2RldmF1bHQuYXV0aC52MS5HZXRUd29GYWN0b3JCeVVzZXJSZXF1ZXN0Gi0uY29kZXZhdWx0LmF1dGgudjEuR2V0VHdvRmFjdG9yQnlVc2VyUmVzcG9uc2USXwoMR2V0VHdvRmFjdG9yEiYuY29kZXZhdWx0LmF1dGgudjEuR2V0VHdvRmFjdG9yUmVxdWVzdBonLmNvZGV2YXVsdC5hdXRoLnYxLkdldFR3b0ZhY3RvclJlc3BvbnNlEmgKD1VwZGF0ZVR3b0ZhY3RvchIpLmNvZGV2YXVsdC5hdXRoLnYxLlVwZGF0ZVR3b0ZhY3RvclJlcXVlc3QaKi5jb2RldmF1bHQuYXV0aC52MS5VcGRhdGVUd29GYWN0b3JSZXNwb25zZRJoCg9EZWxldGVUd29GYWN0b3ISKS5jb2RldmF1bHQuYXV0aC52MS5EZWxldGVUd29GYWN0b3JSZXF1ZXN0GiouY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlVHdvRmFjdG9yUmVzcG9uc2USbgoRUHJvdmlzaW9uRGVtb1VzZXISKy5jb2RldmF1bHQuYXV0aC52MS5Qcm92aXNpb25EZW1vVXNlclJlcXVlc3QaLC5jb2RldmF1bHQuYXV0aC52MS5Qcm92aXNpb25EZW1vVXNlclJlc3BvbnNlEmUKDkRlbGV0ZURlbW9Vc2VyEiguY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlRGVtb1VzZXJSZXF1ZXN0GikuY29kZXZhdWx0LmF1dGgudjEuRGVsZXRlRGVtb1VzZXJSZXNwb25zZRJ0ChNDaGVja0VtYWlsUmF0ZUxpbWl0Ei0uY29kZXZhdWx0LmF1dGgudjEuQ2hlY2tFbWFpbFJhdGVMaW1pdFJlcXVlc3QaLi5jb2RldmF1bHQuYXV0aC52MS5DaGVja0VtYWlsUmF0ZUxpbWl0UmVzcG9uc2VC1AEKFWNvbS5jb2RldmF1bHQuYXV0aC52MUIVQXV0aFN0b3JlU2VydmljZVByb3RvUAFaPmdpdGh1Yi5jb20vVHJvbC9Db2RldmF1bHQvYmFja2VuZC9nZW4vY29kZXZhdWx0L2F1dGgvdjE7YXV0aHYxogIDQ0FYqgIRQ29kZXZhdWx0LkF1dGguVjHKAhFDb2RldmF1bHRcQXV0aFxWMeICHUNvZGV2YXVsdFxBdXRoXFYxXEdQQk1ldGFkYXRh6gITQ29kZXZhdWx0OjpBdXRoOjpWMWIGcHJvdG8z", [file_buf_validate_validate, file_google_protobuf_timestamp]);
 
 /**
  * @generated from message codevault.auth.v1.User
@@ -55,6 +55,18 @@ export type User = Message<"codevault.auth.v1.User"> & {
    * @generated from field: google.protobuf.Timestamp updated_at = 7;
    */
   updatedAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: bool two_factor_enabled = 8;
+   */
+  twoFactorEnabled: boolean;
+
+  /**
+   * Set only for a temporary demo user: when it is deleted.
+   *
+   * @generated from field: google.protobuf.Timestamp demo_expires_at = 9;
+   */
+  demoExpiresAt?: Timestamp | undefined;
 };
 
 /**
@@ -271,6 +283,13 @@ export type CreateUserRequest = Message<"codevault.auth.v1.CreateUserRequest"> &
    * @generated from field: string image = 5;
    */
   image: string;
+
+  /**
+   * Set only when creating a temporary demo user.
+   *
+   * @generated from field: google.protobuf.Timestamp demo_expires_at = 6;
+   */
+  demoExpiresAt?: Timestamp | undefined;
 };
 
 /**
@@ -371,6 +390,11 @@ export type UpdateUserRequest = Message<"codevault.auth.v1.UpdateUserRequest"> &
    * @generated from field: optional string image = 5;
    */
   image?: string | undefined;
+
+  /**
+   * @generated from field: optional bool two_factor_enabled = 6;
+   */
+  twoFactorEnabled?: boolean | undefined;
 };
 
 /**
@@ -922,6 +946,566 @@ export const ListAccountsResponseSchema: GenMessage<ListAccountsResponse> = /*@_
   messageDesc(file_codevault_auth_v1_auth_store_service, 31);
 
 /**
+ * @generated from message codevault.auth.v1.FindAccountsByProviderRequest
+ */
+export type FindAccountsByProviderRequest = Message<"codevault.auth.v1.FindAccountsByProviderRequest"> & {
+  /**
+   * @generated from field: string provider_id = 1;
+   */
+  providerId: string;
+
+  /**
+   * @generated from field: string account_id = 2;
+   */
+  accountId: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.FindAccountsByProviderRequest.
+ * Use `create(FindAccountsByProviderRequestSchema)` to create a new message.
+ */
+export const FindAccountsByProviderRequestSchema: GenMessage<FindAccountsByProviderRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 32);
+
+/**
+ * @generated from message codevault.auth.v1.FindAccountsByProviderResponse
+ */
+export type FindAccountsByProviderResponse = Message<"codevault.auth.v1.FindAccountsByProviderResponse"> & {
+  /**
+   * @generated from field: repeated codevault.auth.v1.Account accounts = 1;
+   */
+  accounts: Account[];
+};
+
+/**
+ * Describes the message codevault.auth.v1.FindAccountsByProviderResponse.
+ * Use `create(FindAccountsByProviderResponseSchema)` to create a new message.
+ */
+export const FindAccountsByProviderResponseSchema: GenMessage<FindAccountsByProviderResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 33);
+
+/**
+ * @generated from message codevault.auth.v1.GetAccountRequest
+ */
+export type GetAccountRequest = Message<"codevault.auth.v1.GetAccountRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetAccountRequest.
+ * Use `create(GetAccountRequestSchema)` to create a new message.
+ */
+export const GetAccountRequestSchema: GenMessage<GetAccountRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 34);
+
+/**
+ * @generated from message codevault.auth.v1.GetAccountResponse
+ */
+export type GetAccountResponse = Message<"codevault.auth.v1.GetAccountResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.Account account = 1;
+   */
+  account?: Account | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetAccountResponse.
+ * Use `create(GetAccountResponseSchema)` to create a new message.
+ */
+export const GetAccountResponseSchema: GenMessage<GetAccountResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 35);
+
+/**
+ * @generated from message codevault.auth.v1.UpdateAccountRequest
+ */
+export type UpdateAccountRequest = Message<"codevault.auth.v1.UpdateAccountRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: optional string access_token = 2;
+   */
+  accessToken?: string | undefined;
+
+  /**
+   * @generated from field: optional string refresh_token = 3;
+   */
+  refreshToken?: string | undefined;
+
+  /**
+   * @generated from field: optional string id_token = 4;
+   */
+  idToken?: string | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp access_token_expires_at = 5;
+   */
+  accessTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp refresh_token_expires_at = 6;
+   */
+  refreshTokenExpiresAt?: Timestamp | undefined;
+
+  /**
+   * @generated from field: optional string scope = 7;
+   */
+  scope?: string | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.UpdateAccountRequest.
+ * Use `create(UpdateAccountRequestSchema)` to create a new message.
+ */
+export const UpdateAccountRequestSchema: GenMessage<UpdateAccountRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 36);
+
+/**
+ * @generated from message codevault.auth.v1.UpdateAccountResponse
+ */
+export type UpdateAccountResponse = Message<"codevault.auth.v1.UpdateAccountResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.Account account = 1;
+   */
+  account?: Account | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.UpdateAccountResponse.
+ * Use `create(UpdateAccountResponseSchema)` to create a new message.
+ */
+export const UpdateAccountResponseSchema: GenMessage<UpdateAccountResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 37);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteAccountRequest
+ */
+export type DeleteAccountRequest = Message<"codevault.auth.v1.DeleteAccountRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteAccountRequest.
+ * Use `create(DeleteAccountRequestSchema)` to create a new message.
+ */
+export const DeleteAccountRequestSchema: GenMessage<DeleteAccountRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 38);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteAccountResponse
+ */
+export type DeleteAccountResponse = Message<"codevault.auth.v1.DeleteAccountResponse"> & {
+  /**
+   * Number of accounts removed (0 or 1).
+   *
+   * @generated from field: int64 deleted = 1;
+   */
+  deleted: bigint;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteAccountResponse.
+ * Use `create(DeleteAccountResponseSchema)` to create a new message.
+ */
+export const DeleteAccountResponseSchema: GenMessage<DeleteAccountResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 39);
+
+/**
+ * TwoFactor holds a user's TOTP secret and backup codes, both encrypted by
+ * Better Auth. Only the frontend's auth adapter may read them.
+ *
+ * @generated from message codevault.auth.v1.TwoFactor
+ */
+export type TwoFactor = Message<"codevault.auth.v1.TwoFactor"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string secret = 3;
+   */
+  secret: string;
+
+  /**
+   * @generated from field: string backup_codes = 4;
+   */
+  backupCodes: string;
+
+  /**
+   * @generated from field: bool verified = 5;
+   */
+  verified: boolean;
+
+  /**
+   * @generated from field: int32 failed_verification_count = 6;
+   */
+  failedVerificationCount: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp locked_until = 7;
+   */
+  lockedUntil?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.TwoFactor.
+ * Use `create(TwoFactorSchema)` to create a new message.
+ */
+export const TwoFactorSchema: GenMessage<TwoFactor> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 40);
+
+/**
+ * @generated from message codevault.auth.v1.CreateTwoFactorRequest
+ */
+export type CreateTwoFactorRequest = Message<"codevault.auth.v1.CreateTwoFactorRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string secret = 3;
+   */
+  secret: string;
+
+  /**
+   * @generated from field: string backup_codes = 4;
+   */
+  backupCodes: string;
+
+  /**
+   * @generated from field: bool verified = 5;
+   */
+  verified: boolean;
+};
+
+/**
+ * Describes the message codevault.auth.v1.CreateTwoFactorRequest.
+ * Use `create(CreateTwoFactorRequestSchema)` to create a new message.
+ */
+export const CreateTwoFactorRequestSchema: GenMessage<CreateTwoFactorRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 41);
+
+/**
+ * @generated from message codevault.auth.v1.CreateTwoFactorResponse
+ */
+export type CreateTwoFactorResponse = Message<"codevault.auth.v1.CreateTwoFactorResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactor two_factor = 1;
+   */
+  twoFactor?: TwoFactor | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.CreateTwoFactorResponse.
+ * Use `create(CreateTwoFactorResponseSchema)` to create a new message.
+ */
+export const CreateTwoFactorResponseSchema: GenMessage<CreateTwoFactorResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 42);
+
+/**
+ * @generated from message codevault.auth.v1.GetTwoFactorByUserRequest
+ */
+export type GetTwoFactorByUserRequest = Message<"codevault.auth.v1.GetTwoFactorByUserRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetTwoFactorByUserRequest.
+ * Use `create(GetTwoFactorByUserRequestSchema)` to create a new message.
+ */
+export const GetTwoFactorByUserRequestSchema: GenMessage<GetTwoFactorByUserRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 43);
+
+/**
+ * @generated from message codevault.auth.v1.GetTwoFactorByUserResponse
+ */
+export type GetTwoFactorByUserResponse = Message<"codevault.auth.v1.GetTwoFactorByUserResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactor two_factor = 1;
+   */
+  twoFactor?: TwoFactor | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetTwoFactorByUserResponse.
+ * Use `create(GetTwoFactorByUserResponseSchema)` to create a new message.
+ */
+export const GetTwoFactorByUserResponseSchema: GenMessage<GetTwoFactorByUserResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 44);
+
+/**
+ * TwoFactorGuard narrows a lookup or update to a row in an expected state;
+ * unset fields do not constrain.
+ *
+ * @generated from message codevault.auth.v1.TwoFactorGuard
+ */
+export type TwoFactorGuard = Message<"codevault.auth.v1.TwoFactorGuard"> & {
+  /**
+   * @generated from field: optional string backup_codes = 1;
+   */
+  backupCodes?: string | undefined;
+
+  /**
+   * @generated from field: optional int32 min_failed_verification_count = 2;
+   */
+  minFailedVerificationCount?: number | undefined;
+
+  /**
+   * Matches rows locked until at most this time.
+   *
+   * @generated from field: google.protobuf.Timestamp locked_until_not_after = 3;
+   */
+  lockedUntilNotAfter?: Timestamp | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.TwoFactorGuard.
+ * Use `create(TwoFactorGuardSchema)` to create a new message.
+ */
+export const TwoFactorGuardSchema: GenMessage<TwoFactorGuard> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 45);
+
+/**
+ * @generated from message codevault.auth.v1.GetTwoFactorRequest
+ */
+export type GetTwoFactorRequest = Message<"codevault.auth.v1.GetTwoFactorRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactorGuard guard = 2;
+   */
+  guard?: TwoFactorGuard | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetTwoFactorRequest.
+ * Use `create(GetTwoFactorRequestSchema)` to create a new message.
+ */
+export const GetTwoFactorRequestSchema: GenMessage<GetTwoFactorRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 46);
+
+/**
+ * @generated from message codevault.auth.v1.GetTwoFactorResponse
+ */
+export type GetTwoFactorResponse = Message<"codevault.auth.v1.GetTwoFactorResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactor two_factor = 1;
+   */
+  twoFactor?: TwoFactor | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.GetTwoFactorResponse.
+ * Use `create(GetTwoFactorResponseSchema)` to create a new message.
+ */
+export const GetTwoFactorResponseSchema: GenMessage<GetTwoFactorResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 47);
+
+/**
+ * @generated from message codevault.auth.v1.UpdateTwoFactorRequest
+ */
+export type UpdateTwoFactorRequest = Message<"codevault.auth.v1.UpdateTwoFactorRequest"> & {
+  /**
+   * @generated from field: string id = 1;
+   */
+  id: string;
+
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactorGuard guard = 2;
+   */
+  guard?: TwoFactorGuard | undefined;
+
+  /**
+   * @generated from field: optional string secret = 3;
+   */
+  secret?: string | undefined;
+
+  /**
+   * @generated from field: optional string backup_codes = 4;
+   */
+  backupCodes?: string | undefined;
+
+  /**
+   * @generated from field: optional bool verified = 5;
+   */
+  verified?: boolean | undefined;
+
+  /**
+   * Replaces the counter before the increment is added.
+   *
+   * @generated from field: optional int32 failed_verification_count = 6;
+   */
+  failedVerificationCount?: number | undefined;
+
+  /**
+   * @generated from field: int32 failed_verification_increment = 7;
+   */
+  failedVerificationIncrement: number;
+
+  /**
+   * @generated from field: google.protobuf.Timestamp locked_until = 8;
+   */
+  lockedUntil?: Timestamp | undefined;
+
+  /**
+   * Clears locked_until; wins over locked_until.
+   *
+   * @generated from field: bool clear_locked_until = 9;
+   */
+  clearLockedUntil: boolean;
+};
+
+/**
+ * Describes the message codevault.auth.v1.UpdateTwoFactorRequest.
+ * Use `create(UpdateTwoFactorRequestSchema)` to create a new message.
+ */
+export const UpdateTwoFactorRequestSchema: GenMessage<UpdateTwoFactorRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 48);
+
+/**
+ * @generated from message codevault.auth.v1.UpdateTwoFactorResponse
+ */
+export type UpdateTwoFactorResponse = Message<"codevault.auth.v1.UpdateTwoFactorResponse"> & {
+  /**
+   * @generated from field: codevault.auth.v1.TwoFactor two_factor = 1;
+   */
+  twoFactor?: TwoFactor | undefined;
+};
+
+/**
+ * Describes the message codevault.auth.v1.UpdateTwoFactorResponse.
+ * Use `create(UpdateTwoFactorResponseSchema)` to create a new message.
+ */
+export const UpdateTwoFactorResponseSchema: GenMessage<UpdateTwoFactorResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 49);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteTwoFactorRequest
+ */
+export type DeleteTwoFactorRequest = Message<"codevault.auth.v1.DeleteTwoFactorRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteTwoFactorRequest.
+ * Use `create(DeleteTwoFactorRequestSchema)` to create a new message.
+ */
+export const DeleteTwoFactorRequestSchema: GenMessage<DeleteTwoFactorRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 50);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteTwoFactorResponse
+ */
+export type DeleteTwoFactorResponse = Message<"codevault.auth.v1.DeleteTwoFactorResponse"> & {
+  /**
+   * @generated from field: int64 deleted = 1;
+   */
+  deleted: bigint;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteTwoFactorResponse.
+ * Use `create(DeleteTwoFactorResponseSchema)` to create a new message.
+ */
+export const DeleteTwoFactorResponseSchema: GenMessage<DeleteTwoFactorResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 51);
+
+/**
+ * @generated from message codevault.auth.v1.ProvisionDemoUserRequest
+ */
+export type ProvisionDemoUserRequest = Message<"codevault.auth.v1.ProvisionDemoUserRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.ProvisionDemoUserRequest.
+ * Use `create(ProvisionDemoUserRequestSchema)` to create a new message.
+ */
+export const ProvisionDemoUserRequestSchema: GenMessage<ProvisionDemoUserRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 52);
+
+/**
+ * @generated from message codevault.auth.v1.ProvisionDemoUserResponse
+ */
+export type ProvisionDemoUserResponse = Message<"codevault.auth.v1.ProvisionDemoUserResponse"> & {
+};
+
+/**
+ * Describes the message codevault.auth.v1.ProvisionDemoUserResponse.
+ * Use `create(ProvisionDemoUserResponseSchema)` to create a new message.
+ */
+export const ProvisionDemoUserResponseSchema: GenMessage<ProvisionDemoUserResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 53);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteDemoUserRequest
+ */
+export type DeleteDemoUserRequest = Message<"codevault.auth.v1.DeleteDemoUserRequest"> & {
+  /**
+   * @generated from field: string user_id = 1;
+   */
+  userId: string;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteDemoUserRequest.
+ * Use `create(DeleteDemoUserRequestSchema)` to create a new message.
+ */
+export const DeleteDemoUserRequestSchema: GenMessage<DeleteDemoUserRequest> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 54);
+
+/**
+ * @generated from message codevault.auth.v1.DeleteDemoUserResponse
+ */
+export type DeleteDemoUserResponse = Message<"codevault.auth.v1.DeleteDemoUserResponse"> & {
+  /**
+   * Number of users removed (0 or 1).
+   *
+   * @generated from field: int64 deleted = 1;
+   */
+  deleted: bigint;
+};
+
+/**
+ * Describes the message codevault.auth.v1.DeleteDemoUserResponse.
+ * Use `create(DeleteDemoUserResponseSchema)` to create a new message.
+ */
+export const DeleteDemoUserResponseSchema: GenMessage<DeleteDemoUserResponse> = /*@__PURE__*/
+  messageDesc(file_codevault_auth_v1_auth_store_service, 55);
+
+/**
  * @generated from message codevault.auth.v1.CheckEmailRateLimitRequest
  */
 export type CheckEmailRateLimitRequest = Message<"codevault.auth.v1.CheckEmailRateLimitRequest"> & {
@@ -936,7 +1520,7 @@ export type CheckEmailRateLimitRequest = Message<"codevault.auth.v1.CheckEmailRa
  * Use `create(CheckEmailRateLimitRequestSchema)` to create a new message.
  */
 export const CheckEmailRateLimitRequestSchema: GenMessage<CheckEmailRateLimitRequest> = /*@__PURE__*/
-  messageDesc(file_codevault_auth_v1_auth_store_service, 32);
+  messageDesc(file_codevault_auth_v1_auth_store_service, 56);
 
 /**
  * @generated from message codevault.auth.v1.CheckEmailRateLimitResponse
@@ -953,7 +1537,7 @@ export type CheckEmailRateLimitResponse = Message<"codevault.auth.v1.CheckEmailR
  * Use `create(CheckEmailRateLimitResponseSchema)` to create a new message.
  */
 export const CheckEmailRateLimitResponseSchema: GenMessage<CheckEmailRateLimitResponse> = /*@__PURE__*/
-  messageDesc(file_codevault_auth_v1_auth_store_service, 33);
+  messageDesc(file_codevault_auth_v1_auth_store_service, 57);
 
 /**
  * AuthStoreService is the storage behind the frontend's Better Auth adapter.
@@ -1105,6 +1689,123 @@ export const AuthStoreService: GenService<{
     methodKind: "unary";
     input: typeof ListAccountsRequestSchema;
     output: typeof ListAccountsResponseSchema;
+  },
+  /**
+   * FindAccountsByProvider returns at most two accounts for a provider and
+   * provider account id (two means the data is inconsistent).
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.FindAccountsByProvider
+   */
+  findAccountsByProvider: {
+    methodKind: "unary";
+    input: typeof FindAccountsByProviderRequestSchema;
+    output: typeof FindAccountsByProviderResponseSchema;
+  },
+  /**
+   * GetAccount returns an account by id. NOT_FOUND otherwise.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.GetAccount
+   */
+  getAccount: {
+    methodKind: "unary";
+    input: typeof GetAccountRequestSchema;
+    output: typeof GetAccountResponseSchema;
+  },
+  /**
+   * UpdateAccount changes the set fields of an account. NOT_FOUND if unknown.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.UpdateAccount
+   */
+  updateAccount: {
+    methodKind: "unary";
+    input: typeof UpdateAccountRequestSchema;
+    output: typeof UpdateAccountResponseSchema;
+  },
+  /**
+   * DeleteAccount unlinks an account by id. Unknown accounts are not an error.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.DeleteAccount
+   */
+  deleteAccount: {
+    methodKind: "unary";
+    input: typeof DeleteAccountRequestSchema;
+    output: typeof DeleteAccountResponseSchema;
+  },
+  /**
+   * CreateTwoFactor stores a user's TOTP secret and backup codes.
+   * NOT_FOUND if user_id is unknown, ALREADY_EXISTS if the id is taken.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.CreateTwoFactor
+   */
+  createTwoFactor: {
+    methodKind: "unary";
+    input: typeof CreateTwoFactorRequestSchema;
+    output: typeof CreateTwoFactorResponseSchema;
+  },
+  /**
+   * GetTwoFactorByUser returns a user's two-factor row. NOT_FOUND otherwise.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.GetTwoFactorByUser
+   */
+  getTwoFactorByUser: {
+    methodKind: "unary";
+    input: typeof GetTwoFactorByUserRequestSchema;
+    output: typeof GetTwoFactorByUserResponseSchema;
+  },
+  /**
+   * GetTwoFactor returns a two-factor row by id, optionally only when the
+   * guards hold. NOT_FOUND otherwise.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.GetTwoFactor
+   */
+  getTwoFactor: {
+    methodKind: "unary";
+    input: typeof GetTwoFactorRequestSchema;
+    output: typeof GetTwoFactorResponseSchema;
+  },
+  /**
+   * UpdateTwoFactor changes a two-factor row in one statement, only when the
+   * guards hold, so counters and backup codes change atomically. NOT_FOUND
+   * when the row is unknown or a guard fails.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.UpdateTwoFactor
+   */
+  updateTwoFactor: {
+    methodKind: "unary";
+    input: typeof UpdateTwoFactorRequestSchema;
+    output: typeof UpdateTwoFactorResponseSchema;
+  },
+  /**
+   * DeleteTwoFactor removes a user's two-factor rows.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.DeleteTwoFactor
+   */
+  deleteTwoFactor: {
+    methodKind: "unary";
+    input: typeof DeleteTwoFactorRequestSchema;
+    output: typeof DeleteTwoFactorResponseSchema;
+  },
+  /**
+   * ProvisionDemoUser gives a fresh demo user its starting wallet credit and
+   * welcome ticket. Does nothing for a real user or one already provisioned.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.ProvisionDemoUser
+   */
+  provisionDemoUser: {
+    methodKind: "unary";
+    input: typeof ProvisionDemoUserRequestSchema;
+    output: typeof ProvisionDemoUserResponseSchema;
+  },
+  /**
+   * DeleteDemoUser releases a demo user's keys and deletes the user. Does
+   * nothing for a real user.
+   *
+   * @generated from rpc codevault.auth.v1.AuthStoreService.DeleteDemoUser
+   */
+  deleteDemoUser: {
+    methodKind: "unary";
+    input: typeof DeleteDemoUserRequestSchema;
+    output: typeof DeleteDemoUserResponseSchema;
   },
   /**
    * CheckEmailRateLimit counts one magic-link request for the address (and the

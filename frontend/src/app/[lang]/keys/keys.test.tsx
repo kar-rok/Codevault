@@ -31,9 +31,14 @@ describe("guest key page", () => {
 			method: "paypal",
 			email: "g@example.com",
 			subtotalCents: 1000,
+			discountCents: 0,
+			discountCode: "",
 			feeCents: 0,
 			totalCents: 1000,
 			createdAt: "2026-12-02T10:00:00.000Z",
+			paidAt: null,
+			declineReason: null,
+			paymentIntentId: "",
 			items: [],
 			keys: [
 				{
@@ -43,6 +48,10 @@ describe("guest key page", () => {
 					unitCents: 1000,
 					state: "unrevealed",
 					code: "",
+					refundCents: 0,
+					refundTo: "none",
+					refundOwed: false,
+					imageKey: null,
 				},
 				{
 					id: "k2",
@@ -51,6 +60,10 @@ describe("guest key page", () => {
 					unitCents: 500,
 					state: "revealed",
 					code: "ABC-123",
+					refundCents: 0,
+					refundTo: "none",
+					refundOwed: false,
+					imageKey: null,
 				},
 			],
 		};

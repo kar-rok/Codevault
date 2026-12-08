@@ -15,10 +15,22 @@ export function fakeStore() {
 	const sessions = new Map<string, Rec>();
 	const verifications = new Map<string, Rec>();
 	const accounts = new Map<string, Rec>();
+	const twoFactors = new Map<string, Rec>();
+	const guardHolds = (row: Rec, guard: Rec = {}) =>
+		(guard.backupCodes === undefined ||
+			row.backupCodes === guard.backupCodes) &&
+		(guard.minFailedVerificationCount === undefined ||
+			Number(row.failedVerificationCount ?? 0) >=
+				Number(guard.minFailedVerificationCount)) &&
+		(guard.lockedUntilNotAfter === undefined ||
+			(row.lockedUntil !== undefined &&
+				timestampDate(row.lockedUntil as never) <=
+					timestampDate(guard.lockedUntilNotAfter as never)));
 	const live = (r: Rec) => timestampDate(r.expiresAt as never) > new Date();
 	const store = {
 		createUser: vi.fn(async (r: Rec) => {
 			const user = {
+				twoFactorEnabled: false,
 				...r,
 				email: String(r.email).toLowerCase(),
 				createdAt: now(),
@@ -126,6 +138,76 @@ export function fakeStore() {
 		listAccounts: vi.fn(async ({ userId }: Rec) => ({
 			accounts: [...accounts.values()].filter((a) => a.userId === userId),
 		})),
+		findAccountsByProvider: vi.fn(async ({ providerId, accountId }: Rec) => ({
+			accounts: [...accounts.values()]
+				.filter((a) => a.providerId === providerId && a.accountId === accountId)
+				.slice(0, 2),
+		})),
+		getAccount: vi.fn(async ({ id }: Rec) => {
+			const account = accounts.get(String(id));
+			if (!account) throw notFound();
+			return { account };
+		}),
+		updateAccount: vi.fn(async (r: Rec) => {
+			const account = accounts.get(String(r.id));
+			if (!account) throw notFound();
+			for (const [k, v] of Object.entries(r))
+				if (v !== undefined) account[k] = v;
+			return { account };
+		}),
+		deleteAccount: vi.fn(async ({ id }: Rec) => ({
+			deleted: BigInt(accounts.delete(String(id)) ? 1 : 0),
+		})),
+		createTwoFactor: vi.fn(async (r: Rec) => {
+			if (!users.has(String(r.userId))) throw notFound();
+			const twoFactor = { failedVerificationCount: 0, ...r };
+			twoFactors.set(String(r.id), twoFactor);
+			return { twoFactor };
+		}),
+		getTwoFactorByUser: vi.fn(async ({ userId }: Rec) => {
+			const twoFactor = [...twoFactors.values()].find(
+				(t) => t.userId === userId,
+			);
+			if (!twoFactor) throw notFound();
+			return { twoFactor };
+		}),
+		getTwoFactor: vi.fn(async ({ id, guard }: Rec) => {
+			const twoFactor = twoFactors.get(String(id));
+			if (!twoFactor || !guardHolds(twoFactor, guard as Rec)) throw notFound();
+			return { twoFactor };
+		}),
+		updateTwoFactor: vi.fn(async (r: Rec) => {
+			const twoFactor = twoFactors.get(String(r.id));
+			if (!twoFactor || !guardHolds(twoFactor, r.guard as Rec))
+				throw notFound();
+			for (const k of ["secret", "backupCodes", "verified", "lockedUntil"])
+				if (r[k] !== undefined) twoFactor[k] = r[k];
+			if (r.clearLockedUntil) delete twoFactor.lockedUntil;
+			if (r.failedVerificationCount !== undefined)
+				twoFactor.failedVerificationCount = r.failedVerificationCount;
+			twoFactor.failedVerificationCount =
+				Number(twoFactor.failedVerificationCount ?? 0) +
+				Number(r.failedVerificationIncrement ?? 0);
+			return { twoFactor };
+		}),
+		deleteTwoFactor: vi.fn(async ({ userId }: Rec) => {
+			let deleted = BigInt(0);
+			for (const [id, t] of twoFactors)
+				if (t.userId === userId) {
+					twoFactors.delete(id);
+					deleted++;
+				}
+			return { deleted };
+		}),
+		provisionDemoUser: vi.fn(async (_r: Rec) => ({})),
+		deleteDemoUser: vi.fn(async ({ userId }: Rec) => {
+			const user = users.get(String(userId));
+			if (!user?.demoExpiresAt) return { deleted: BigInt(0) };
+			users.delete(String(userId));
+			for (const [id, s] of sessions)
+				if (s.userId === userId) sessions.delete(id);
+			return { deleted: BigInt(1) };
+		}),
 		checkEmailRateLimit: vi.fn(async (_req: Rec, _opts?: unknown) => ({
 			allowed: true,
 		})),
@@ -136,5 +218,7 @@ export function fakeStore() {
 		sessions,
 		verifications,
 		users,
+		accounts,
+		twoFactors,
 	};
 }
