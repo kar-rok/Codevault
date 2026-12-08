@@ -24,7 +24,7 @@ const elden: ProductView = {
 	name: "Elden Ring",
 	type: "digital_key",
 	platform: "steam",
-	imageUrl: null,
+	imageKey: null,
 	original: "€59.99",
 	final: "€29.99",
 	discountPercent: 50,

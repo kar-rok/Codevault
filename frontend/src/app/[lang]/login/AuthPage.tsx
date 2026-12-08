@@ -1,7 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
-import { authEnv } from "@/lib/auth/auth-env";
+import { authEnv, enabledProviders } from "@/lib/auth/auth-env";
 import { safeNext } from "@/lib/auth/next-path";
 import { getSession } from "@/lib/auth/session";
 
@@ -23,8 +23,10 @@ export async function AuthPage({
 	const next = first(search.next);
 	if (await getSession()) redirect(safeNext(lang, next));
 	const raw = first(search.error);
-	const error = raw === "email" || raw === "link" ? raw : undefined;
+	const error =
+		raw === "email" || raw === "link" || raw === "oauth" ? raw : undefined;
 	const dict = await getDictionary(lang);
+	const env = authEnv(process.env);
 	return (
 		<main className="flex flex-1 items-center bg-bg-1 page-x py-12">
 			<LoginForm
@@ -33,7 +35,8 @@ export async function AuthPage({
 				mode={mode}
 				next={next ? safeNext(lang, next) : undefined}
 				error={error}
-				turnstileSiteKey={authEnv(process.env).turnstileSiteKey}
+				turnstileSiteKey={env.turnstileSiteKey}
+				providers={enabledProviders(env)}
 			/>
 		</main>
 	);

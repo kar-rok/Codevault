@@ -8,19 +8,12 @@ func TestFeeCents(t *testing.T) {
 		subtotal int32
 		want     int32
 	}{
-		{"card", 1000, 70},
-		{"apple", 1000, 70},
-		{"google", 1000, 70},
-		{"paypal", 1000, 85},
+		{"stripe", 1000, 70},
+		{"stripe", 10000, 430},
 		{"bank-swedbank", 1000, 49},
 		{"bank-seb", 1000, 49},
 		{"bank-luminor", 1000, 49},
-		{"crypto", 1000, 10},
-		{"crypto", 1050, 11},
 		{"wallet", 1000, 0},
-		{"card", 10000, 430},
-		{"paypal", 10000, 535},
-		{"crypto", 10000, 100},
 	}
 	for _, c := range cases {
 		got, ok := FeeCents(c.method, c.subtotal)
@@ -28,7 +21,9 @@ func TestFeeCents(t *testing.T) {
 			t.Errorf("FeeCents(%s, %d) = %d, %v; want %d", c.method, c.subtotal, got, ok, c.want)
 		}
 	}
-	if _, ok := FeeCents("cash", 1000); ok {
-		t.Error("unknown method accepted")
+	for _, removed := range []Method{"cash", "card", "crypto", "paypal", "apple", "google"} {
+		if _, ok := FeeCents(removed, 1000); ok {
+			t.Errorf("method %q accepted", removed)
+		}
 	}
 }

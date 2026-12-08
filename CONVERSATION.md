@@ -638,3 +638,114 @@ A fresh reviewer checked these commits and found nothing serious. Applied:
 - `/change-password` and `/update-session` are now blocked too.
 - The docs no longer say the env check fails at startup: it runs on the first request that touches auth.
 - Documented two accepted limits. One IP can use up the 10-a-month cap within an hour (the demo account still works after that). Opening an older magic link while signed in as demo keeps the demo's browser-session cookie.
+
+## User
+
+what's next? → can we do R2 + sharp + IGDB and account (also: mobile responsiveness / UX testing and fixing problems, any dead links, 404, bad accessing) + Stripe as different agents and merge into one unit?
+
+## Claude
+
+Agreed: one issue (#38), one branch (`feat/ISSUE-38`), one PR. Each stream got its own spec, approved separately, and its own plan. Agents build A, B and C in parallel worktrees; the UX pass (D) runs last on the merged branch.
+
+- **A, assets** (`2026-12-07-assets-r2-sharp-igdb`):
+  - IGDB covers in R2 (MinIO in dev);
+  - avatar upload through sharp on the Next.js server;
+  - a one-off Go import that rewrites a marked seed block;
+  - `image_url` → `image_key` (migration 0007, signed off);
+  - the brand strip shows text tiles.
+- **B, account panel** (`2026-12-07-account-panel`):
+  - every demo sign-in gets its own temporary user, so the demo is a private sandbox that resets on re-login;
+  - real accounts get: a persistent wallet ledger, redeem codes, 2% cashback (Bonus folds into it), support tickets with a mock reply, GitHub/Google sign-in, and TOTP 2FA with a real challenge on magic link and OAuth;
+  - migration 0008, signed off.
+- **C, Stripe + checkout** (`2026-12-07-stripe-checkout`):
+  - Payment Element embedded in test mode (card, Apple/Google Pay, PayPal, Revolut Pay);
+  - Swedbank, SEB and Luminor stay as mock banks, since Stripe has no Baltic bank links;
+  - wallet payment and Stripe top-ups;
+  - returns refund to the wallet, minus that key's cashback;
+  - an automatic Stripe refund when a paid order can't get its keys;
+  - webhook events recorded in the same transaction as their effect;
+  - purchase emails claimed once;
+  - migration 0009, signed off.
+
+No real keys exist yet: MinIO, recorded IGDB responses and stripe-mock stand in. Builder checks on each spec caught several Better Auth 1.7.29 and Stripe details (the 2FA plugin only challenges password sign-ins, the GitHub auto-link rule, the adapter where-shapes, PaymentIntent retry semantics, settle conflicts), all folded into the specs.
+
+## User
+
+(Streams A, B, C built by agents; review the merged branch.) → mock banks: a) only wallet and Stripe orders earn cashback or get return refunds.
+
+## Claude
+
+Streams A, B and C were merged into `feat/ISSUE-38`. The full integration run passed: 242 tests. A review of the merged branch found six issues, now fixed with tests:
+- An ID-token social sign-in skipped the 2FA challenge. It is now refused.
+- A key return could pay back more than was paid. The refund is now the price less its cashback rounded up (`ReturnRefundCents`).
+- A repeated Stripe refund now counts `charge_already_refunded` as success.
+- Demo visitors can pay by bank again.
+- Deleting a demo user could deadlock. It now locks orders before the user.
+- Per your choice: mock-bank orders move no wallet money. Only wallet and Stripe orders earn cashback or return refunds.
+
+## User
+
+D) access control, performance, accessibility, mobile, use lighthouse for that → a (one-off audit) → Yep → a) and a) → yep sign off and go
+
+## Claude
+
+Stream D spec: `docs/superpowers/specs/2026-12-07-ux-audit-design.md`. It covers:
+- an isolated audit stack on its own ports;
+- an access-control inventory with a test per rule;
+- a dead-link crawl;
+- Lighthouse on 8 pages, mobile and desktop (Accessibility 100, Best practices ≥ 95, SEO ≥ 95, Performance ≥ 90 mobile / ≥ 95 desktop);
+- Playwright mobile checks at 360, 390 and 768 px;
+- axe in vitest;
+- `bun run audit` to rerun all of it.
+
+Your decisions:
+- Lighthouse misses caused only by fake Stripe/Turnstile keys are accepted and recorded.
+- Guest card returns refund the card through a Stripe partial refund. The refund id is recorded once (migration 0010 `keys.stripe_refund_id`, signed off), and a refund still owed can be retried safely.
+- The return dialog now says what actually comes back.
+
+Plan: `docs/superpowers/plans/2026-12-07-ux-audit.md`. One agent is building it on the branch.
+
+## User
+
+placeholder links should be gone entirely → fix buf breaking directly in the CI, no exceptions → Software & GTA should have stuff in there → Turnstile when getting the product too → check all TODOs → 1-8 + 9 and 11 → sign off 0011, once per buyer email, real sample orders → approved → go
+
+## Claude
+
+After stream D:
+- Placeholder nav, footer and genre links were removed entirely.
+- CI now runs `buf breaking` (WIRE_JSON) against the target branch on every PR.
+- The seed stocks the GTA and Software categories.
+
+Stream E (TODO sweep), spec `docs/superpowers/specs/2026-12-08-todo-sweep-design.md` and plan `docs/superpowers/plans/2026-12-08-todo-sweep.md`, built by one agent:
+- The account menu shows the real wallet balance, and the account pages show real orders and keys. Each new demo user gets 3 sample orders.
+- Turnstile is checked on the server before the order-complete page shows keys (signed `cv_human` cookie, one order).
+- Discount codes (migration 0011, signed off) can be used once per buyer email. The backend re-checks them when the order is created and when it is paid. Refunds never exceed what was paid.
+- "Bought together" picks come from real orders.
+- Signed-in carts are stored in Postgres (3-day expiry), not in server memory.
+- Purchase emails are sent through Resend.
+
+Only `TODO(wishlist)` remains. All suites pass, as do `buf breaking` and `bun run audit`.
+
+## User
+
+everything works, other than details on orders → migration 0012, make search and reset work → approved; search input sanitized; list the specs on issue #38 → what env keys are needed / added since prod → Stripe webhook, OAuth and Twitch redirects → fetch IGDB server-side when products are seeded on prod → migration 0013 → merge into dev then prod, auto deploy, re-seed on first launch → auto re-seed on seed change, but note it's a mock environment; real prod databases must never be touched like that
+
+## Claude
+
+Stream F (order details), spec `docs/superpowers/specs/2026-12-08-order-details-design.md`:
+- `/account/orders/[orderId]` shows products with delivery status, payment status, reason, method and date, and the order summary.
+- Order search (sanitized `?q=`) and Reset filters work.
+- Migration 0012 adds `paid_at` and `decline_reason`.
+
+Stream G (IGDB backfill), spec `docs/superpowers/specs/2026-12-08-igdb-backfill-design.md`:
+- The backend fills cover, summary, release date, publisher and developers for unchecked games in the background on start, when the Twitch and R2 keys are set.
+- Migration 0013 adds `igdb_checked_at`. The hand-run import tool was removed.
+
+Stream H (mock re-seed), spec `docs/superpowers/specs/2026-12-08-mock-reseed-design.md`:
+- When `seed.sql` changes, the backend drops the schema, re-migrates and re-seeds.
+- Migration 0014 adds `seed_state`.
+- It is on by default only with `APP_ENV=production`, and `MOCK_RESEED_ON_SEED_CHANGE=false` turns it off.
+- It is skipped when the role doesn't own schema `public`.
+- It is labelled mock-only in the code, the log line, `docs/deploy.md` and `.env.example`.
+
+The env keys added since the last prod deploy were listed. The issue lists every stream's spec and plan.

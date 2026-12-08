@@ -16,6 +16,9 @@ const REQUIRED_IN_PRODUCTION = [
 	"EMAIL_FROM",
 ] as const;
 
+export type OAuthKeys = { clientId: string; clientSecret: string };
+export type OAuthProvider = "github" | "google";
+
 export type AuthEnv = {
 	production: boolean;
 	secret: string;
@@ -24,6 +27,8 @@ export type AuthEnv = {
 	turnstileSecretKey: string;
 	resendApiKey?: string;
 	emailFrom: string;
+	github?: OAuthKeys;
+	google?: OAuthKeys;
 };
 
 export function authEnv(env: NodeJS.ProcessEnv): AuthEnv {
@@ -37,7 +42,22 @@ export function authEnv(env: NodeJS.ProcessEnv): AuthEnv {
 		turnstileSecretKey: env.TURNSTILE_SECRET_KEY || DEV_TURNSTILE_SECRET_KEY,
 		resendApiKey: env.RESEND_API_KEY || undefined,
 		emailFrom: env.EMAIL_FROM || "Codevault <onboarding@resend.dev>",
+		github: oauthKeys(env.GITHUB_CLIENT_ID, env.GITHUB_CLIENT_SECRET),
+		google: oauthKeys(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET),
 	};
+}
+
+// A provider is on only with both keys, so a missing pair hides its button
+// instead of failing startup.
+function oauthKeys(
+	clientId: string | undefined,
+	clientSecret: string | undefined,
+): OAuthKeys | undefined {
+	return clientId && clientSecret ? { clientId, clientSecret } : undefined;
+}
+
+export function enabledProviders(env: AuthEnv): OAuthProvider[] {
+	return (["github", "google"] as const).filter((p) => env[p]);
 }
 
 function requireProductionEnv(env: NodeJS.ProcessEnv) {

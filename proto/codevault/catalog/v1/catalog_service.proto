@@ -37,15 +37,13 @@ enum Platform {
 
 // Product is a product card. Prices are EUR cents.
 message Product {
-  reserved 1;
-  reserved "slug_id";
+  reserved 1, 5;
+  reserved "slug_id", "image_url";
   // Public readable product id, e.g. "elden-ring-pc-steam-key-global".
   string slug = 11;
   string name = 2;
   ProductType type = 3;
   Platform platform = 4;
-  // Empty when the product has no image yet.
-  string image_url = 5;
   int32 original_cents = 6;
   // Price after the best active global sale.
   int32 final_cents = 7;
@@ -59,6 +57,8 @@ message Product {
   repeated string keywords = 12;
   // Whether any offer has a free key. Only filled by ListProducts and GetProduct.
   bool in_stock = 13;
+  // Object-storage key of the cover, e.g. "covers/elden-ring.webp". Empty when there is none.
+  string image_key = 14;
 }
 
 // LandingRow is one curated landing collection.
@@ -71,9 +71,12 @@ message LandingRow {
 
 // Brand is a category shown as an eGift brand tile.
 message Brand {
+  reserved 3;
+  reserved "image_url";
   string slug = 1;
   string title = 2;
-  string image_url = 3;
+  // Object-storage key of the logo. Empty when the tile shows the title as text.
+  string image_key = 4;
 }
 
 // Category identifies a category page.

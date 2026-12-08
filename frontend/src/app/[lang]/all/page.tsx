@@ -55,6 +55,7 @@ export default async function SearchPage({
 									labels={dict.card}
 									platformLabel={dict.platforms[product.platform]}
 									href={productHref(lang, product.slug)}
+									headingLevel={2}
 								/>
 							</li>
 						))}

@@ -1,14 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { CatalogSource } from "@/lib/catalog/types";
 import { product, productPage } from "../../../test/catalog-fixtures";
 import { inspiredPicks } from "./inspired";
-import type { PastOrder } from "./picks";
-
-const order = (slugs: string[]) =>
-	({
-		status: "fulfilled",
-		lines: slugs.map((slug) => ({ slug })),
-	}) as PastOrder;
 
 const catalog = {
 	getProduct: async (slug: string) =>
@@ -32,22 +25,32 @@ const catalog = {
 } as unknown as CatalogSource;
 
 const slugs = (ps: { slug: string }[]) => ps.map((p) => p.slug);
+const ranked = (result: string[]) => vi.fn(async () => result);
 
 describe("inspiredPicks", () => {
-	it("bought-together first, then recommended, max 3, no cart items", async () => {
-		const picks = await inspiredPicks(["cart"], "LT", catalog, [
-			order(["cart", "bt"]),
-		]);
-		expect(slugs(picks)).toEqual(["bt", "r1", "r2"]);
+	it("inspiredPicks uses the backend ranking and survives a backend error", async () => {
+		const together = ranked(["bt"]);
+		expect(
+			slugs(await inspiredPicks(["cart"], "LT", catalog, together)),
+		).toEqual(["bt", "r1", "r2"]);
+		expect(together).toHaveBeenCalledWith(["cart"], 3);
+		// listBoughtTogether answers [] when the backend fails.
+		expect(
+			slugs(await inspiredPicks(["cart"], "LT", catalog, ranked([]))),
+		).toEqual(["r1", "r2", "r3"]);
 	});
 	it("skips products that no longer exist and duplicates", async () => {
-		const picks = await inspiredPicks(["cart"], "LT", catalog, [
-			order(["cart", "dead"]),
-			order(["cart", "r1"]),
-		]);
+		const picks = await inspiredPicks(
+			["cart"],
+			"LT",
+			catalog,
+			ranked(["dead", "r1"]),
+		);
 		expect(slugs(picks)).toEqual(["r1", "r2", "r3"]);
 	});
 	it("empty cart → no picks", async () => {
-		expect(await inspiredPicks([], "LT", catalog, [])).toEqual([]);
+		const together = ranked(["bt"]);
+		expect(await inspiredPicks([], "LT", catalog, together)).toEqual([]);
+		expect(together).not.toHaveBeenCalled();
 	});
 });

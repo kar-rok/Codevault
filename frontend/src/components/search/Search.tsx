@@ -20,6 +20,7 @@ import {
 	useState,
 } from "react";
 import { useHeaderMode } from "@/components/layout/HeaderMode";
+import { CoverImage } from "@/components/ui/CoverImage";
 import type { Platform } from "@/lib/catalog/types";
 import { productHref, searchHref } from "@/lib/routes";
 import { MIN_QUERY } from "@/lib/search/limits";
@@ -219,7 +220,12 @@ function Results() {
 								onClick={openProduct}
 								className={`${row} hover:text-primary`}
 							>
-								<SearchIcon aria-hidden size={16} className="shrink-0" />
+								<CoverImage
+									imageKey={p.imageKey}
+									name={p.name}
+									decorative
+									className="h-10 w-7.5 rounded-sm"
+								/>
 								<span className="flex min-w-0 flex-1 flex-col">
 									<span className="truncate font-bold">{p.name}</span>
 									<span className="text-xs text-muted-2">

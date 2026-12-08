@@ -5,7 +5,10 @@ import { PaymentForm } from "@/components/checkout/PaymentForm";
 import { getDictionary, hasLocale } from "@/i18n/dictionaries";
 import { getSession } from "@/lib/auth/session";
 import { currentCart } from "@/lib/cart/current";
+import { appliedCents, cartDiscount } from "@/lib/checkout/discount";
+import { walletBalanceCents } from "@/lib/checkout/wallet-balance";
 import { issueNonce } from "@/lib/orders/nonce";
+import { stripeConfig } from "@/lib/stripe/client";
 
 export default async function PaymentPage({
 	params,
@@ -21,12 +24,18 @@ export default async function PaymentPage({
 		getSession(),
 	]);
 	if (cart.count === 0 || cart.hasUnavailable) redirect(`/${lang}/checkout`);
+	const [walletCents, discount] = await Promise.all([
+		user ? walletBalanceCents() : null,
+		cartDiscount(cart, user?.email),
+	]);
 	const p = dict.checkout.payment;
 	const errors: Record<string, { title: string; text: string }> = {
 		card: { title: p.errorCard, text: p.errorCardText },
 		declined: { title: p.errorDeclined, text: p.errorDeclinedText },
 		stock: { title: p.errorStock, text: p.errorStockText },
 		failed: { title: p.errorFailed, text: p.errorFailedText },
+		balance: { title: p.errorBalance, text: p.errorBalanceText },
+		discount: { title: p.errorDiscount, text: p.errorDiscountText },
 	};
 	const error =
 		typeof query.error === "string" ? (errors[query.error] ?? null) : null;
@@ -40,6 +49,9 @@ export default async function PaymentPage({
 				dict={dict}
 				guest={!user}
 				nonce={issueNonce()}
+				stripeKey={stripeConfig()?.publishableKey ?? null}
+				walletCents={walletCents}
+				discountCents={appliedCents(discount)}
 			/>
 		</main>
 	);

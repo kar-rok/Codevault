@@ -53,8 +53,11 @@ func (s pgStore) LandingItems(ctx context.Context) ([]db.ListCollectionProductsR
 	return s.q.ListCollectionProducts(ctx)
 }
 
+// brandSlugs are the categories shown as eGift brand tiles on the landing page.
+var brandSlugs = []string{"steam-gift-cards", "psn", "xbox", "amazon", "apple", "spotify", "netflix", "nintendo"}
+
 func (s pgStore) Brands(ctx context.Context) ([]db.ListBrandsRow, error) {
-	return s.q.ListBrands(ctx)
+	return s.q.ListBrands(ctx, brandSlugs)
 }
 
 func (s pgStore) AllProducts(ctx context.Context) ([]db.ListAllProductsRow, error) {

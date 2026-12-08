@@ -14,7 +14,7 @@ export type ProductView = {
 	name: string;
 	type: ProductType;
 	platform: Platform;
-	imageUrl: string | null;
+	imageKey: string | null;
 	/** Formatted, e.g. "€10.18". */
 	original: string;
 	final: string;
@@ -28,7 +28,12 @@ export type ProductView = {
 	keywords?: string[];
 };
 
-export type BrandView = { slug: string; title: string; imageUrl: string };
+export type BrandView = {
+	slug: string;
+	title: string;
+	/** Object-storage key; null shows the title as text. */
+	imageKey: string | null;
+};
 
 export type LandingView = {
 	rows: { key: string; title: string; products: ProductView[] }[];

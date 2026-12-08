@@ -19,16 +19,24 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	OrdersService_HoldCart_FullMethodName        = "/codevault.orders.v1.OrdersService/HoldCart"
-	OrdersService_ReleaseHold_FullMethodName     = "/codevault.orders.v1.OrdersService/ReleaseHold"
-	OrdersService_CreateOrder_FullMethodName     = "/codevault.orders.v1.OrdersService/CreateOrder"
-	OrdersService_SettleOrder_FullMethodName     = "/codevault.orders.v1.OrdersService/SettleOrder"
-	OrdersService_GetOrder_FullMethodName        = "/codevault.orders.v1.OrdersService/GetOrder"
-	OrdersService_GetOrderByToken_FullMethodName = "/codevault.orders.v1.OrdersService/GetOrderByToken"
-	OrdersService_ListOrders_FullMethodName      = "/codevault.orders.v1.OrdersService/ListOrders"
-	OrdersService_ListKeys_FullMethodName        = "/codevault.orders.v1.OrdersService/ListKeys"
-	OrdersService_RevealKey_FullMethodName       = "/codevault.orders.v1.OrdersService/RevealKey"
-	OrdersService_ReturnKey_FullMethodName       = "/codevault.orders.v1.OrdersService/ReturnKey"
+	OrdersService_HoldCart_FullMethodName            = "/codevault.orders.v1.OrdersService/HoldCart"
+	OrdersService_ReleaseHold_FullMethodName         = "/codevault.orders.v1.OrdersService/ReleaseHold"
+	OrdersService_CreateOrder_FullMethodName         = "/codevault.orders.v1.OrdersService/CreateOrder"
+	OrdersService_SettleOrder_FullMethodName         = "/codevault.orders.v1.OrdersService/SettleOrder"
+	OrdersService_GetOrder_FullMethodName            = "/codevault.orders.v1.OrdersService/GetOrder"
+	OrdersService_GetOrderByToken_FullMethodName     = "/codevault.orders.v1.OrdersService/GetOrderByToken"
+	OrdersService_ListOrders_FullMethodName          = "/codevault.orders.v1.OrdersService/ListOrders"
+	OrdersService_ListKeys_FullMethodName            = "/codevault.orders.v1.OrdersService/ListKeys"
+	OrdersService_RevealKey_FullMethodName           = "/codevault.orders.v1.OrdersService/RevealKey"
+	OrdersService_ReturnKey_FullMethodName           = "/codevault.orders.v1.OrdersService/ReturnKey"
+	OrdersService_AttachPaymentIntent_FullMethodName = "/codevault.orders.v1.OrdersService/AttachPaymentIntent"
+	OrdersService_SettleStripeOrder_FullMethodName   = "/codevault.orders.v1.OrdersService/SettleStripeOrder"
+	OrdersService_PayWithWallet_FullMethodName       = "/codevault.orders.v1.OrdersService/PayWithWallet"
+	OrdersService_CreditTopUp_FullMethodName         = "/codevault.orders.v1.OrdersService/CreditTopUp"
+	OrdersService_ClaimPurchaseEmail_FullMethodName  = "/codevault.orders.v1.OrdersService/ClaimPurchaseEmail"
+	OrdersService_RecordKeyRefund_FullMethodName     = "/codevault.orders.v1.OrdersService/RecordKeyRefund"
+	OrdersService_QuoteDiscount_FullMethodName       = "/codevault.orders.v1.OrdersService/QuoteDiscount"
+	OrdersService_ListBoughtTogether_FullMethodName  = "/codevault.orders.v1.OrdersService/ListBoughtTogether"
 )
 
 // OrdersServiceClient is the client API for OrdersService service.
@@ -41,10 +49,12 @@ type OrdersServiceClient interface {
 	HoldCart(ctx context.Context, in *HoldCartRequest, opts ...grpc.CallOption) (*HoldCartResponse, error)
 	// ReleaseHold returns all stock a hold reserves. NOT_FOUND if the hold is unknown.
 	ReleaseHold(ctx context.Context, in *ReleaseHoldRequest, opts ...grpc.CallOption) (*ReleaseHoldResponse, error)
-	// CreateOrder records an incomplete order against the held stock.
+	// CreateOrder records an incomplete order against the held stock. A
+	// signed-in caller's order takes the account email, whatever email says.
 	CreateOrder(ctx context.Context, in *CreateOrderRequest, opts ...grpc.CallOption) (*CreateOrderResponse, error)
 	// SettleOrder approves or declines an incomplete order.
-	// NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost stock.
+	// NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost
+	// stock; "discount_used" when its code was used meanwhile (order declined).
 	SettleOrder(ctx context.Context, in *SettleOrderRequest, opts ...grpc.CallOption) (*SettleOrderResponse, error)
 	// GetOrder returns an order the owner proves to own. NOT_FOUND otherwise.
 	GetOrder(ctx context.Context, in *GetOrderRequest, opts ...grpc.CallOption) (*GetOrderResponse, error)
@@ -57,7 +67,33 @@ type OrdersServiceClient interface {
 	// RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
 	RevealKey(ctx context.Context, in *RevealKeyRequest, opts ...grpc.CallOption) (*RevealKeyResponse, error)
 	// ReturnKey refunds an owned, unrevealed key. FAILED_PRECONDITION otherwise.
+	// A signed-in buyer's order credits the price, less its cashback, to the wallet.
 	ReturnKey(ctx context.Context, in *ReturnKeyRequest, opts ...grpc.CallOption) (*ReturnKeyResponse, error)
+	// AttachPaymentIntent stores the Stripe PaymentIntent on an order and extends
+	// its hold to 30 minutes. FAILED_PRECONDITION unless the order is incomplete.
+	AttachPaymentIntent(ctx context.Context, in *AttachPaymentIntentRequest, opts ...grpc.CallOption) (*AttachPaymentIntentResponse, error)
+	// SettleStripeOrder settles the order paid by a succeeded PaymentIntent, once
+	// per Stripe event. NOT_FOUND if no order has the PaymentIntent.
+	SettleStripeOrder(ctx context.Context, in *SettleStripeOrderRequest, opts ...grpc.CallOption) (*SettleStripeOrderResponse, error)
+	// PayWithWallet pays the session user's incomplete wallet order from their
+	// balance. FAILED_PRECONDITION "insufficient" when the balance is short,
+	// "discount_used" when the order's code was used meanwhile (order declined).
+	PayWithWallet(ctx context.Context, in *PayWithWalletRequest, opts ...grpc.CallOption) (*PayWithWalletResponse, error)
+	// CreditTopUp credits a succeeded top-up PaymentIntent to a wallet, once.
+	CreditTopUp(ctx context.Context, in *CreditTopUpRequest, opts ...grpc.CallOption) (*CreditTopUpResponse, error)
+	// ClaimPurchaseEmail lets exactly one caller send a fulfilled order's purchase
+	// emails, minting the access token they carry. FAILED_PRECONDITION unless fulfilled.
+	ClaimPurchaseEmail(ctx context.Context, in *ClaimPurchaseEmailRequest, opts ...grpc.CallOption) (*ClaimPurchaseEmailResponse, error)
+	// RecordKeyRefund stores the Stripe refund of a returned guest card key, once.
+	// NOT_FOUND unless owned; FAILED_PRECONDITION unless the key is a returned card
+	// key without a refund id, or already has this one (then it is a no-op).
+	RecordKeyRefund(ctx context.Context, in *RecordKeyRefundRequest, opts ...grpc.CallOption) (*RecordKeyRefundResponse, error)
+	// QuoteDiscount prices a discount code against cart lines without creating
+	// anything. A signed-in caller's own email decides whether it was used.
+	QuoteDiscount(ctx context.Context, in *QuoteDiscountRequest, opts ...grpc.CallOption) (*QuoteDiscountResponse, error)
+	// ListBoughtTogether ranks the products bought in the same fulfilled orders
+	// as the given ones. Public and aggregate only.
+	ListBoughtTogether(ctx context.Context, in *ListBoughtTogetherRequest, opts ...grpc.CallOption) (*ListBoughtTogetherResponse, error)
 }
 
 type ordersServiceClient struct {
@@ -168,6 +204,86 @@ func (c *ordersServiceClient) ReturnKey(ctx context.Context, in *ReturnKeyReques
 	return out, nil
 }
 
+func (c *ordersServiceClient) AttachPaymentIntent(ctx context.Context, in *AttachPaymentIntentRequest, opts ...grpc.CallOption) (*AttachPaymentIntentResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AttachPaymentIntentResponse)
+	err := c.cc.Invoke(ctx, OrdersService_AttachPaymentIntent_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) SettleStripeOrder(ctx context.Context, in *SettleStripeOrderRequest, opts ...grpc.CallOption) (*SettleStripeOrderResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SettleStripeOrderResponse)
+	err := c.cc.Invoke(ctx, OrdersService_SettleStripeOrder_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) PayWithWallet(ctx context.Context, in *PayWithWalletRequest, opts ...grpc.CallOption) (*PayWithWalletResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PayWithWalletResponse)
+	err := c.cc.Invoke(ctx, OrdersService_PayWithWallet_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) CreditTopUp(ctx context.Context, in *CreditTopUpRequest, opts ...grpc.CallOption) (*CreditTopUpResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreditTopUpResponse)
+	err := c.cc.Invoke(ctx, OrdersService_CreditTopUp_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) ClaimPurchaseEmail(ctx context.Context, in *ClaimPurchaseEmailRequest, opts ...grpc.CallOption) (*ClaimPurchaseEmailResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClaimPurchaseEmailResponse)
+	err := c.cc.Invoke(ctx, OrdersService_ClaimPurchaseEmail_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) RecordKeyRefund(ctx context.Context, in *RecordKeyRefundRequest, opts ...grpc.CallOption) (*RecordKeyRefundResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RecordKeyRefundResponse)
+	err := c.cc.Invoke(ctx, OrdersService_RecordKeyRefund_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) QuoteDiscount(ctx context.Context, in *QuoteDiscountRequest, opts ...grpc.CallOption) (*QuoteDiscountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(QuoteDiscountResponse)
+	err := c.cc.Invoke(ctx, OrdersService_QuoteDiscount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *ordersServiceClient) ListBoughtTogether(ctx context.Context, in *ListBoughtTogetherRequest, opts ...grpc.CallOption) (*ListBoughtTogetherResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListBoughtTogetherResponse)
+	err := c.cc.Invoke(ctx, OrdersService_ListBoughtTogether_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OrdersServiceServer is the server API for OrdersService service.
 // All implementations must embed UnimplementedOrdersServiceServer
 // for forward compatibility.
@@ -178,10 +294,12 @@ type OrdersServiceServer interface {
 	HoldCart(context.Context, *HoldCartRequest) (*HoldCartResponse, error)
 	// ReleaseHold returns all stock a hold reserves. NOT_FOUND if the hold is unknown.
 	ReleaseHold(context.Context, *ReleaseHoldRequest) (*ReleaseHoldResponse, error)
-	// CreateOrder records an incomplete order against the held stock.
+	// CreateOrder records an incomplete order against the held stock. A
+	// signed-in caller's order takes the account email, whatever email says.
 	CreateOrder(context.Context, *CreateOrderRequest) (*CreateOrderResponse, error)
 	// SettleOrder approves or declines an incomplete order.
-	// NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost stock.
+	// NOT_FOUND if unknown, FAILED_PRECONDITION if already settled or the hold lost
+	// stock; "discount_used" when its code was used meanwhile (order declined).
 	SettleOrder(context.Context, *SettleOrderRequest) (*SettleOrderResponse, error)
 	// GetOrder returns an order the owner proves to own. NOT_FOUND otherwise.
 	GetOrder(context.Context, *GetOrderRequest) (*GetOrderResponse, error)
@@ -194,7 +312,33 @@ type OrdersServiceServer interface {
 	// RevealKey shows an owned key's code. FAILED_PRECONDITION if the key was returned.
 	RevealKey(context.Context, *RevealKeyRequest) (*RevealKeyResponse, error)
 	// ReturnKey refunds an owned, unrevealed key. FAILED_PRECONDITION otherwise.
+	// A signed-in buyer's order credits the price, less its cashback, to the wallet.
 	ReturnKey(context.Context, *ReturnKeyRequest) (*ReturnKeyResponse, error)
+	// AttachPaymentIntent stores the Stripe PaymentIntent on an order and extends
+	// its hold to 30 minutes. FAILED_PRECONDITION unless the order is incomplete.
+	AttachPaymentIntent(context.Context, *AttachPaymentIntentRequest) (*AttachPaymentIntentResponse, error)
+	// SettleStripeOrder settles the order paid by a succeeded PaymentIntent, once
+	// per Stripe event. NOT_FOUND if no order has the PaymentIntent.
+	SettleStripeOrder(context.Context, *SettleStripeOrderRequest) (*SettleStripeOrderResponse, error)
+	// PayWithWallet pays the session user's incomplete wallet order from their
+	// balance. FAILED_PRECONDITION "insufficient" when the balance is short,
+	// "discount_used" when the order's code was used meanwhile (order declined).
+	PayWithWallet(context.Context, *PayWithWalletRequest) (*PayWithWalletResponse, error)
+	// CreditTopUp credits a succeeded top-up PaymentIntent to a wallet, once.
+	CreditTopUp(context.Context, *CreditTopUpRequest) (*CreditTopUpResponse, error)
+	// ClaimPurchaseEmail lets exactly one caller send a fulfilled order's purchase
+	// emails, minting the access token they carry. FAILED_PRECONDITION unless fulfilled.
+	ClaimPurchaseEmail(context.Context, *ClaimPurchaseEmailRequest) (*ClaimPurchaseEmailResponse, error)
+	// RecordKeyRefund stores the Stripe refund of a returned guest card key, once.
+	// NOT_FOUND unless owned; FAILED_PRECONDITION unless the key is a returned card
+	// key without a refund id, or already has this one (then it is a no-op).
+	RecordKeyRefund(context.Context, *RecordKeyRefundRequest) (*RecordKeyRefundResponse, error)
+	// QuoteDiscount prices a discount code against cart lines without creating
+	// anything. A signed-in caller's own email decides whether it was used.
+	QuoteDiscount(context.Context, *QuoteDiscountRequest) (*QuoteDiscountResponse, error)
+	// ListBoughtTogether ranks the products bought in the same fulfilled orders
+	// as the given ones. Public and aggregate only.
+	ListBoughtTogether(context.Context, *ListBoughtTogetherRequest) (*ListBoughtTogetherResponse, error)
 	mustEmbedUnimplementedOrdersServiceServer()
 }
 
@@ -234,6 +378,30 @@ func (UnimplementedOrdersServiceServer) RevealKey(context.Context, *RevealKeyReq
 }
 func (UnimplementedOrdersServiceServer) ReturnKey(context.Context, *ReturnKeyRequest) (*ReturnKeyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReturnKey not implemented")
+}
+func (UnimplementedOrdersServiceServer) AttachPaymentIntent(context.Context, *AttachPaymentIntentRequest) (*AttachPaymentIntentResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AttachPaymentIntent not implemented")
+}
+func (UnimplementedOrdersServiceServer) SettleStripeOrder(context.Context, *SettleStripeOrderRequest) (*SettleStripeOrderResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SettleStripeOrder not implemented")
+}
+func (UnimplementedOrdersServiceServer) PayWithWallet(context.Context, *PayWithWalletRequest) (*PayWithWalletResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PayWithWallet not implemented")
+}
+func (UnimplementedOrdersServiceServer) CreditTopUp(context.Context, *CreditTopUpRequest) (*CreditTopUpResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreditTopUp not implemented")
+}
+func (UnimplementedOrdersServiceServer) ClaimPurchaseEmail(context.Context, *ClaimPurchaseEmailRequest) (*ClaimPurchaseEmailResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClaimPurchaseEmail not implemented")
+}
+func (UnimplementedOrdersServiceServer) RecordKeyRefund(context.Context, *RecordKeyRefundRequest) (*RecordKeyRefundResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RecordKeyRefund not implemented")
+}
+func (UnimplementedOrdersServiceServer) QuoteDiscount(context.Context, *QuoteDiscountRequest) (*QuoteDiscountResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method QuoteDiscount not implemented")
+}
+func (UnimplementedOrdersServiceServer) ListBoughtTogether(context.Context, *ListBoughtTogetherRequest) (*ListBoughtTogetherResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBoughtTogether not implemented")
 }
 func (UnimplementedOrdersServiceServer) mustEmbedUnimplementedOrdersServiceServer() {}
 func (UnimplementedOrdersServiceServer) testEmbeddedByValue()                       {}
@@ -436,6 +604,150 @@ func _OrdersService_ReturnKey_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OrdersService_AttachPaymentIntent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AttachPaymentIntentRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).AttachPaymentIntent(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_AttachPaymentIntent_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).AttachPaymentIntent(ctx, req.(*AttachPaymentIntentRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_SettleStripeOrder_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SettleStripeOrderRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).SettleStripeOrder(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_SettleStripeOrder_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).SettleStripeOrder(ctx, req.(*SettleStripeOrderRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_PayWithWallet_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PayWithWalletRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).PayWithWallet(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_PayWithWallet_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).PayWithWallet(ctx, req.(*PayWithWalletRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_CreditTopUp_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreditTopUpRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).CreditTopUp(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_CreditTopUp_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).CreditTopUp(ctx, req.(*CreditTopUpRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_ClaimPurchaseEmail_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClaimPurchaseEmailRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).ClaimPurchaseEmail(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_ClaimPurchaseEmail_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).ClaimPurchaseEmail(ctx, req.(*ClaimPurchaseEmailRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_RecordKeyRefund_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RecordKeyRefundRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).RecordKeyRefund(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_RecordKeyRefund_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).RecordKeyRefund(ctx, req.(*RecordKeyRefundRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_QuoteDiscount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QuoteDiscountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).QuoteDiscount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_QuoteDiscount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).QuoteDiscount(ctx, req.(*QuoteDiscountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OrdersService_ListBoughtTogether_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListBoughtTogetherRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OrdersServiceServer).ListBoughtTogether(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OrdersService_ListBoughtTogether_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OrdersServiceServer).ListBoughtTogether(ctx, req.(*ListBoughtTogetherRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OrdersService_ServiceDesc is the grpc.ServiceDesc for OrdersService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -482,6 +794,38 @@ var OrdersService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReturnKey",
 			Handler:    _OrdersService_ReturnKey_Handler,
+		},
+		{
+			MethodName: "AttachPaymentIntent",
+			Handler:    _OrdersService_AttachPaymentIntent_Handler,
+		},
+		{
+			MethodName: "SettleStripeOrder",
+			Handler:    _OrdersService_SettleStripeOrder_Handler,
+		},
+		{
+			MethodName: "PayWithWallet",
+			Handler:    _OrdersService_PayWithWallet_Handler,
+		},
+		{
+			MethodName: "CreditTopUp",
+			Handler:    _OrdersService_CreditTopUp_Handler,
+		},
+		{
+			MethodName: "ClaimPurchaseEmail",
+			Handler:    _OrdersService_ClaimPurchaseEmail_Handler,
+		},
+		{
+			MethodName: "RecordKeyRefund",
+			Handler:    _OrdersService_RecordKeyRefund_Handler,
+		},
+		{
+			MethodName: "QuoteDiscount",
+			Handler:    _OrdersService_QuoteDiscount_Handler,
+		},
+		{
+			MethodName: "ListBoughtTogether",
+			Handler:    _OrdersService_ListBoughtTogether_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
-import { categoryHref } from "@/lib/routes";
 
 type SiteFooterProps = { dict: Dictionary; lang: string };
 
@@ -15,9 +14,9 @@ export function SiteFooter({ dict, lang }: SiteFooterProps) {
 						<h2 className="mb-3 font-bold text-foreground">{col.title}</h2>
 						<ul className="flex flex-col gap-2">
 							{col.links.map((link) => (
-								<li key={link.slug}>
+								<li key={link.path}>
 									<Link
-										href={categoryHref(lang, link.slug)}
+										href={`/${lang}/${link.path}`}
 										className="hover:text-foreground"
 									>
 										{link.label}

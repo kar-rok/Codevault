@@ -1,0 +1,106 @@
+syntax = "proto3";
+
+package codevault.support.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// SupportService is the signed-in user's support tickets. Every RPC acts on
+// the user of the forwarded session (UNAUTHENTICATED without one); another
+// user's ticket is NOT_FOUND. Writes are limited to 10 per user per hour
+// (RESOURCE_EXHAUSTED; UNAVAILABLE when the limiter is down).
+service SupportService {
+  // ListTickets returns the user's tickets, most recently updated first.
+  rpc ListTickets(ListTicketsRequest) returns (ListTicketsResponse);
+  // GetTicket returns a ticket with its messages, oldest first.
+  rpc GetTicket(GetTicketRequest) returns (GetTicketResponse);
+  // CreateTicket opens a ticket; the mock support reply arrives with it.
+  rpc CreateTicket(CreateTicketRequest) returns (CreateTicketResponse);
+  // Reply adds a user message and the mock support reply.
+  // FAILED_PRECONDITION on a closed ticket.
+  rpc Reply(ReplyRequest) returns (ReplyResponse);
+  // CloseTicket closes a ticket; closing a closed ticket is not an error.
+  rpc CloseTicket(CloseTicketRequest) returns (CloseTicketResponse);
+}
+
+enum TicketStatus {
+  TICKET_STATUS_UNSPECIFIED = 0;
+  TICKET_STATUS_OPEN = 1;
+  TICKET_STATUS_ANSWERED = 2;
+  TICKET_STATUS_CLOSED = 3;
+}
+
+enum MessageAuthor {
+  MESSAGE_AUTHOR_UNSPECIFIED = 0;
+  MESSAGE_AUTHOR_USER = 1;
+  MESSAGE_AUTHOR_SUPPORT = 2;
+}
+
+message Ticket {
+  string id = 1;
+  string subject = 2;
+  TicketStatus status = 3;
+  google.protobuf.Timestamp created_at = 4;
+  google.protobuf.Timestamp updated_at = 5;
+}
+
+// Message bodies are plain text; clients must never render them as HTML.
+message Message {
+  MessageAuthor author = 1;
+  string body = 2;
+  google.protobuf.Timestamp created_at = 3;
+}
+
+message ListTicketsRequest {}
+
+message ListTicketsResponse {
+  repeated Ticket tickets = 1;
+}
+
+message GetTicketRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^tkt-[a-z0-9]{12}$"];
+}
+
+message GetTicketResponse {
+  Ticket ticket = 1;
+  repeated Message messages = 2;
+}
+
+message CreateTicketRequest {
+  string subject = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 120
+    pattern: "^[^\\x00-\\x1f\\x7f]*$"
+  }];
+  // Newlines and tabs are kept; other control characters are refused.
+  string body = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+    pattern: "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$"
+  }];
+}
+
+message CreateTicketResponse {
+  Ticket ticket = 1;
+}
+
+message ReplyRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^tkt-[a-z0-9]{12}$"];
+  string body = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 4000
+    pattern: "^[^\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]*$"
+  }];
+}
+
+message ReplyResponse {
+  Ticket ticket = 1;
+}
+
+message CloseTicketRequest {
+  string id = 1 [(buf.validate.field).string.pattern = "^tkt-[a-z0-9]{12}$"];
+}
+
+message CloseTicketResponse {
+  Ticket ticket = 1;
+}

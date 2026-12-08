@@ -19,7 +19,11 @@ vi.mock("@/lib/auth/session", () => ({
 }));
 const ann = current;
 const demo = {
-	user: { id: "u1", email: "test@codevault", name: "Test user" },
+	user: {
+		id: "u1",
+		email: "demo-0123456789abcdef@demo.codevault.invalid",
+		name: "Test user",
+	},
 	session: { id: "s-current", token: "raw-current-token" },
 };
 vi.mock("next/headers", () => ({
@@ -85,21 +89,16 @@ describe("login history", () => {
 		});
 	});
 
-	it("the shared demo account says so and offers no sign-out", async () => {
+	it("a demo sandbox shows its own sessions and can sign them out", async () => {
 		current = demo;
 		render(
 			await LoginHistory({ params: Promise.resolve({ lang: "en" }) } as never),
 		);
-		expect(screen.getByText(en.account.loginHistoryShared)).toBeInTheDocument();
+		expect(screen.getByText(en.account.loginHistoryLead)).toBeInTheDocument();
 		expect(
-			screen.queryAllByRole("button", { name: en.account.loginHistoryRevoke }),
-		).toHaveLength(0);
-	});
-
-	it("the shared demo account cannot revoke another session", async () => {
-		current = demo;
-		expect(await revokeDevice("s-other")).toBe(false);
-		expect(store.deleteSession).not.toHaveBeenCalled();
+			screen.getAllByRole("button", { name: en.account.loginHistoryRevoke }),
+		).toHaveLength(1);
+		expect(await revokeDevice("s-other")).toBe(true);
 	});
 
 	it("refuses foreign or current session ids", async () => {

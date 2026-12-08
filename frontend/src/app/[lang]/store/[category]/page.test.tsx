@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import { createMemorySource } from "@/lib/catalog/memory-source";
+import { expectNoAxeViolations } from "../../../../../test/axe";
 import { categories, landing } from "../../../../../test/catalog-fixtures";
 import CategoryPage from "./page";
 
@@ -73,5 +74,13 @@ describe("category page", () => {
 		await expect(CategoryPage(params("en", "games"))).rejects.toThrow(
 			"backend down",
 		);
+	});
+});
+
+describe("category page accessibility", () => {
+	it("has no axe violations", async () => {
+		const { container } = render(await CategoryPage(params("en", "games")));
+		// jsdom computes no colours; Lighthouse checks contrast.
+		await expectNoAxeViolations(container, { disable: ["color-contrast"] });
 	});
 });

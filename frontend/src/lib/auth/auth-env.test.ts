@@ -41,6 +41,26 @@ describe("authEnv", () => {
 		expect(env.turnstileSiteKey).toBe("0x4AAAAAAAAbcdefGHIJKL");
 	});
 
+	it("enables an OAuth provider only when both its keys are set", () => {
+		const env = authEnv({
+			NODE_ENV: "development",
+			GITHUB_CLIENT_ID: "gh-id",
+			GITHUB_CLIENT_SECRET: "gh-secret",
+			GOOGLE_CLIENT_ID: "g-id",
+		} as NodeJS.ProcessEnv);
+		expect(env.github).toEqual({
+			clientId: "gh-id",
+			clientSecret: "gh-secret",
+		});
+		expect(env.google).toBeUndefined();
+	});
+
+	it("production starts without any OAuth keys", () => {
+		const env = authEnv(full);
+		expect(env.github).toBeUndefined();
+		expect(env.google).toBeUndefined();
+	});
+
 	it("dev falls back to test keys and no Resend", () => {
 		const env = authEnv({ NODE_ENV: "development" } as NodeJS.ProcessEnv);
 		expect(env.turnstileSecretKey).toBe("1x0000000000000000000000000000000AA");

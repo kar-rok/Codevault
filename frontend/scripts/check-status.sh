@@ -15,6 +15,9 @@ BACKEND_GRPC_URL="http://127.0.0.1:1" \
 	TURNSTILE_SECRET_KEY="0x4AAAAAAAstatus-check-secret" \
 	RESEND_API_KEY="re_status_check" \
 	EMAIL_FROM="Codevault <no-reply@example.com>" \
+	STRIPE_SECRET_KEY="sk_test_status_check" \
+	STRIPE_PUBLISHABLE_KEY="pk_test_status_check" \
+	STRIPE_WEBHOOK_SECRET="whsec_status_check" \
 	PORT="$PORT" bun run start >/dev/null 2>&1 &
 server=$!
 trap 'kill "$server" 2>/dev/null || true' EXIT
@@ -41,6 +44,7 @@ expect 200 /en/register
 expect 200 /en/login/check
 expect 307 /en/account
 expect 307 /en/account/orders
+expect 307 /en/account/orders/o-abcdefghijkl
 expect 307 /en/account/tickets
 expect 307 /en/account/settings/mfa
 expect 307 /en/account/balance/redeem
@@ -58,6 +62,7 @@ expect 307 /en/checkout/payment
 expect 307 /en/checkout/complete/x
 expect 307 "/en/checkout/provider?order=x"
 expect 404 /en/keys/NOT_A_TOKEN
+expect 405 /api/stripe/webhook
 expect 200 /en/all
 expect 200 "/en/all?text=el"
 expect 500 "/en/all?text=elden"

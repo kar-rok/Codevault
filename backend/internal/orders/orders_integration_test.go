@@ -51,7 +51,7 @@ func orderStatus(t *testing.T, f fixture, id string) string {
 func TestCreateOrderAndApprove(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	_, c := newOrder(t, f, 2, "card")
+	_, c := newOrder(t, f, 2, "stripe")
 	var sub, fee, total int32
 	err := f.pool.QueryRow(ctx, `SELECT subtotal_cents, fee_cents, total_cents FROM orders WHERE public_id = $1`, c.OrderID).Scan(&sub, &fee, &total)
 	if err != nil {
@@ -95,7 +95,7 @@ func TestCreateOrderAndApprove(t *testing.T) {
 func TestSettleTwiceConflicts(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	_, c := newOrder(t, f, 1, "card")
+	_, c := newOrder(t, f, 1, "stripe")
 	if err := f.store.Settle(ctx, c.OrderID, true, false); err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestSettleTwiceConflicts(t *testing.T) {
 func TestDeclineKeepsHold(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	hold, c := newOrder(t, f, 2, "card")
+	hold, c := newOrder(t, f, 2, "stripe")
 	if err := f.store.Settle(ctx, c.OrderID, false, true); err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestDeclineKeepsHold(t *testing.T) {
 func TestProviderDeclineReleases(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	hold, c := newOrder(t, f, 2, "paypal")
+	hold, c := newOrder(t, f, 2, "bank-seb")
 	if err := f.store.Settle(ctx, c.OrderID, false, false); err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func TestProviderDeclineReleases(t *testing.T) {
 func TestCreateOrderExtendsHold(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	hold, c := newOrder(t, f, 1, "paypal")
+	hold, c := newOrder(t, f, 1, "bank-seb")
 	var expires time.Time
 	if err := f.pool.QueryRow(ctx, `SELECT expires_at FROM holds WHERE public_id = $1`, hold).Scan(&expires); err != nil {
 		t.Fatal(err)
@@ -166,7 +166,7 @@ func TestCreateOrderExpiredHoldShortfall(t *testing.T) {
 	if _, _, err := f.store.Hold(ctx, "", []orders.Line{{Slug: witcher, Vendor: "GameNest", Qty: 3}}); err != nil {
 		t.Fatal(err)
 	}
-	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "card", Email: "a@b.c"}, flatPrice)
+	c, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "stripe", Email: "a@b.c"}, flatPrice)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,7 +192,7 @@ func TestCreateOrderUnknownMethod(t *testing.T) {
 
 func TestTokenStoredHashed(t *testing.T) {
 	f := setup(t)
-	_, c := newOrder(t, f, 1, "card")
+	_, c := newOrder(t, f, 1, "stripe")
 	var stored []byte
 	err := f.pool.QueryRow(context.Background(), `SELECT access_token_hash FROM orders WHERE public_id = $1`, c.OrderID).Scan(&stored)
 	if err != nil {
@@ -209,9 +209,9 @@ func TestTokenStoredHashed(t *testing.T) {
 func TestCreateOrderDeclinesEarlierAttempt(t *testing.T) {
 	f := setup(t)
 	ctx := context.Background()
-	hold, first := newOrder(t, f, 1, "card")
+	hold, first := newOrder(t, f, 1, "stripe")
 	lines := []orders.Line{{Slug: witcher, Vendor: "GameNest", Qty: 1}}
-	second, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "card", Email: "a@b.c"}, flatPrice)
+	second, err := f.store.CreateOrder(ctx, orders.NewOrder{HoldID: hold, Lines: lines, Method: "stripe", Email: "a@b.c"}, flatPrice)
 	if err != nil || second.OrderID == "" {
 		t.Fatalf("second %+v err %v", second, err)
 	}

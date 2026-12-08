@@ -1,120 +1,87 @@
-import { CircleCheck } from "lucide-react";
-import { mockOrders } from "@/lib/account/mock";
-import { accountContext, PageHeader, td, th } from "../../shared";
+import Link from "next/link";
+import { TransactionTable } from "@/components/account/TransactionTable";
+import { buttonClasses } from "@/components/ui/Button";
+import { isTxKind, listTransactions, TX_KINDS } from "@/lib/account/wallet";
+import { accountContext, PageHeader } from "../../shared";
 
-const field =
-	"h-10 rounded-control border border-white/30 bg-card px-3 text-sm";
+const first = (v: string | string[] | undefined) =>
+	Array.isArray(v) ? v[0] : v;
 
-// TODO(balance): real wallet transactions; filters and export are inert.
+// Filters are a plain GET form, so a filtered page is a shareable link and
+// works without JavaScript. Pages go back in time by cursor.
 export default async function TransactionsPage({
 	params,
+	searchParams,
 }: PageProps<"/[lang]/account/balance/transactions">) {
-	const { t } = await accountContext(params);
-	const rows = mockOrders.filter((o) => o.status === "fulfilled");
+	const { lang, t } = await accountContext(params);
+	const search = await searchParams;
+	const raw = first(search.kind);
+	const kind = isTxKind(raw) ? raw : undefined;
+	const cursor = first(search.cursor);
+	const { rows, nextCursor } = await listTransactions(kind, cursor);
+	const base = `/${lang}/account/balance/transactions`;
+	const query = (extra: Record<string, string> = {}) => {
+		const q = new URLSearchParams({ ...(kind && { kind }), ...extra });
+		const s = q.toString();
+		return s ? `?${s}` : "";
+	};
 	return (
 		<>
 			<PageHeader section={t.nav.balance} title={t.nav.transactions} />
-			<div className="mb-6 flex flex-wrap items-start gap-4">
-				<select aria-label={t.allTransactions} className={`${field} w-52`}>
-					<option>{t.allTransactions}</option>
-				</select>
-				<select aria-label={t.allTypes} className={`${field} w-52`}>
-					<option>{t.allTypes}</option>
-				</select>
-				<div>
-					<input
-						type="date"
-						aria-label={t.dateRange}
-						className={`${field} w-52`}
-					/>
-					<p className="mt-1 flex gap-2 text-xs text-muted-2">
-						<span>{t.lastDay}</span>
-						<span>{t.lastMonth}</span>
-						<span>{t.thisYear}</span>
-					</p>
+			<div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+				<form method="get" action={base} className="flex items-end gap-3">
+					<label className="flex flex-col gap-1 text-xs text-muted">
+						{t.txCol.type}
+						<select
+							name="kind"
+							defaultValue={kind ?? ""}
+							className="h-10 w-52 rounded-control border border-white/30 bg-card px-3 text-sm text-foreground"
+						>
+							<option value="">{t.allTypes}</option>
+							{TX_KINDS.map((k) => (
+								<option key={k} value={k}>
+									{t.txKind[k]}
+								</option>
+							))}
+						</select>
+					</label>
+					<button type="submit" className={buttonClasses("outline", "md")}>
+						{t.filter}
+					</button>
+				</form>
+				<div className="flex items-center gap-4">
+					<a
+						href={`${base}/export${query()}`}
+						download
+						className={buttonClasses("outline", "md")}
+					>
+						{t.exportCsv}
+					</a>
+					<p className="text-xs text-muted">{t.utcNote}</p>
 				</div>
-				<div className="flex items-center gap-1">
-					<input
-						type="number"
-						aria-label={t.amountFrom}
-						placeholder={t.amountFrom}
-						className={`${field} w-28`}
-					/>
-					<span aria-hidden>-</span>
-					<input
-						type="number"
-						aria-label={t.amountTo}
-						placeholder={t.amountTo}
-						className={`${field} w-28`}
-					/>
-				</div>
-				<input
-					aria-label={t.productName}
-					placeholder={t.productName}
-					className={`${field} w-52`}
-				/>
-				<input
-					aria-label={t.orderNumber}
-					placeholder={t.orderNumber}
-					className={`${field} w-52`}
-				/>
-				<input
-					aria-label={t.transactionId}
-					placeholder={t.transactionId}
-					className={`${field} w-52`}
-				/>
-				<button
-					type="button"
-					className="h-10 text-sm text-muted-2 hover:text-foreground"
-				>
-					{t.resetFilters}
-				</button>
 			</div>
-			<div className="mb-4 flex items-center justify-end gap-4">
-				<button
-					type="button"
-					disabled
-					className="h-10 rounded-control border border-white/40 px-6 text-sm disabled:opacity-60"
-				>
-					{t.exportCsv}
-				</button>
-				<p className="text-xs text-muted">{t.utcNote}</p>
-			</div>
-			<div className="overflow-x-auto rounded-control bg-card">
-				<table className="w-full min-w-[44rem]">
-					<thead className="bg-surface-2/40">
-						<tr>
-							<th className={th}>{t.txCol.date}</th>
-							<th className={th}>{t.txCol.id}</th>
-							<th className={th}>{t.txCol.type}</th>
-							<th className={th}>{t.txCol.details}</th>
-							<th className={`${th} text-right`}>{t.txCol.amount}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{rows.map((o) => (
-							<tr key={o.id} className="border-t border-white/10">
-								<td className={td}>
-									<span className="flex items-center gap-2">
-										<CircleCheck
-											aria-hidden
-											size={16}
-											className="text-success"
-										/>
-										{o.date}
-									</span>
-								</td>
-								<td className={`${td} font-mono text-xs`}>{o.id}</td>
-								<td className={td}>{t.txPurchase}</td>
-								<td className={`${td} text-muted`}>
-									{t.txOrder} {o.id}
-								</td>
-								<td className={`${td} text-right font-bold`}>-{o.total}</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+			<TransactionTable t={t} rows={rows} />
+			<nav
+				className="mt-4 flex justify-end gap-3"
+				aria-label={t.nav.transactions}
+			>
+				{cursor && (
+					<Link
+						href={`${base}${query()}`}
+						className={buttonClasses("outline", "sm")}
+					>
+						{t.newer}
+					</Link>
+				)}
+				{nextCursor && (
+					<Link
+						href={`${base}${query({ cursor: nextCursor })}`}
+						className={buttonClasses("outline", "sm")}
+					>
+						{t.older}
+					</Link>
+				)}
+			</nav>
 		</>
 	);
 }

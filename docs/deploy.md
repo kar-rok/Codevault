@@ -80,8 +80,11 @@ whichever your version offers. Without it, gRPC calls fail with protocol errors.
 | `REDIS_URL` | `redis://<redis-internal-host>:6379/0`. Required for sign-in: without it every magic-link request is refused. Redis 7 or newer. |
 | `CLIENT_KEYS` | `frontend:frontend:<sha256-hash>` (see step 1). Required in production. |
 | `SEED_ON_FIRST_RUN` | default on. Set `false` to skip seeding a fresh database. |
+| `MOCK_RESEED_ON_SEED_CHANGE` | default on with `APP_ENV=production`, off otherwise. Wipes and re-seeds the **mock** database when `seed.sql` changes; `false` turns it off. See "Mock re-seed" below. |
 | `DB_MAX_CONNS` | optional cap on Postgres connections |
 | `EMAIL_MONTHLY_CAP` | real sign-in emails per calendar month (UTC), site-wide. Default `10`. A whole number ≥ 0; anything else fails startup. |
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | optional: a Twitch developer application, for the IGDB backfill (section 6) |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | optional: the asset bucket the backfill uploads covers to, same values as on Vercel (section 6) |
 
 Use the internal hostnames Coolify shows on the Postgres and Redis resources,
 not public addresses.
@@ -89,11 +92,14 @@ not public addresses.
 ### Startup behaviour
 
 - First start on a never-migrated database: migrate, then seed the mock data.
-- Redeploys: apply only pending migrations. Data is never re-seeded or wiped.
+- Redeploys: apply pending migrations. If `seed.sql` changed since the
+  database was seeded, the mock database is wiped and re-seeded (see "Mock
+  re-seed" below); otherwise the data is kept.
 - If migration fails, the container exits non-zero.
-- If the seed fails after migration, the database stays migrated but unseeded,
-  and the next start will not retry. Recover by dropping the database and
-  redeploying, or by running `backend/db/seed/seed.sql` by hand:
+- If the first seed fails after migration, the database stays migrated but
+  unseeded. With mock re-seed on, the next start rebuilds it. With it off,
+  recover by dropping the database and redeploying, or by running
+  `backend/db/seed/seed.sql` by hand:
 
 ```bash
 psql "$DATABASE_URL" -f backend/db/seed/seed.sql
@@ -101,6 +107,42 @@ psql "$DATABASE_URL" -f backend/db/seed/seed.sql
 
 - Every RPC except the gRPC health check needs a valid client id and key, or it
   returns `UNAUTHENTICATED`.
+- After migrate/seed, the IGDB backfill starts in the background when the
+  Twitch and R2 variables are all set (section 6). It never delays serving.
+
+### Mock re-seed
+
+> **Mock environment only.** Codevault's "prod" is a demo running on mock
+> data (no real customers, money or keys). Wiping it on deploy is acceptable
+> **only because of that**. A real production database must never be dropped
+> or re-seeded automatically. Anyone reusing this code for a real shop turns
+> this off (`MOCK_RESEED_ON_SEED_CHANGE=false`) and removes the feature first.
+
+- **Trigger:** on start, after migrating, the backend compares the SHA-256 of
+  the `seed.sql` built into the image with the one stored in `seed_state`
+  (migration 0014). If they differ, or no hash is stored, it rebuilds. A
+  never-migrated database is just seeded, as above.
+- **What it deletes:** everything. It runs `DROP SCHEMA public CASCADE`, then
+  migrates from zero and loads the seed, so every account, session, order,
+  wallet entry, support ticket and cart is gone, and the rows migrations
+  insert (such as the 0008 redeem codes) come back fresh. Product covers
+  return to the seed's values until the IGDB backfill (section 6) refills
+  them.
+- **Log line:** `bootstrap: seed changed, wiping and re-seeding the MOCK
+  database (never do this to a real production database)`.
+- **First deploy with migration 0014:** no hash is stored yet, so it rebuilds
+  once. After that, only a change to `seed.sql` triggers it.
+- **Replicas:** it runs under the same advisory lock as migrations, so only
+  one replica rebuilds; the others then see the new hash and carry on.
+- **Without privilege:** if the database role does not own schema `public`
+  (for example on managed Postgres), it logs `bootstrap: mock re-seed
+  skipped: role does not own schema public` and starts on the existing data.
+- **Failure:** any error after the drop stops the container. The hash is
+  written last, so the next start (Coolify restarts it) tries again.
+- **Turning it off:** set `MOCK_RESEED_ON_SEED_CHANGE=false`. Unset, it is on
+  only with `APP_ENV=production`, so a local backend never wipes the
+  developer's database. It also loads the seed when `SEED_ON_FIRST_RUN` is
+  `false`.
 
 ## 3. Cloudflare
 
@@ -233,6 +275,28 @@ auth, which is every page, so a misconfigured deploy answers 500 everywhere
 and the error log names the variable. In development, with no Resend key the magic link is logged to the
 server console, and Turnstile uses Cloudflare's always-pass test keys.
 
+Sign-in providers (Production, optional, in pairs):
+
+| Var | Value |
+|---|---|
+| `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | a GitHub OAuth app |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | a Google OAuth client (type Web application) |
+
+A provider is on only when both of its variables are set. With neither pair
+set, the login form shows no provider buttons and the Connected apps page says
+none are set up; nothing fails. Register these callback URLs with the
+provider:
+
+- GitHub: `<BETTER_AUTH_URL>/api/auth/callback/github`
+- Google: `<BETTER_AUTH_URL>/api/auth/callback/google` (also add
+  `<BETTER_AUTH_URL>` as an authorised JavaScript origin)
+
+A provider sign-in links to an existing account with the same email only when
+the provider reports that email as verified. Otherwise the visitor is sent
+back to the login page with a message to sign in by email first and connect the
+provider from Settings, Connected apps. Users with two-factor authentication on
+are asked for their code after a provider sign-in too.
+
 Resend: add and verify the sending domain. Its DNS records must be DNS-only
 (grey cloud) in Cloudflare.
 
@@ -250,13 +314,113 @@ Sign-in limits (enforced in the backend, backed by Redis):
 A request over any limit gets the same "check your email" answer and nothing
 is sent. Only requests that pass the first two count toward the monthly cap.
 
-Demo account: typing `test@codevault` on the login form signs in at once,
-with no email. It is one shared mock account, created on first use. Turnstile
-still guards it. Its sessions keep no IP or user agent and last a day, and it
-cannot sign other visitors out or change its name.
+Demo sandbox: typing `test@codevault` on the login form signs in at once,
+with no email. Turnstile still guards it. Each demo sign-in creates its own
+temporary user (`demo-<random>@demo.codevault.invalid`, shown as
+`test@codevault`) with €20.00 of mock wallet balance and a welcome support
+ticket. The visitor can edit the profile, redeem codes, open tickets, turn on
+2FA and revoke sessions; no other visitor sees their changes. Changing the
+email, linking a provider, deleting the account and changing a password are
+refused. Signing out deletes the user at once; otherwise the backend deletes
+it 24 hours after sign-in (a sweep runs every 15 minutes). Deleting a demo user
+removes its sessions, wallet rows, tickets and 2FA; its orders are kept with no
+owner and their keys are released first.
+
+Redeem codes (mock, seeded by migration 0008; each user can redeem each code
+once, case and surrounding spaces ignored):
+
+| Code | Credit |
+|---|---|
+| `CODEVAULT-5` | €5.00 |
+| `CODEVAULT-10` | €10.00 |
+| `WELCOME-2026` | €2.50 |
+
+A user gets at most 5 redeem attempts per 10 minutes and 10 ticket writes
+(new ticket, reply or close) per hour, counted in Redis. If Redis is down,
+redeem and ticket writes answer "unavailable" rather than skip the limit.
+
+Two-factor authentication: Settings, Two-factor authentication shows a QR code
+for any TOTP app, then asks for a code to confirm and shows ten backup codes
+once. While it is on, every sign-in (magic link or provider) stops at
+`/<lang>/login/2fa` until a valid app or backup code is entered. Five wrong
+codes end that sign-in attempt; ten failures lock 2FA sign-in for 15 minutes.
 
 The visitor IP comes from Vercel's `x-real-ip` header. Expired sessions and
 magic-link records are swept hourly.
+
+Asset variables (Production, all required; R2 setup in section 6):
+
+| Var | Value |
+|---|---|
+| `ASSET_BASE_URL` | public origin of the asset bucket, e.g. `https://assets.example.com` (a trailing slash is fine) |
+| `R2_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` |
+| `R2_ACCESS_KEY_ID` | R2 API token access key, scoped to the one bucket |
+| `R2_SECRET_ACCESS_KEY` | its secret |
+| `R2_BUCKET` | bucket name, e.g. `codevault-assets` |
+
+`ASSET_BASE_URL` is read at build time as well (it is inlined so the
+mini-cart and search can build image URLs), so redeploy after changing it.
+In production the avatar upload refuses to run if any of these is missing,
+and the error log names the variable. In development they default to the
+local MinIO (`make assets-up`).
+
+### Stripe (payments and wallet top-ups)
+
+Payment variables (Production, all required):
+
+| Var | Value |
+|---|---|
+| `STRIPE_SECRET_KEY` | secret key, `sk_test_…` (or a restricted `rk_test_…` key) |
+| `STRIPE_PUBLISHABLE_KEY` | publishable key, `pk_test_…` |
+| `STRIPE_WEBHOOK_SECRET` | the webhook endpoint's signing secret, `whsec_…` |
+
+This is a demo shop with mock data, so only test-mode keys are accepted: the
+frontend refuses `sk_live_`, `pk_live_` and `rk_live_` keys everywhere. In
+production a missing variable fails the first payment request, and the error
+log names the variable. In development, with no keys the card method falls
+back to the mock card form, and `STRIPE_WEBHOOK_SECRET` is optional.
+`STRIPE_API_BASE` (development only) points the SDK at another API host, such
+as `http://localhost:12111` for stripe-mock in tests.
+
+Dashboard steps (test mode):
+
+1. Settings, Payment methods: enable Cards, PayPal, Apple Pay, Google Pay and
+   Revolut Pay. The Payment Element shows whatever is enabled here; the three
+   Baltic banks stay mock test banks, since Stripe doesn't offer them.
+2. Developers, Webhooks, add an endpoint: URL
+   `https://<frontend-host>/api/stripe/webhook`, event
+   `payment_intent.succeeded` only. Copy its signing secret into
+   `STRIPE_WEBHOOK_SECRET`.
+3. Settings, Payment method domains: add the production domain, so Apple Pay
+   verifies it (Stripe hosts the domain association file for you).
+
+How a payment settles: the payment page creates the order and a PaymentIntent
+for the backend's total, and the browser confirms it. Stripe then redirects to
+the complete page and also sends the webhook. Whichever arrives first fulfils
+the order; the other sees it done, and the purchase email goes out once. A paid
+order whose keys were lost (hold expired, or a newer attempt took them) is
+refunded in full through Stripe and marked `paid_unfulfilled`. Wallet top-ups
+are credited the same way from the balance page or the webhook.
+
+Local development with real test keys:
+
+```bash
+stripe login
+stripe listen --forward-to localhost:3000/api/stripe/webhook
+```
+
+`stripe listen` prints a `whsec_…` secret; put it in `frontend/.env.local` as
+`STRIPE_WEBHOOK_SECRET`. Unit tests don't need keys: they run against
+stripe-mock (`docker compose up -d stripe-mock`, port 12111) and sign webhook
+payloads with a test-only secret.
+
+Test cards (any future expiry, any CVC):
+
+| Card | Result |
+|---|---|
+| `4242 4242 4242 4242` | succeeds |
+| `4000 0000 0000 0002` | declined |
+| `4000 0027 6000 3184` | asks for 3D Secure, then succeeds or fails on the test page |
 
 ## 5. Releases
 
@@ -274,6 +438,17 @@ while below 1.0.0 and the major after. The first release is `v0.1.0`.
 gh release create v1.0.0 --target prod --title v1.0.0 --generate-notes
 ```
 
+### Upgrading to the account panel (migration 0008)
+
+- Migration 0008 adds `users.demo_expires_at` and `users.two_factor_enabled`,
+  and the `two_factors`, `wallet_transactions`, `redeem_codes`,
+  `redeem_code_uses`, `support_tickets` and `ticket_messages` tables, and
+  inserts the redeem codes above. It only adds; its Down drops all of them.
+- The old shared demo user (`test@codevault`, if it exists) is no longer
+  signed into. Delete it by hand if you want it gone.
+- Deploy the backend and the frontend together: the auth store proto gained
+  RPCs and fields the new frontend calls.
+
 ### Upgrading from v0.1.0
 
 - Take a database backup before deploying. Migration 0006 clears the owners
@@ -285,6 +460,100 @@ gh release create v1.0.0 --target prod --title v1.0.0 --generate-notes
   if migration 0006 has run.
 - The backend now refuses to start in production (`APP_ENV=production`)
   without `REDIS_URL`. Set it before deploying.
+
+### Upgrading to image keys (migration 0007)
+
+- Migration 0007 renames `products.image_url` and `categories.image_url` to
+  `image_key`, and the catalog proto field changes with it. Deploy the
+  backend and the frontend together, like the 0006 upgrade.
+- It also clears the old `/placeholder/...` paths (they pointed at files that
+  never existed), so products show the icon and brands show their names
+  until the IGDB backfill fills them (section 6).
+- Set the asset variables on Vercel first (section 4); the R2 bucket must exist.
+- The catalog cache prefix moved to `catalog:v4:`, so old cached rows are
+  never read and expire on their own. No Redis flush is needed.
+- Rolling back: 0007's Down renames the columns back; roll back both sides.
+
+### Upgrading to Stripe payments (migration 0009)
+
+- Set the three `STRIPE_*` variables on Vercel and add the webhook endpoint
+  before deploying; production payments fail without them.
+- Migration 0009 adds the orders' payment intent, email-claim columns and the
+  `paid_unfulfilled` status, a `payment_intent_id` on wallet transactions, and
+  the `stripe_events` table. It needs 0008 (wallet transactions) first.
+- The payment methods changed: `card`, `paypal` and `crypto` are gone, replaced
+  by `stripe`, `wallet` and the three test banks. Old orders keep their method
+  text. Deploy the backend and frontend together.
+- 0009's Down turns `paid_unfulfilled` orders into `declined` before restoring
+  the old status check, so that information is lost on rollback.
+
+## 6. Assets: R2 and the IGDB backfill
+
+Images live in one bucket. Postgres stores object keys (`covers/<slug>.webp`,
+`avatars/<user-id>/<random>.webp`), and the frontend prefixes them with
+`ASSET_BASE_URL`. The backend only writes game covers (the IGDB backfill
+below); avatars are uploaded by the frontend.
+
+### R2 bucket
+
+1. Cloudflare dashboard, R2, create a bucket (e.g. `codevault-assets`).
+2. Bucket settings, Custom Domains: connect `assets.<your-domain>`. Requests
+   through it go through the Cloudflare cache. Objects are written with
+   `Cache-Control: public, max-age=31536000, immutable`, so keys are never
+   reused: a new avatar gets a new random name, and covers are only replaced by
+   the backfill.
+3. Keep the `r2.dev` public URL **disabled**: public access goes through the
+   custom domain only.
+4. R2, Manage API tokens: create a token with Object Read & Write, applied to
+   this one bucket only. Its access key and secret are `R2_ACCESS_KEY_ID` and
+   `R2_SECRET_ACCESS_KEY`; the S3 endpoint shown with it is `R2_ENDPOINT`.
+
+### Local MinIO
+
+`cd backend && make assets-up` starts MinIO (API `localhost:9100`, console
+`localhost:9101`, user and password `minioadmin`) and creates the
+public-read bucket `codevault-assets`. The frontend's defaults point at it,
+so nothing needs setting in dev. The upstream `minio/minio` images are no
+longer published; the compose file uses Bitnami's frozen
+`bitnamilegacy/minio` build, which is dev-only.
+
+### IGDB backfill (backend, on every start)
+
+On every start, after migrate/seed, the backend fills covers, summaries,
+release dates, publishers and developers for every product in the `games`
+category that IGDB hasn't been asked about yet (`products.igdb_checked_at` is
+NULL, migration 0013). It runs in the background and never delays serving or
+the health check.
+
+Environment, on the backend (Coolify), never committed:
+
+| Var | Value |
+|---|---|
+| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | a Twitch developer application (IGDB uses Twitch auth) |
+| `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` | the bucket the covers go to (the same values as on Vercel) |
+
+With any of them unset the backfill is off, with one log line naming the
+missing group (`igdb backfill: off (r2 keys missing)`). Dev, CI and the audit
+stack run without them.
+
+- A match: the cover is uploaded to `covers/<slug>.webp`, then the product
+  gets the cover key and the fields IGDB has, and is marked checked. A cover
+  IGDB refuses (4xx) or that isn't WebP is left out; the text is still stored.
+- No match: the product is only marked checked and keeps its seed data. It is
+  not asked about again.
+- A network error, 5xx, 429, token failure or failed upload stops the run.
+  The failing game and the rest stay unchecked and are retried on the next
+  start; finished games stay done.
+- Only one replica backfills at a time (a Postgres advisory lock); the others
+  log `igdb backfill: skipped` and carry on.
+- Each run logs one line: `igdb backfill: checked N, matched M, unmatched U`,
+  or `stopped at <slug>: <stage>: <class>` with the same counts. Logs carry
+  slugs and error classes only, never keys, tokens or response bodies.
+- It keeps to IGDB's limit of 4 requests a second and asks once per game name.
+- To ask IGDB again about a game (for example after fixing its name), clear
+  its mark: `UPDATE products SET igdb_checked_at = NULL WHERE slug = '<slug>';`
+  then restart the backend.
+- The frontend's catalog cache picks up the new data when its entries expire.
 
 ## Known limits
 

@@ -18,16 +18,38 @@ vi.mock("next/headers", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 
-const { addLine, clearCart, getCart, mergeGuestCart, removeLine, setQty } =
-	await import("./index");
-const { getAccountCart } = await import("./store");
+type Line = { productSlug: string; vendor: string; qty: number };
+// The backend cart of the one signed-in session.
+let stored: Line[] = [];
+let down = false;
+const setCart = vi.fn(async ({ lines }: { lines: Line[] }) => {
+	if (down) throw new Error("backend down");
+	stored = lines;
+	return { lines };
+});
+vi.mock("@/lib/grpc/client", () => ({
+	cartClient: () => ({
+		getCart: async () => {
+			if (down) throw new Error("backend down");
+			return { lines: stored };
+		},
+		setCart,
+	}),
+}));
+
+const { addLine, clearCart, getCart, removeLine, setQty } = await import(
+	"./index"
+);
+const { mergeGuestCart } = await import("./backend");
 
 describe("lib/cart", () => {
 	beforeEach(() => {
 		jar.clear();
 		sets.length = 0;
 		session = null;
-		(globalThis as { __cvCart?: unknown }).__cvCart = undefined;
+		stored = [];
+		down = false;
+		setCart.mockClear();
 	});
 
 	it("guest cart lives in cv_cart cookie", async () => {
@@ -47,19 +69,56 @@ describe("lib/cart", () => {
 		expect(await getCart()).toEqual([]);
 	});
 
-	it("logged-in cart lives in the store", async () => {
+	it("signed-in cart reads and writes through the backend", async () => {
 		session = { id: "user-u", email: "u@x", name: "u" };
+		stored = [{ productSlug: "a", vendor: "s", qty: 1 }];
 		await addLine("a", "s");
+		await addLine("b", "s");
 		expect(sets).toHaveLength(0);
-		expect(getAccountCart("user-u")).toEqual([
-			{ slug: "a", vendor: "s", qty: 1 },
+		expect(stored).toEqual([
+			{ productSlug: "a", vendor: "s", qty: 2 },
+			{ productSlug: "b", vendor: "s", qty: 1 },
+		]);
+		expect(await getCart()).toEqual([
+			{ slug: "a", vendor: "s", qty: 2 },
+			{ slug: "b", vendor: "s", qty: 1 },
 		]);
 		await clearCart();
+		expect(stored).toEqual([]);
 		expect(await getCart()).toEqual([]);
 	});
 
-	it("mergeGuestCart merges cookie lines into account", () => {
-		mergeGuestCart("u", JSON.stringify([{ slug: "a", vendor: "s", qty: 2 }]));
-		expect(getAccountCart("u")).toEqual([{ slug: "a", vendor: "s", qty: 2 }]);
+	it("backend cart failure reads as empty", async () => {
+		session = { id: "user-u", email: "u@x", name: "u" };
+		down = true;
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+		expect(await getCart()).toEqual([]);
+		expect(error).toHaveBeenCalledWith("[cart] get failed:", "backend down");
+		error.mockRestore();
+	});
+
+	it("guest cart merges into the backend on sign-in", async () => {
+		stored = [{ productSlug: "a", vendor: "s", qty: 9 }];
+		await mergeGuestCart(
+			JSON.stringify([
+				{ slug: "a", vendor: "s", qty: 2 },
+				{ slug: "b", vendor: "s", qty: 1 },
+				// The backend refuses this slug; it must not sink the merge.
+				{ slug: "Bad Slug", vendor: "s", qty: 1 },
+			]),
+			"fresh-token",
+		);
+		expect(setCart).toHaveBeenCalledWith(expect.anything(), {
+			headers: { "x-session-token": "fresh-token" },
+		});
+		expect(stored).toEqual([
+			{ productSlug: "a", vendor: "s", qty: 10 },
+			{ productSlug: "b", vendor: "s", qty: 1 },
+		]);
+	});
+
+	it("an empty guest cart leaves the backend cart alone", async () => {
+		await mergeGuestCart(undefined, "fresh-token");
+		expect(setCart).not.toHaveBeenCalled();
 	});
 });

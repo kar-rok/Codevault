@@ -69,8 +69,8 @@ func TestCatalogService(t *testing.T) {
 			t.Errorf("title = %q", resp.GetCategory().GetTitle())
 		}
 		products := resp.GetProducts()
-		if len(products) != 30 {
-			t.Errorf("got %d products, want 30", len(products))
+		if len(products) != 33 {
+			t.Errorf("got %d products, want 33", len(products))
 		}
 		seen := map[string]bool{}
 		for i, p := range products {
@@ -110,8 +110,8 @@ func TestCatalogService(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if len(resp.GetProducts()) != 8 {
-			t.Errorf("cheap-games has %d products, want 8", len(resp.GetProducts()))
+		if len(resp.GetProducts()) != 9 {
+			t.Errorf("cheap-games has %d products, want 9", len(resp.GetProducts()))
 		}
 		seen := map[string]bool{}
 		for _, p := range resp.GetProducts() {
@@ -320,9 +320,9 @@ func TestCatalogServiceCached(t *testing.T) {
 			if !proto.Equal(pa, ca) {
 				t.Error("all products differs")
 			}
-			waitKey(t, rdb, "catalog:v3:category:games")
-			waitKey(t, rdb, "catalog:v3:landing-items")
-			waitKey(t, rdb, "catalog:v3:all-products")
+			waitKey(t, rdb, "catalog:v4:category:games")
+			waitKey(t, rdb, "catalog:v4:landing-items")
+			waitKey(t, rdb, "catalog:v4:all-products")
 		}
 	})
 
@@ -345,14 +345,14 @@ func TestCatalogServiceCached(t *testing.T) {
 				if cl.GetProduct().GetMinSpecs() == nil && slug != "minecraft-key-europe" {
 					t.Errorf("%s: min specs lost through cache", slug)
 				}
-				waitKey(t, rdb, "catalog:v3:product:"+slug)
+				waitKey(t, rdb, "catalog:v4:product:"+slug)
 			}
 		}
 	})
 
 	t.Run("warm cache serves without postgres", func(t *testing.T) {
 		for _, k := range []string{"landing-items", "brands", "sales", "regions", "category:games"} {
-			waitKey(t, rdb, "catalog:v3:"+k)
+			waitKey(t, rdb, "catalog:v4:"+k)
 		}
 		cachedPool.Close()
 		if _, err := cached.GetLanding(ctx, landing); err != nil {

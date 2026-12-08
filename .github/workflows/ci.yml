@@ -25,10 +25,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
       - run: buf lint
+      - name: No breaking change against the target branch
+        if: github.event_name == 'pull_request'
+        run: buf breaking --against ".git#ref=origin/${{ github.base_ref }}"
       - run: buf generate
       - name: Generated code is up to date
         run: git diff --exit-code -- backend/gen frontend/src/gen

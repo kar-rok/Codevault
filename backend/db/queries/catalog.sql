@@ -3,7 +3,7 @@ SELECT _id, slug, title FROM categories WHERE slug = $1;
 
 -- name: ListCategoryProducts :many
 -- Products with at least one offer; offer arrays are parallel (vendor, price).
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries,
        array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
@@ -16,7 +16,7 @@ ORDER BY p.name COLLATE "C", p.slug;
 -- name: ListAllProducts :many
 -- Every product with at least one offer; same shape as ListCategoryProducts,
 -- plus whether any offer has a free key (available, or held by an expired hold).
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries, p.keywords,
        EXISTS (
            SELECT 1 FROM offers fo
            JOIN key_stock ks ON ks.offer_id = fo._id
@@ -33,7 +33,7 @@ ORDER BY p.name COLLATE "C", p.slug;
 
 -- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
-       p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+       p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries,
        array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM collection_items ci
@@ -44,9 +44,32 @@ GROUP BY c._id, ci.position, p._id
 ORDER BY c.key, ci.position;
 
 -- name: ListBrands :many
-SELECT slug, title, image_url::text AS image_url FROM categories
-WHERE image_url IS NOT NULL
+-- Every listed brand category; a missing image key comes back as ''.
+SELECT slug, title, COALESCE(image_key, '')::text AS image_key FROM categories
+WHERE slug = ANY(sqlc.arg(slugs)::text[])
 ORDER BY title COLLATE "C", slug;
+
+-- name: ListUncheckedGames :many
+-- Products in a category, offers or not, that IGDB has not been asked about yet.
+SELECT p.slug, p.name FROM products p
+JOIN product_categories pc ON pc.product_id = p._id
+JOIN categories c ON c._id = pc.category_id
+WHERE c.slug = $1 AND p.igdb_checked_at IS NULL
+ORDER BY p.name COLLATE "C", p.slug;
+
+-- name: SetProductIGDB :execrows
+-- A NULL argument keeps the product's current value.
+UPDATE products SET
+    image_key = COALESCE(sqlc.narg(image_key), image_key),
+    description = COALESCE(sqlc.narg(description), description),
+    release_date = COALESCE(sqlc.narg(release_date), release_date),
+    publisher = COALESCE(sqlc.narg(publisher), publisher),
+    developers = COALESCE(sqlc.narg(developers)::text[], developers),
+    igdb_checked_at = now()
+WHERE slug = sqlc.arg(slug);
+
+-- name: MarkProductIGDBChecked :execrows
+UPDATE products SET igdb_checked_at = now() WHERE slug = $1;
 
 -- name: ListUpcomingGlobalSales :many
 -- Global sales not yet ended; the caller filters by starts_at so cached rows stay correct.
@@ -73,7 +96,7 @@ SELECT (SELECT count(*) FROM vendors) AS vendors,
        (SELECT count(*) FROM sale_products) AS sale_products;
 
 -- name: GetProductBySlug :one
-SELECT _id, slug, name, type, platform, image_url, supported_countries,
+SELECT _id, slug, name, type, platform, image_key, supported_countries,
        description, languages, release_date, publisher, developers, min_specs
 FROM products WHERE slug = $1;
 

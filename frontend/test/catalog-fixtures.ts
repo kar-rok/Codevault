@@ -12,7 +12,7 @@ export function product(overrides: Partial<ProductView> = {}): ProductView {
 		name: "Elden Ring",
 		type: "digital_key",
 		platform: "steam",
-		imageUrl: null,
+		imageKey: null,
 		original: "€10.18",
 		final: "€8.65",
 		discountPercent: 15,
@@ -39,8 +39,8 @@ export const landing: LandingView = {
 		row("new-collection", "Fresh from the CMS"),
 	],
 	brands: [
-		{ slug: "psn", title: "PSN", imageUrl: "/b/psn.png" },
-		{ slug: "xbox", title: "Xbox", imageUrl: "/b/xbox.png" },
+		{ slug: "psn", title: "PSN", imageKey: null },
+		{ slug: "xbox", title: "Xbox", imageKey: "brands/xbox.webp" },
 	],
 };
 

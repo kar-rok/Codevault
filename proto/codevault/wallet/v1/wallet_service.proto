@@ -1,0 +1,76 @@
+syntax = "proto3";
+
+package codevault.wallet.v1;
+
+import "buf/validate/validate.proto";
+import "google/protobuf/timestamp.proto";
+
+// WalletService is the signed-in user's mock-money wallet. Every RPC acts on
+// the user of the forwarded session; UNAUTHENTICATED without one.
+service WalletService {
+  // GetBalance returns the balance and the cashback earned so far.
+  rpc GetBalance(GetBalanceRequest) returns (GetBalanceResponse);
+  // ListTransactions returns one page of ledger rows, newest first.
+  // INVALID_ARGUMENT for a cursor this service did not issue.
+  rpc ListTransactions(ListTransactionsRequest) returns (ListTransactionsResponse);
+  // Redeem credits a redeem code once per user. Unknown, expired and already
+  // used codes all give INVALID_ARGUMENT "code not valid". RESOURCE_EXHAUSTED
+  // past 5 attempts in 10 minutes; UNAVAILABLE when the limiter is down.
+  rpc Redeem(RedeemRequest) returns (RedeemResponse);
+}
+
+enum TransactionKind {
+  TRANSACTION_KIND_UNSPECIFIED = 0;
+  TRANSACTION_KIND_TOP_UP = 1;
+  TRANSACTION_KIND_PURCHASE = 2;
+  TRANSACTION_KIND_REFUND = 3;
+  TRANSACTION_KIND_CASHBACK = 4;
+  TRANSACTION_KIND_REDEEM = 5;
+}
+
+message Transaction {
+  string id = 1;
+  TransactionKind kind = 2;
+  // Signed: credits are positive, purchases negative.
+  int64 amount_cents = 3;
+  // Public id of the related order; empty when none.
+  string order_id = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message GetBalanceRequest {}
+
+message GetBalanceResponse {
+  int64 balance_cents = 1;
+  int64 cashback_cents = 2;
+}
+
+message ListTransactionsRequest {
+  // UNSPECIFIED lists every kind.
+  TransactionKind kind = 1 [(buf.validate.field).enum.defined_only = true];
+  // next_cursor of the previous page; empty for the first page.
+  string cursor = 2 [(buf.validate.field).string = {
+    max_len: 128
+    pattern: "^[A-Za-z0-9_-]*$"
+  }];
+}
+
+message ListTransactionsResponse {
+  repeated Transaction transactions = 1;
+  // Empty on the last page.
+  string next_cursor = 2;
+}
+
+message RedeemRequest {
+  // Case and surrounding spaces are ignored.
+  string code = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 64
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+}
+
+message RedeemResponse {
+  int64 credited_cents = 1;
+  int64 balance_cents = 2;
+}

@@ -6,6 +6,10 @@ deps:
 lint:
   use:
     - STANDARD
+# Generated code lives in this repo and is regenerated with every change, so
+# what must not break is the wire and JSON contract between a running backend
+# and a running frontend (they deploy separately). Remove a field by reserving
+# its number and name; renames and moves of generated code are fine.
 breaking:
   use:
-    - FILE
+    - WIRE_JSON

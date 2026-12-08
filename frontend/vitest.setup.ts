@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterEach } from "vitest";
+import { afterEach, expect } from "vitest";
+import * as axeMatchers from "vitest-axe/matchers";
 
 afterEach(cleanup);
 
@@ -22,3 +23,6 @@ if (typeof HTMLDialogElement !== "undefined") {
 		this.dispatchEvent(new Event("close"));
 	};
 }
+
+// axe's toHaveNoViolations, for DOM tests only (see test/axe.ts).
+if (typeof document !== "undefined") expect.extend(axeMatchers);

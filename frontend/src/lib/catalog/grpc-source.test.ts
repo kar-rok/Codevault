@@ -18,7 +18,7 @@ const product = create(ProductSchema, {
 	name: "Elden Ring",
 	type: ProductType.DIGITAL_KEY,
 	platform: Platform.PSN,
-	imageUrl: "",
+	imageKey: "",
 	originalCents: 1018,
 	finalCents: 865,
 	discountPercent: 15,
@@ -59,7 +59,7 @@ describe("grpc catalog source", () => {
 					name: "Elden Ring",
 					type: "digital_key",
 					platform: "psn",
-					imageUrl: null,
+					imageKey: null,
 					original: "€10.18",
 					final: "€8.65",
 					discountPercent: 15,
@@ -74,7 +74,7 @@ describe("grpc catalog source", () => {
 		const getLanding = vi.fn().mockResolvedValue(
 			create(GetLandingResponseSchema, {
 				rows: [{ key: "top-games", title: "Top games", products: [product] }],
-				brands: [{ slug: "psn", title: "PSN", imageUrl: "/b/psn.png" }],
+				brands: [{ slug: "psn", title: "PSN", imageKey: "" }],
 			}),
 		);
 		const view = await createGrpcSource(fakeClient({ getLanding })).getLanding(
@@ -83,7 +83,7 @@ describe("grpc catalog source", () => {
 		expect(view.rows[0].key).toBe("top-games");
 		expect(view.rows[0].products[0].final).toBe("€8.65");
 		expect(view.brands).toEqual([
-			{ slug: "psn", title: "PSN", imageUrl: "/b/psn.png" },
+			{ slug: "psn", title: "PSN", imageKey: null },
 		]);
 	});
 

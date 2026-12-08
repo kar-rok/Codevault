@@ -1,0 +1,51 @@
+syntax = "proto3";
+
+package codevault.cart.v1;
+
+import "buf/validate/validate.proto";
+
+// CartService keeps the signed-in user's cart. The user always comes from the
+// session; without one every call is UNAUTHENTICATED. Guests keep their cart
+// in the frontend's cookie.
+service CartService {
+  // GetCart returns the user's cart; a cart untouched for 3 days reads as empty.
+  rpc GetCart(GetCartRequest) returns (GetCartResponse);
+  // SetCart replaces the user's cart and keeps it for 3 more days. Duplicate
+  // lines are merged (quantity capped at 10); no lines deletes the cart.
+  rpc SetCart(SetCartRequest) returns (SetCartResponse);
+}
+
+// CartLine is qty units of a product from a vendor. No prices: carts are
+// priced from the catalog on every read.
+message CartLine {
+  string product_slug = 1 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+    pattern: "^[a-z0-9]+(-[a-z0-9]+)*$"
+  }];
+  // Vendor display name, no control characters.
+  string vendor = 2 [(buf.validate.field).string = {
+    min_len: 1
+    max_len: 200
+    pattern: "^[^\\x00-\\x1f\\x7f]+$"
+  }];
+  int32 qty = 3 [
+    (buf.validate.field).int32.gte = 1,
+    (buf.validate.field).int32.lte = 10
+  ];
+}
+
+message GetCartRequest {}
+
+message GetCartResponse {
+  repeated CartLine lines = 1;
+}
+
+message SetCartRequest {
+  repeated CartLine lines = 1 [(buf.validate.field).repeated.max_items = 20];
+}
+
+message SetCartResponse {
+  // The cart as stored, after merging duplicates.
+  repeated CartLine lines = 1;
+}

@@ -1,0 +1,24 @@
+[
+  {
+    "id": 900002,
+    "name": "Elden Ring: Mock Expansion",
+    "summary": "A mock expansion recorded for tests.",
+    "first_release_date": 1718841600,
+    "cover": { "id": 800002, "image_id": "comockdlc" },
+    "involved_companies": [
+      { "id": 700003, "company": { "id": 600001, "name": "Mock Soft" }, "developer": true, "publisher": false }
+    ]
+  },
+  {
+    "id": 900001,
+    "name": "Elden Ring",
+    "summary": "A mock summary: the Lands Between, \"quoted\" and it's fine.\nSecond line.",
+    "first_release_date": 1645747200,
+    "cover": { "id": 800001, "image_id": "comockelden" },
+    "involved_companies": [
+      { "id": 700001, "company": { "id": 600001, "name": "Mock Soft" }, "developer": true, "publisher": false },
+      { "id": 700002, "company": { "id": 600002, "name": "Mock Publishing" }, "developer": false, "publisher": true },
+      { "id": 700004, "company": { "id": 600003, "name": "Mock Port Studio" }, "developer": true, "publisher": false }
+    ]
+  }
+]

@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { getSession } from "@/lib/auth/session";
+import { getAccountCart, setAccountCart } from "./backend";
 import {
 	addTo,
 	CART_COOKIE,
@@ -9,10 +10,8 @@ import {
 	removeFrom,
 	setQtyIn,
 } from "./line";
-import { getAccountCart, setAccountCart } from "./store";
 
 export type { CartLine } from "./line";
-export { mergeGuestCart } from "./store";
 
 const COOKIE_OPTS = {
 	httpOnly: true,
@@ -25,14 +24,14 @@ const COOKIE_OPTS = {
 // Logged in: account cart. Logged out: the cv_cart cookie.
 export async function getCart(): Promise<CartLine[]> {
 	const user = await getSession();
-	if (user) return getAccountCart(user.id);
+	if (user) return getAccountCart();
 	return parseCookie((await cookies()).get(CART_COOKIE)?.value);
 }
 
 async function update(change: (lines: CartLine[]) => CartLine[]) {
 	const user = await getSession();
 	if (user) {
-		setAccountCart(user.id, change(getAccountCart(user.id)));
+		await setAccountCart(change(await getAccountCart()));
 		return;
 	}
 	const jar = await cookies();

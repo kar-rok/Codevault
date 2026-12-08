@@ -74,7 +74,7 @@ func (q *Queries) GetCategoryBySlug(ctx context.Context, slug string) (GetCatego
 }
 
 const getProductBySlug = `-- name: GetProductBySlug :one
-SELECT _id, slug, name, type, platform, image_url, supported_countries,
+SELECT _id, slug, name, type, platform, image_key, supported_countries,
        description, languages, release_date, publisher, developers, min_specs
 FROM products WHERE slug = $1
 `
@@ -85,7 +85,7 @@ type GetProductBySlugRow struct {
 	Name               string
 	Type               ProductType
 	Platform           Platform
-	ImageUrl           pgtype.Text
+	ImageKey           pgtype.Text
 	SupportedCountries []string
 	Description        string
 	Languages          []string
@@ -104,7 +104,7 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (GetProduct
 		&i.Name,
 		&i.Type,
 		&i.Platform,
-		&i.ImageUrl,
+		&i.ImageKey,
 		&i.SupportedCountries,
 		&i.Description,
 		&i.Languages,
@@ -117,7 +117,7 @@ func (q *Queries) GetProductBySlug(ctx context.Context, slug string) (GetProduct
 }
 
 const listAllProducts = `-- name: ListAllProducts :many
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries, p.keywords,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries, p.keywords,
        EXISTS (
            SELECT 1 FROM offers fo
            JOIN key_stock ks ON ks.offer_id = fo._id
@@ -139,7 +139,7 @@ type ListAllProductsRow struct {
 	Name               string
 	Type               ProductType
 	Platform           Platform
-	ImageUrl           pgtype.Text
+	ImageKey           pgtype.Text
 	SupportedCountries []string
 	Keywords           []string
 	InStock            bool
@@ -164,7 +164,7 @@ func (q *Queries) ListAllProducts(ctx context.Context, now pgtype.Timestamptz) (
 			&i.Name,
 			&i.Type,
 			&i.Platform,
-			&i.ImageUrl,
+			&i.ImageKey,
 			&i.SupportedCountries,
 			&i.Keywords,
 			&i.InStock,
@@ -182,19 +182,20 @@ func (q *Queries) ListAllProducts(ctx context.Context, now pgtype.Timestamptz) (
 }
 
 const listBrands = `-- name: ListBrands :many
-SELECT slug, title, image_url::text AS image_url FROM categories
-WHERE image_url IS NOT NULL
+SELECT slug, title, COALESCE(image_key, '')::text AS image_key FROM categories
+WHERE slug = ANY($1::text[])
 ORDER BY title COLLATE "C", slug
 `
 
 type ListBrandsRow struct {
 	Slug     string
 	Title    string
-	ImageUrl string
+	ImageKey string
 }
 
-func (q *Queries) ListBrands(ctx context.Context) ([]ListBrandsRow, error) {
-	rows, err := q.db.Query(ctx, listBrands)
+// Every listed brand category; a missing image key comes back as ”.
+func (q *Queries) ListBrands(ctx context.Context, slugs []string) ([]ListBrandsRow, error) {
+	rows, err := q.db.Query(ctx, listBrands, slugs)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +203,7 @@ func (q *Queries) ListBrands(ctx context.Context) ([]ListBrandsRow, error) {
 	var items []ListBrandsRow
 	for rows.Next() {
 		var i ListBrandsRow
-		if err := rows.Scan(&i.Slug, &i.Title, &i.ImageUrl); err != nil {
+		if err := rows.Scan(&i.Slug, &i.Title, &i.ImageKey); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -214,7 +215,7 @@ func (q *Queries) ListBrands(ctx context.Context) ([]ListBrandsRow, error) {
 }
 
 const listCategoryProducts = `-- name: ListCategoryProducts :many
-SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+SELECT p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries,
        array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM products p
@@ -231,7 +232,7 @@ type ListCategoryProductsRow struct {
 	Name               string
 	Type               ProductType
 	Platform           Platform
-	ImageUrl           pgtype.Text
+	ImageKey           pgtype.Text
 	SupportedCountries []string
 	OfferVendorIds     []uuid.UUID
 	OfferPrices        []int32
@@ -253,7 +254,7 @@ func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID
 			&i.Name,
 			&i.Type,
 			&i.Platform,
-			&i.ImageUrl,
+			&i.ImageKey,
 			&i.SupportedCountries,
 			&i.OfferVendorIds,
 			&i.OfferPrices,
@@ -270,7 +271,7 @@ func (q *Queries) ListCategoryProducts(ctx context.Context, categoryID uuid.UUID
 
 const listCollectionProducts = `-- name: ListCollectionProducts :many
 SELECT c.key AS collection_key, c.title AS collection_title, ci.position,
-       p._id, p.slug, p.name, p.type, p.platform, p.image_url, p.supported_countries,
+       p._id, p.slug, p.name, p.type, p.platform, p.image_key, p.supported_countries,
        array_agg(o.vendor_id ORDER BY o.price_cents, o.vendor_id)::uuid[] AS offer_vendor_ids,
        array_agg(o.price_cents ORDER BY o.price_cents, o.vendor_id)::int[] AS offer_prices
 FROM collection_items ci
@@ -290,7 +291,7 @@ type ListCollectionProductsRow struct {
 	Name               string
 	Type               ProductType
 	Platform           Platform
-	ImageUrl           pgtype.Text
+	ImageKey           pgtype.Text
 	SupportedCountries []string
 	OfferVendorIds     []uuid.UUID
 	OfferPrices        []int32
@@ -314,7 +315,7 @@ func (q *Queries) ListCollectionProducts(ctx context.Context) ([]ListCollectionP
 			&i.Name,
 			&i.Type,
 			&i.Platform,
-			&i.ImageUrl,
+			&i.ImageKey,
 			&i.SupportedCountries,
 			&i.OfferVendorIds,
 			&i.OfferPrices,
@@ -408,6 +409,40 @@ func (q *Queries) ListRegions(ctx context.Context) ([]ListRegionsRow, error) {
 	return items, nil
 }
 
+const listUncheckedGames = `-- name: ListUncheckedGames :many
+SELECT p.slug, p.name FROM products p
+JOIN product_categories pc ON pc.product_id = p._id
+JOIN categories c ON c._id = pc.category_id
+WHERE c.slug = $1 AND p.igdb_checked_at IS NULL
+ORDER BY p.name COLLATE "C", p.slug
+`
+
+type ListUncheckedGamesRow struct {
+	Slug string
+	Name string
+}
+
+// Products in a category, offers or not, that IGDB has not been asked about yet.
+func (q *Queries) ListUncheckedGames(ctx context.Context, slug string) ([]ListUncheckedGamesRow, error) {
+	rows, err := q.db.Query(ctx, listUncheckedGames, slug)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListUncheckedGamesRow
+	for rows.Next() {
+		var i ListUncheckedGamesRow
+		if err := rows.Scan(&i.Slug, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUpcomingGlobalSales = `-- name: ListUpcomingGlobalSales :many
 SELECT s._id, s.vendor_id, s.discount_kind, s.discount_value, s.starts_at, s.ends_at,
        COALESCE(array_agg(sp.product_id) FILTER (WHERE sp.product_id IS NOT NULL), '{}')::uuid[] AS product_ids
@@ -454,4 +489,52 @@ func (q *Queries) ListUpcomingGlobalSales(ctx context.Context, now pgtype.Timest
 		return nil, err
 	}
 	return items, nil
+}
+
+const markProductIGDBChecked = `-- name: MarkProductIGDBChecked :execrows
+UPDATE products SET igdb_checked_at = now() WHERE slug = $1
+`
+
+func (q *Queries) MarkProductIGDBChecked(ctx context.Context, slug string) (int64, error) {
+	result, err := q.db.Exec(ctx, markProductIGDBChecked, slug)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setProductIGDB = `-- name: SetProductIGDB :execrows
+UPDATE products SET
+    image_key = COALESCE($1, image_key),
+    description = COALESCE($2, description),
+    release_date = COALESCE($3, release_date),
+    publisher = COALESCE($4, publisher),
+    developers = COALESCE($5::text[], developers),
+    igdb_checked_at = now()
+WHERE slug = $6
+`
+
+type SetProductIGDBParams struct {
+	ImageKey    pgtype.Text
+	Description pgtype.Text
+	ReleaseDate pgtype.Date
+	Publisher   pgtype.Text
+	Developers  []string
+	Slug        string
+}
+
+// A NULL argument keeps the product's current value.
+func (q *Queries) SetProductIGDB(ctx context.Context, arg SetProductIGDBParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setProductIGDB,
+		arg.ImageKey,
+		arg.Description,
+		arg.ReleaseDate,
+		arg.Publisher,
+		arg.Developers,
+		arg.Slug,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }

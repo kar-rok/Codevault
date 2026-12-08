@@ -30,9 +30,12 @@ type User struct {
 	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	EmailVerified bool                   `protobuf:"varint,4,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	// Empty when unset.
-	Image         string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
-	CreatedAt     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
-	UpdatedAt     *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	Image            string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	CreatedAt        *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	UpdatedAt        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=updated_at,json=updatedAt,proto3" json:"updated_at,omitempty"`
+	TwoFactorEnabled bool                   `protobuf:"varint,8,opt,name=two_factor_enabled,json=twoFactorEnabled,proto3" json:"two_factor_enabled,omitempty"`
+	// Set only for a temporary demo user: when it is deleted.
+	DemoExpiresAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=demo_expires_at,json=demoExpiresAt,proto3" json:"demo_expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -112,6 +115,20 @@ func (x *User) GetCreatedAt() *timestamppb.Timestamp {
 func (x *User) GetUpdatedAt() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdatedAt
+	}
+	return nil
+}
+
+func (x *User) GetTwoFactorEnabled() bool {
+	if x != nil {
+		return x.TwoFactorEnabled
+	}
+	return false
+}
+
+func (x *User) GetDemoExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DemoExpiresAt
 	}
 	return nil
 }
@@ -451,7 +468,9 @@ type CreateUserRequest struct {
 	Email         string                 `protobuf:"bytes,3,opt,name=email,proto3" json:"email,omitempty"`
 	EmailVerified bool                   `protobuf:"varint,4,opt,name=email_verified,json=emailVerified,proto3" json:"email_verified,omitempty"`
 	// Image URL, or empty.
-	Image         string `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	Image string `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
+	// Set only when creating a temporary demo user.
+	DemoExpiresAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=demo_expires_at,json=demoExpiresAt,proto3" json:"demo_expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -519,6 +538,13 @@ func (x *CreateUserRequest) GetImage() string {
 		return x.Image
 	}
 	return ""
+}
+
+func (x *CreateUserRequest) GetDemoExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DemoExpiresAt
+	}
+	return nil
 }
 
 type CreateUserResponse struct {
@@ -692,14 +718,15 @@ func (x *GetUserResponse) GetUser() *User {
 }
 
 type UpdateUserRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Name          *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Email         *string                `protobuf:"bytes,3,opt,name=email,proto3,oneof" json:"email,omitempty"`
-	EmailVerified *bool                  `protobuf:"varint,4,opt,name=email_verified,json=emailVerified,proto3,oneof" json:"email_verified,omitempty"`
-	Image         *string                `protobuf:"bytes,5,opt,name=image,proto3,oneof" json:"image,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Id               string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name             *string                `protobuf:"bytes,2,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Email            *string                `protobuf:"bytes,3,opt,name=email,proto3,oneof" json:"email,omitempty"`
+	EmailVerified    *bool                  `protobuf:"varint,4,opt,name=email_verified,json=emailVerified,proto3,oneof" json:"email_verified,omitempty"`
+	Image            *string                `protobuf:"bytes,5,opt,name=image,proto3,oneof" json:"image,omitempty"`
+	TwoFactorEnabled *bool                  `protobuf:"varint,6,opt,name=two_factor_enabled,json=twoFactorEnabled,proto3,oneof" json:"two_factor_enabled,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateUserRequest) Reset() {
@@ -765,6 +792,13 @@ func (x *UpdateUserRequest) GetImage() string {
 		return *x.Image
 	}
 	return ""
+}
+
+func (x *UpdateUserRequest) GetTwoFactorEnabled() bool {
+	if x != nil && x.TwoFactorEnabled != nil {
+		return *x.TwoFactorEnabled
+	}
+	return false
 }
 
 type UpdateUserResponse struct {
@@ -2034,6 +2068,1287 @@ func (x *ListAccountsResponse) GetAccounts() []*Account {
 	return nil
 }
 
+type FindAccountsByProviderRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ProviderId    string                 `protobuf:"bytes,1,opt,name=provider_id,json=providerId,proto3" json:"provider_id,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FindAccountsByProviderRequest) Reset() {
+	*x = FindAccountsByProviderRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FindAccountsByProviderRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FindAccountsByProviderRequest) ProtoMessage() {}
+
+func (x *FindAccountsByProviderRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FindAccountsByProviderRequest.ProtoReflect.Descriptor instead.
+func (*FindAccountsByProviderRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *FindAccountsByProviderRequest) GetProviderId() string {
+	if x != nil {
+		return x.ProviderId
+	}
+	return ""
+}
+
+func (x *FindAccountsByProviderRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type FindAccountsByProviderResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Accounts      []*Account             `protobuf:"bytes,1,rep,name=accounts,proto3" json:"accounts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FindAccountsByProviderResponse) Reset() {
+	*x = FindAccountsByProviderResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FindAccountsByProviderResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FindAccountsByProviderResponse) ProtoMessage() {}
+
+func (x *FindAccountsByProviderResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FindAccountsByProviderResponse.ProtoReflect.Descriptor instead.
+func (*FindAccountsByProviderResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *FindAccountsByProviderResponse) GetAccounts() []*Account {
+	if x != nil {
+		return x.Accounts
+	}
+	return nil
+}
+
+type GetAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountRequest) Reset() {
+	*x = GetAccountRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountRequest) ProtoMessage() {}
+
+func (x *GetAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountRequest.ProtoReflect.Descriptor instead.
+func (*GetAccountRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *GetAccountRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type GetAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAccountResponse) Reset() {
+	*x = GetAccountResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAccountResponse) ProtoMessage() {}
+
+func (x *GetAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAccountResponse.ProtoReflect.Descriptor instead.
+func (*GetAccountResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GetAccountResponse) GetAccount() *Account {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+type UpdateAccountRequest struct {
+	state                 protoimpl.MessageState `protogen:"open.v1"`
+	Id                    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	AccessToken           *string                `protobuf:"bytes,2,opt,name=access_token,json=accessToken,proto3,oneof" json:"access_token,omitempty"`
+	RefreshToken          *string                `protobuf:"bytes,3,opt,name=refresh_token,json=refreshToken,proto3,oneof" json:"refresh_token,omitempty"`
+	IdToken               *string                `protobuf:"bytes,4,opt,name=id_token,json=idToken,proto3,oneof" json:"id_token,omitempty"`
+	AccessTokenExpiresAt  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=access_token_expires_at,json=accessTokenExpiresAt,proto3" json:"access_token_expires_at,omitempty"`
+	RefreshTokenExpiresAt *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=refresh_token_expires_at,json=refreshTokenExpiresAt,proto3" json:"refresh_token_expires_at,omitempty"`
+	Scope                 *string                `protobuf:"bytes,7,opt,name=scope,proto3,oneof" json:"scope,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *UpdateAccountRequest) Reset() {
+	*x = UpdateAccountRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAccountRequest) ProtoMessage() {}
+
+func (x *UpdateAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAccountRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAccountRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *UpdateAccountRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateAccountRequest) GetAccessToken() string {
+	if x != nil && x.AccessToken != nil {
+		return *x.AccessToken
+	}
+	return ""
+}
+
+func (x *UpdateAccountRequest) GetRefreshToken() string {
+	if x != nil && x.RefreshToken != nil {
+		return *x.RefreshToken
+	}
+	return ""
+}
+
+func (x *UpdateAccountRequest) GetIdToken() string {
+	if x != nil && x.IdToken != nil {
+		return *x.IdToken
+	}
+	return ""
+}
+
+func (x *UpdateAccountRequest) GetAccessTokenExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AccessTokenExpiresAt
+	}
+	return nil
+}
+
+func (x *UpdateAccountRequest) GetRefreshTokenExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.RefreshTokenExpiresAt
+	}
+	return nil
+}
+
+func (x *UpdateAccountRequest) GetScope() string {
+	if x != nil && x.Scope != nil {
+		return *x.Scope
+	}
+	return ""
+}
+
+type UpdateAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Account       *Account               `protobuf:"bytes,1,opt,name=account,proto3" json:"account,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAccountResponse) Reset() {
+	*x = UpdateAccountResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAccountResponse) ProtoMessage() {}
+
+func (x *UpdateAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAccountResponse.ProtoReflect.Descriptor instead.
+func (*UpdateAccountResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *UpdateAccountResponse) GetAccount() *Account {
+	if x != nil {
+		return x.Account
+	}
+	return nil
+}
+
+type DeleteAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountRequest) Reset() {
+	*x = DeleteAccountRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountRequest) ProtoMessage() {}
+
+func (x *DeleteAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountRequest.ProtoReflect.Descriptor instead.
+func (*DeleteAccountRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *DeleteAccountRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type DeleteAccountResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Number of accounts removed (0 or 1).
+	Deleted       int64 `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteAccountResponse) Reset() {
+	*x = DeleteAccountResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteAccountResponse) ProtoMessage() {}
+
+func (x *DeleteAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteAccountResponse.ProtoReflect.Descriptor instead.
+func (*DeleteAccountResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *DeleteAccountResponse) GetDeleted() int64 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
+// TwoFactor holds a user's TOTP secret and backup codes, both encrypted by
+// Better Auth. Only the frontend's auth adapter may read them.
+type TwoFactor struct {
+	state                   protoimpl.MessageState `protogen:"open.v1"`
+	Id                      string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId                  string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Secret                  string                 `protobuf:"bytes,3,opt,name=secret,proto3" json:"secret,omitempty"`
+	BackupCodes             string                 `protobuf:"bytes,4,opt,name=backup_codes,json=backupCodes,proto3" json:"backup_codes,omitempty"`
+	Verified                bool                   `protobuf:"varint,5,opt,name=verified,proto3" json:"verified,omitempty"`
+	FailedVerificationCount int32                  `protobuf:"varint,6,opt,name=failed_verification_count,json=failedVerificationCount,proto3" json:"failed_verification_count,omitempty"`
+	LockedUntil             *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=locked_until,json=lockedUntil,proto3" json:"locked_until,omitempty"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *TwoFactor) Reset() {
+	*x = TwoFactor{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TwoFactor) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TwoFactor) ProtoMessage() {}
+
+func (x *TwoFactor) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TwoFactor.ProtoReflect.Descriptor instead.
+func (*TwoFactor) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *TwoFactor) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *TwoFactor) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *TwoFactor) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *TwoFactor) GetBackupCodes() string {
+	if x != nil {
+		return x.BackupCodes
+	}
+	return ""
+}
+
+func (x *TwoFactor) GetVerified() bool {
+	if x != nil {
+		return x.Verified
+	}
+	return false
+}
+
+func (x *TwoFactor) GetFailedVerificationCount() int32 {
+	if x != nil {
+		return x.FailedVerificationCount
+	}
+	return 0
+}
+
+func (x *TwoFactor) GetLockedUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LockedUntil
+	}
+	return nil
+}
+
+type CreateTwoFactorRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UserId        string                 `protobuf:"bytes,2,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Secret        string                 `protobuf:"bytes,3,opt,name=secret,proto3" json:"secret,omitempty"`
+	BackupCodes   string                 `protobuf:"bytes,4,opt,name=backup_codes,json=backupCodes,proto3" json:"backup_codes,omitempty"`
+	Verified      bool                   `protobuf:"varint,5,opt,name=verified,proto3" json:"verified,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateTwoFactorRequest) Reset() {
+	*x = CreateTwoFactorRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTwoFactorRequest) ProtoMessage() {}
+
+func (x *CreateTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*CreateTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *CreateTwoFactorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *CreateTwoFactorRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *CreateTwoFactorRequest) GetSecret() string {
+	if x != nil {
+		return x.Secret
+	}
+	return ""
+}
+
+func (x *CreateTwoFactorRequest) GetBackupCodes() string {
+	if x != nil {
+		return x.BackupCodes
+	}
+	return ""
+}
+
+func (x *CreateTwoFactorRequest) GetVerified() bool {
+	if x != nil {
+		return x.Verified
+	}
+	return false
+}
+
+type CreateTwoFactorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TwoFactor     *TwoFactor             `protobuf:"bytes,1,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateTwoFactorResponse) Reset() {
+	*x = CreateTwoFactorResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateTwoFactorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateTwoFactorResponse) ProtoMessage() {}
+
+func (x *CreateTwoFactorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateTwoFactorResponse.ProtoReflect.Descriptor instead.
+func (*CreateTwoFactorResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *CreateTwoFactorResponse) GetTwoFactor() *TwoFactor {
+	if x != nil {
+		return x.TwoFactor
+	}
+	return nil
+}
+
+type GetTwoFactorByUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorByUserRequest) Reset() {
+	*x = GetTwoFactorByUserRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorByUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorByUserRequest) ProtoMessage() {}
+
+func (x *GetTwoFactorByUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorByUserRequest.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorByUserRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *GetTwoFactorByUserRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type GetTwoFactorByUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TwoFactor     *TwoFactor             `protobuf:"bytes,1,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorByUserResponse) Reset() {
+	*x = GetTwoFactorByUserResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorByUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorByUserResponse) ProtoMessage() {}
+
+func (x *GetTwoFactorByUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorByUserResponse.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorByUserResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *GetTwoFactorByUserResponse) GetTwoFactor() *TwoFactor {
+	if x != nil {
+		return x.TwoFactor
+	}
+	return nil
+}
+
+// TwoFactorGuard narrows a lookup or update to a row in an expected state;
+// unset fields do not constrain.
+type TwoFactorGuard struct {
+	state                      protoimpl.MessageState `protogen:"open.v1"`
+	BackupCodes                *string                `protobuf:"bytes,1,opt,name=backup_codes,json=backupCodes,proto3,oneof" json:"backup_codes,omitempty"`
+	MinFailedVerificationCount *int32                 `protobuf:"varint,2,opt,name=min_failed_verification_count,json=minFailedVerificationCount,proto3,oneof" json:"min_failed_verification_count,omitempty"`
+	// Matches rows locked until at most this time.
+	LockedUntilNotAfter *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=locked_until_not_after,json=lockedUntilNotAfter,proto3" json:"locked_until_not_after,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *TwoFactorGuard) Reset() {
+	*x = TwoFactorGuard{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TwoFactorGuard) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TwoFactorGuard) ProtoMessage() {}
+
+func (x *TwoFactorGuard) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TwoFactorGuard.ProtoReflect.Descriptor instead.
+func (*TwoFactorGuard) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *TwoFactorGuard) GetBackupCodes() string {
+	if x != nil && x.BackupCodes != nil {
+		return *x.BackupCodes
+	}
+	return ""
+}
+
+func (x *TwoFactorGuard) GetMinFailedVerificationCount() int32 {
+	if x != nil && x.MinFailedVerificationCount != nil {
+		return *x.MinFailedVerificationCount
+	}
+	return 0
+}
+
+func (x *TwoFactorGuard) GetLockedUntilNotAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LockedUntilNotAfter
+	}
+	return nil
+}
+
+type GetTwoFactorRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Guard         *TwoFactorGuard        `protobuf:"bytes,2,opt,name=guard,proto3" json:"guard,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorRequest) Reset() {
+	*x = GetTwoFactorRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorRequest) ProtoMessage() {}
+
+func (x *GetTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *GetTwoFactorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GetTwoFactorRequest) GetGuard() *TwoFactorGuard {
+	if x != nil {
+		return x.Guard
+	}
+	return nil
+}
+
+type GetTwoFactorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TwoFactor     *TwoFactor             `protobuf:"bytes,1,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTwoFactorResponse) Reset() {
+	*x = GetTwoFactorResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTwoFactorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTwoFactorResponse) ProtoMessage() {}
+
+func (x *GetTwoFactorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTwoFactorResponse.ProtoReflect.Descriptor instead.
+func (*GetTwoFactorResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *GetTwoFactorResponse) GetTwoFactor() *TwoFactor {
+	if x != nil {
+		return x.TwoFactor
+	}
+	return nil
+}
+
+type UpdateTwoFactorRequest struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Id          string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Guard       *TwoFactorGuard        `protobuf:"bytes,2,opt,name=guard,proto3" json:"guard,omitempty"`
+	Secret      *string                `protobuf:"bytes,3,opt,name=secret,proto3,oneof" json:"secret,omitempty"`
+	BackupCodes *string                `protobuf:"bytes,4,opt,name=backup_codes,json=backupCodes,proto3,oneof" json:"backup_codes,omitempty"`
+	Verified    *bool                  `protobuf:"varint,5,opt,name=verified,proto3,oneof" json:"verified,omitempty"`
+	// Replaces the counter before the increment is added.
+	FailedVerificationCount     *int32                 `protobuf:"varint,6,opt,name=failed_verification_count,json=failedVerificationCount,proto3,oneof" json:"failed_verification_count,omitempty"`
+	FailedVerificationIncrement int32                  `protobuf:"varint,7,opt,name=failed_verification_increment,json=failedVerificationIncrement,proto3" json:"failed_verification_increment,omitempty"`
+	LockedUntil                 *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=locked_until,json=lockedUntil,proto3" json:"locked_until,omitempty"`
+	// Clears locked_until; wins over locked_until.
+	ClearLockedUntil bool `protobuf:"varint,9,opt,name=clear_locked_until,json=clearLockedUntil,proto3" json:"clear_locked_until,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *UpdateTwoFactorRequest) Reset() {
+	*x = UpdateTwoFactorRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTwoFactorRequest) ProtoMessage() {}
+
+func (x *UpdateTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*UpdateTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *UpdateTwoFactorRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *UpdateTwoFactorRequest) GetGuard() *TwoFactorGuard {
+	if x != nil {
+		return x.Guard
+	}
+	return nil
+}
+
+func (x *UpdateTwoFactorRequest) GetSecret() string {
+	if x != nil && x.Secret != nil {
+		return *x.Secret
+	}
+	return ""
+}
+
+func (x *UpdateTwoFactorRequest) GetBackupCodes() string {
+	if x != nil && x.BackupCodes != nil {
+		return *x.BackupCodes
+	}
+	return ""
+}
+
+func (x *UpdateTwoFactorRequest) GetVerified() bool {
+	if x != nil && x.Verified != nil {
+		return *x.Verified
+	}
+	return false
+}
+
+func (x *UpdateTwoFactorRequest) GetFailedVerificationCount() int32 {
+	if x != nil && x.FailedVerificationCount != nil {
+		return *x.FailedVerificationCount
+	}
+	return 0
+}
+
+func (x *UpdateTwoFactorRequest) GetFailedVerificationIncrement() int32 {
+	if x != nil {
+		return x.FailedVerificationIncrement
+	}
+	return 0
+}
+
+func (x *UpdateTwoFactorRequest) GetLockedUntil() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LockedUntil
+	}
+	return nil
+}
+
+func (x *UpdateTwoFactorRequest) GetClearLockedUntil() bool {
+	if x != nil {
+		return x.ClearLockedUntil
+	}
+	return false
+}
+
+type UpdateTwoFactorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TwoFactor     *TwoFactor             `protobuf:"bytes,1,opt,name=two_factor,json=twoFactor,proto3" json:"two_factor,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateTwoFactorResponse) Reset() {
+	*x = UpdateTwoFactorResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateTwoFactorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateTwoFactorResponse) ProtoMessage() {}
+
+func (x *UpdateTwoFactorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateTwoFactorResponse.ProtoReflect.Descriptor instead.
+func (*UpdateTwoFactorResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *UpdateTwoFactorResponse) GetTwoFactor() *TwoFactor {
+	if x != nil {
+		return x.TwoFactor
+	}
+	return nil
+}
+
+type DeleteTwoFactorRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTwoFactorRequest) Reset() {
+	*x = DeleteTwoFactorRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTwoFactorRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTwoFactorRequest) ProtoMessage() {}
+
+func (x *DeleteTwoFactorRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTwoFactorRequest.ProtoReflect.Descriptor instead.
+func (*DeleteTwoFactorRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *DeleteTwoFactorRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type DeleteTwoFactorResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Deleted       int64                  `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteTwoFactorResponse) Reset() {
+	*x = DeleteTwoFactorResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteTwoFactorResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteTwoFactorResponse) ProtoMessage() {}
+
+func (x *DeleteTwoFactorResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteTwoFactorResponse.ProtoReflect.Descriptor instead.
+func (*DeleteTwoFactorResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *DeleteTwoFactorResponse) GetDeleted() int64 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
+type ProvisionDemoUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProvisionDemoUserRequest) Reset() {
+	*x = ProvisionDemoUserRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProvisionDemoUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProvisionDemoUserRequest) ProtoMessage() {}
+
+func (x *ProvisionDemoUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProvisionDemoUserRequest.ProtoReflect.Descriptor instead.
+func (*ProvisionDemoUserRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *ProvisionDemoUserRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type ProvisionDemoUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProvisionDemoUserResponse) Reset() {
+	*x = ProvisionDemoUserResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProvisionDemoUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProvisionDemoUserResponse) ProtoMessage() {}
+
+func (x *ProvisionDemoUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProvisionDemoUserResponse.ProtoReflect.Descriptor instead.
+func (*ProvisionDemoUserResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{53}
+}
+
+type DeleteDemoUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDemoUserRequest) Reset() {
+	*x = DeleteDemoUserRequest{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDemoUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDemoUserRequest) ProtoMessage() {}
+
+func (x *DeleteDemoUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDemoUserRequest.ProtoReflect.Descriptor instead.
+func (*DeleteDemoUserRequest) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{54}
+}
+
+func (x *DeleteDemoUserRequest) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+type DeleteDemoUserResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Number of users removed (0 or 1).
+	Deleted       int64 `protobuf:"varint,1,opt,name=deleted,proto3" json:"deleted,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteDemoUserResponse) Reset() {
+	*x = DeleteDemoUserResponse{}
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteDemoUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteDemoUserResponse) ProtoMessage() {}
+
+func (x *DeleteDemoUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteDemoUserResponse.ProtoReflect.Descriptor instead.
+func (*DeleteDemoUserResponse) Descriptor() ([]byte, []int) {
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *DeleteDemoUserResponse) GetDeleted() int64 {
+	if x != nil {
+		return x.Deleted
+	}
+	return 0
+}
+
 type CheckEmailRateLimitRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
@@ -2043,7 +3358,7 @@ type CheckEmailRateLimitRequest struct {
 
 func (x *CheckEmailRateLimitRequest) Reset() {
 	*x = CheckEmailRateLimitRequest{}
-	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[32]
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2055,7 +3370,7 @@ func (x *CheckEmailRateLimitRequest) String() string {
 func (*CheckEmailRateLimitRequest) ProtoMessage() {}
 
 func (x *CheckEmailRateLimitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[32]
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2068,7 +3383,7 @@ func (x *CheckEmailRateLimitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckEmailRateLimitRequest.ProtoReflect.Descriptor instead.
 func (*CheckEmailRateLimitRequest) Descriptor() ([]byte, []int) {
-	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{32}
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *CheckEmailRateLimitRequest) GetEmail() string {
@@ -2087,7 +3402,7 @@ type CheckEmailRateLimitResponse struct {
 
 func (x *CheckEmailRateLimitResponse) Reset() {
 	*x = CheckEmailRateLimitResponse{}
-	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[33]
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2099,7 +3414,7 @@ func (x *CheckEmailRateLimitResponse) String() string {
 func (*CheckEmailRateLimitResponse) ProtoMessage() {}
 
 func (x *CheckEmailRateLimitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[33]
+	mi := &file_codevault_auth_v1_auth_store_service_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2112,7 +3427,7 @@ func (x *CheckEmailRateLimitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckEmailRateLimitResponse.ProtoReflect.Descriptor instead.
 func (*CheckEmailRateLimitResponse) Descriptor() ([]byte, []int) {
-	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{33}
+	return file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *CheckEmailRateLimitResponse) GetAllowed() bool {
@@ -2126,7 +3441,7 @@ var File_codevault_auth_v1_auth_store_service_proto protoreflect.FileDescriptor
 
 const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\n" +
-	"*codevault/auth/v1/auth_store_service.proto\x12\x11codevault.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf3\x01\n" +
+	"*codevault/auth/v1/auth_store_service.proto\x12\x11codevault.auth.v1\x1a\x1bbuf/validate/validate.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe5\x02\n" +
 	"\x04User\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x14\n" +
@@ -2136,7 +3451,9 @@ const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb7\x02\n" +
+	"updated_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\x12,\n" +
+	"\x12two_factor_enabled\x18\b \x01(\bR\x10twoFactorEnabled\x12B\n" +
+	"\x0fdemo_expires_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\rdemoExpiresAt\"\xb7\x02\n" +
 	"\aSession\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x14\n" +
@@ -2181,14 +3498,15 @@ const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x129\n" +
 	"\n" +
-	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xf2\x01\n" +
+	"updated_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\tupdatedAt\"\xb6\x02\n" +
 	"\x11CreateUserRequest\x12,\n" +
 	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x121\n" +
 	"\x04name\x18\x02 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x012\x13^[^\\x00-\\x1f\\x7f]*$R\x04name\x12 \n" +
 	"\x05email\x18\x03 \x01(\tB\n" +
 	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05email\x12%\n" +
 	"\x0eemail_verified\x18\x04 \x01(\bR\remailVerified\x123\n" +
-	"\x05image\x18\x05 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x102\x13^[^\\x00-\\x1f\\x7f]*$R\x05image\"A\n" +
+	"\x05image\x18\x05 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x102\x13^[^\\x00-\\x1f\\x7f]*$R\x05image\x12B\n" +
+	"\x0fdemo_expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\rdemoExpiresAt\"A\n" +
 	"\x12CreateUserResponse\x12+\n" +
 	"\x04user\x18\x01 \x01(\v2\x17.codevault.auth.v1.UserR\x04user\"r\n" +
 	"\x0eGetUserRequest\x12.\n" +
@@ -2197,18 +3515,20 @@ const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\xbaH\ar\x05\x18\xfe\x01`\x01H\x00R\x05emailB\f\n" +
 	"\x03key\x12\x05\xbaH\x02\b\x01\">\n" +
 	"\x0fGetUserResponse\x12+\n" +
-	"\x04user\x18\x01 \x01(\v2\x17.codevault.auth.v1.UserR\x04user\"\xb6\x02\n" +
+	"\x04user\x18\x01 \x01(\v2\x17.codevault.auth.v1.UserR\x04user\"\x80\x03\n" +
 	"\x11UpdateUserRequest\x12,\n" +
 	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x126\n" +
 	"\x04name\x18\x02 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x012\x13^[^\\x00-\\x1f\\x7f]*$H\x00R\x04name\x88\x01\x01\x12%\n" +
 	"\x05email\x18\x03 \x01(\tB\n" +
 	"\xbaH\ar\x05\x18\xfe\x01`\x01H\x01R\x05email\x88\x01\x01\x12*\n" +
 	"\x0eemail_verified\x18\x04 \x01(\bH\x02R\remailVerified\x88\x01\x01\x128\n" +
-	"\x05image\x18\x05 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x102\x13^[^\\x00-\\x1f\\x7f]*$H\x03R\x05image\x88\x01\x01B\a\n" +
+	"\x05image\x18\x05 \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\x102\x13^[^\\x00-\\x1f\\x7f]*$H\x03R\x05image\x88\x01\x01\x121\n" +
+	"\x12two_factor_enabled\x18\x06 \x01(\bH\x04R\x10twoFactorEnabled\x88\x01\x01B\a\n" +
 	"\x05_nameB\b\n" +
 	"\x06_emailB\x11\n" +
 	"\x0f_email_verifiedB\b\n" +
-	"\x06_image\"A\n" +
+	"\x06_imageB\x15\n" +
+	"\x13_two_factor_enabled\"A\n" +
 	"\x12UpdateUserResponse\x12+\n" +
 	"\x04user\x18\x01 \x01(\v2\x17.codevault.auth.v1.UserR\x04user\"\xdb\x02\n" +
 	"\x14CreateSessionRequest\x12,\n" +
@@ -2306,12 +3626,111 @@ const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\x13ListAccountsRequest\x125\n" +
 	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\"N\n" +
 	"\x14ListAccountsResponse\x126\n" +
-	"\baccounts\x18\x01 \x03(\v2\x1a.codevault.auth.v1.AccountR\baccounts\">\n" +
+	"\baccounts\x18\x01 \x03(\v2\x1a.codevault.auth.v1.AccountR\baccounts\"\x9e\x01\n" +
+	"\x1dFindAccountsByProviderRequest\x12=\n" +
+	"\vprovider_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\n" +
+	"providerId\x12>\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tB\x1f\xbaH\x1cr\x1a\x10\x01\x18\xff\x012\x13^[^\\x00-\\x1f\\x7f]+$R\taccountId\"X\n" +
+	"\x1eFindAccountsByProviderResponse\x126\n" +
+	"\baccounts\x18\x01 \x03(\v2\x1a.codevault.auth.v1.AccountR\baccounts\"A\n" +
+	"\x11GetAccountRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\"J\n" +
+	"\x12GetAccountResponse\x124\n" +
+	"\aaccount\x18\x01 \x01(\v2\x1a.codevault.auth.v1.AccountR\aaccount\"\x94\x04\n" +
+	"\x14UpdateAccountRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x12<\n" +
+	"\faccess_token\x18\x02 \x01(\tB\x14\xbaH\x11r\x0f\x18\x80 2\n" +
+	"^[^\\x00]*$H\x00R\vaccessToken\x88\x01\x01\x12>\n" +
+	"\rrefresh_token\x18\x03 \x01(\tB\x14\xbaH\x11r\x0f\x18\x80 2\n" +
+	"^[^\\x00]*$H\x01R\frefreshToken\x88\x01\x01\x124\n" +
+	"\bid_token\x18\x04 \x01(\tB\x14\xbaH\x11r\x0f\x18\x80@2\n" +
+	"^[^\\x00]*$H\x02R\aidToken\x88\x01\x01\x12Q\n" +
+	"\x17access_token_expires_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x14accessTokenExpiresAt\x12S\n" +
+	"\x18refresh_token_expires_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x15refreshTokenExpiresAt\x128\n" +
+	"\x05scope\x18\a \x01(\tB\x1d\xbaH\x1ar\x18\x18\x80\b2\x13^[^\\x00-\\x1f\\x7f]*$H\x03R\x05scope\x88\x01\x01B\x0f\n" +
+	"\r_access_tokenB\x10\n" +
+	"\x0e_refresh_tokenB\v\n" +
+	"\t_id_tokenB\b\n" +
+	"\x06_scope\"M\n" +
+	"\x15UpdateAccountResponse\x124\n" +
+	"\aaccount\x18\x01 \x01(\v2\x1a.codevault.auth.v1.AccountR\aaccount\"D\n" +
+	"\x14DeleteAccountRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\"1\n" +
+	"\x15DeleteAccountResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted\"\x86\x02\n" +
+	"\tTwoFactor\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x16\n" +
+	"\x06secret\x18\x03 \x01(\tR\x06secret\x12!\n" +
+	"\fbackup_codes\x18\x04 \x01(\tR\vbackupCodes\x12\x1a\n" +
+	"\bverified\x18\x05 \x01(\bR\bverified\x12:\n" +
+	"\x19failed_verification_count\x18\x06 \x01(\x05R\x17failedVerificationCount\x12=\n" +
+	"\flocked_until\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vlockedUntil\"\x84\x02\n" +
+	"\x16CreateTwoFactorRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x125\n" +
+	"\auser_id\x18\x02 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\x12.\n" +
+	"\x06secret\x18\x03 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\x80\b2\n" +
+	"^[^\\x00]+$R\x06secret\x129\n" +
+	"\fbackup_codes\x18\x04 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\x80@2\n" +
+	"^[^\\x00]+$R\vbackupCodes\x12\x1a\n" +
+	"\bverified\x18\x05 \x01(\bR\bverified\"V\n" +
+	"\x17CreateTwoFactorResponse\x12;\n" +
+	"\n" +
+	"two_factor\x18\x01 \x01(\v2\x1c.codevault.auth.v1.TwoFactorR\ttwoFactor\"R\n" +
+	"\x19GetTwoFactorByUserRequest\x125\n" +
+	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\"Y\n" +
+	"\x1aGetTwoFactorByUserResponse\x12;\n" +
+	"\n" +
+	"two_factor\x18\x01 \x01(\v2\x1c.codevault.auth.v1.TwoFactorR\ttwoFactor\"\xa3\x02\n" +
+	"\x0eTwoFactorGuard\x12<\n" +
+	"\fbackup_codes\x18\x01 \x01(\tB\x14\xbaH\x11r\x0f\x18\x80@2\n" +
+	"^[^\\x00]*$H\x00R\vbackupCodes\x88\x01\x01\x12O\n" +
+	"\x1dmin_failed_verification_count\x18\x02 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x01R\x1aminFailedVerificationCount\x88\x01\x01\x12O\n" +
+	"\x16locked_until_not_after\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x13lockedUntilNotAfterB\x0f\n" +
+	"\r_backup_codesB \n" +
+	"\x1e_min_failed_verification_count\"|\n" +
+	"\x13GetTwoFactorRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x127\n" +
+	"\x05guard\x18\x02 \x01(\v2!.codevault.auth.v1.TwoFactorGuardR\x05guard\"S\n" +
+	"\x14GetTwoFactorResponse\x12;\n" +
+	"\n" +
+	"two_factor\x18\x01 \x01(\v2\x1c.codevault.auth.v1.TwoFactorR\ttwoFactor\"\xe2\x04\n" +
+	"\x16UpdateTwoFactorRequest\x12,\n" +
+	"\x02id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x02id\x127\n" +
+	"\x05guard\x18\x02 \x01(\v2!.codevault.auth.v1.TwoFactorGuardR\x05guard\x123\n" +
+	"\x06secret\x18\x03 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\x80\b2\n" +
+	"^[^\\x00]+$H\x00R\x06secret\x88\x01\x01\x12>\n" +
+	"\fbackup_codes\x18\x04 \x01(\tB\x16\xbaH\x13r\x11\x10\x01\x18\x80@2\n" +
+	"^[^\\x00]+$H\x01R\vbackupCodes\x88\x01\x01\x12\x1f\n" +
+	"\bverified\x18\x05 \x01(\bH\x02R\bverified\x88\x01\x01\x12H\n" +
+	"\x19failed_verification_count\x18\x06 \x01(\x05B\a\xbaH\x04\x1a\x02(\x00H\x03R\x17failedVerificationCount\x88\x01\x01\x12M\n" +
+	"\x1dfailed_verification_increment\x18\a \x01(\x05B\t\xbaH\x06\x1a\x04\x18\x01(\x00R\x1bfailedVerificationIncrement\x12=\n" +
+	"\flocked_until\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\vlockedUntil\x12,\n" +
+	"\x12clear_locked_until\x18\t \x01(\bR\x10clearLockedUntilB\t\n" +
+	"\a_secretB\x0f\n" +
+	"\r_backup_codesB\v\n" +
+	"\t_verifiedB\x1c\n" +
+	"\x1a_failed_verification_count\"V\n" +
+	"\x17UpdateTwoFactorResponse\x12;\n" +
+	"\n" +
+	"two_factor\x18\x01 \x01(\v2\x1c.codevault.auth.v1.TwoFactorR\ttwoFactor\"O\n" +
+	"\x16DeleteTwoFactorRequest\x125\n" +
+	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\"3\n" +
+	"\x17DeleteTwoFactorResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted\"Q\n" +
+	"\x18ProvisionDemoUserRequest\x125\n" +
+	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\"\x1b\n" +
+	"\x19ProvisionDemoUserResponse\"N\n" +
+	"\x15DeleteDemoUserRequest\x125\n" +
+	"\auser_id\x18\x01 \x01(\tB\x1c\xbaH\x19r\x172\x15^[A-Za-z0-9_-]{1,64}$R\x06userId\"2\n" +
+	"\x16DeleteDemoUserResponse\x12\x18\n" +
+	"\adeleted\x18\x01 \x01(\x03R\adeleted\">\n" +
 	"\x1aCheckEmailRateLimitRequest\x12 \n" +
 	"\x05email\x18\x01 \x01(\tB\n" +
 	"\xbaH\ar\x05\x18\xfe\x01`\x01R\x05email\"7\n" +
 	"\x1bCheckEmailRateLimitResponse\x12\x18\n" +
-	"\aallowed\x18\x01 \x01(\bR\aallowed2\x95\f\n" +
+	"\aallowed\x18\x01 \x01(\bR\aallowed2\xa0\x15\n" +
 	"\x10AuthStoreService\x12Y\n" +
 	"\n" +
 	"CreateUser\x12$.codevault.auth.v1.CreateUserRequest\x1a%.codevault.auth.v1.CreateUserResponse\x12P\n" +
@@ -2328,7 +3747,19 @@ const file_codevault_auth_v1_auth_store_service_proto_rawDesc = "" +
 	"\x0fGetVerification\x12).codevault.auth.v1.GetVerificationRequest\x1a*.codevault.auth.v1.GetVerificationResponse\x12q\n" +
 	"\x12DeleteVerification\x12,.codevault.auth.v1.DeleteVerificationRequest\x1a-.codevault.auth.v1.DeleteVerificationResponse\x12b\n" +
 	"\rCreateAccount\x12'.codevault.auth.v1.CreateAccountRequest\x1a(.codevault.auth.v1.CreateAccountResponse\x12_\n" +
-	"\fListAccounts\x12&.codevault.auth.v1.ListAccountsRequest\x1a'.codevault.auth.v1.ListAccountsResponse\x12t\n" +
+	"\fListAccounts\x12&.codevault.auth.v1.ListAccountsRequest\x1a'.codevault.auth.v1.ListAccountsResponse\x12}\n" +
+	"\x16FindAccountsByProvider\x120.codevault.auth.v1.FindAccountsByProviderRequest\x1a1.codevault.auth.v1.FindAccountsByProviderResponse\x12Y\n" +
+	"\n" +
+	"GetAccount\x12$.codevault.auth.v1.GetAccountRequest\x1a%.codevault.auth.v1.GetAccountResponse\x12b\n" +
+	"\rUpdateAccount\x12'.codevault.auth.v1.UpdateAccountRequest\x1a(.codevault.auth.v1.UpdateAccountResponse\x12b\n" +
+	"\rDeleteAccount\x12'.codevault.auth.v1.DeleteAccountRequest\x1a(.codevault.auth.v1.DeleteAccountResponse\x12h\n" +
+	"\x0fCreateTwoFactor\x12).codevault.auth.v1.CreateTwoFactorRequest\x1a*.codevault.auth.v1.CreateTwoFactorResponse\x12q\n" +
+	"\x12GetTwoFactorByUser\x12,.codevault.auth.v1.GetTwoFactorByUserRequest\x1a-.codevault.auth.v1.GetTwoFactorByUserResponse\x12_\n" +
+	"\fGetTwoFactor\x12&.codevault.auth.v1.GetTwoFactorRequest\x1a'.codevault.auth.v1.GetTwoFactorResponse\x12h\n" +
+	"\x0fUpdateTwoFactor\x12).codevault.auth.v1.UpdateTwoFactorRequest\x1a*.codevault.auth.v1.UpdateTwoFactorResponse\x12h\n" +
+	"\x0fDeleteTwoFactor\x12).codevault.auth.v1.DeleteTwoFactorRequest\x1a*.codevault.auth.v1.DeleteTwoFactorResponse\x12n\n" +
+	"\x11ProvisionDemoUser\x12+.codevault.auth.v1.ProvisionDemoUserRequest\x1a,.codevault.auth.v1.ProvisionDemoUserResponse\x12e\n" +
+	"\x0eDeleteDemoUser\x12(.codevault.auth.v1.DeleteDemoUserRequest\x1a).codevault.auth.v1.DeleteDemoUserResponse\x12t\n" +
 	"\x13CheckEmailRateLimit\x12-.codevault.auth.v1.CheckEmailRateLimitRequest\x1a..codevault.auth.v1.CheckEmailRateLimitResponseB\xd4\x01\n" +
 	"\x15com.codevault.auth.v1B\x15AuthStoreServiceProtoP\x01Z>github.com/Trol/Codevault/backend/gen/codevault/auth/v1;authv1\xa2\x02\x03CAX\xaa\x02\x11Codevault.Auth.V1\xca\x02\x11Codevault\\Auth\\V1\xe2\x02\x1dCodevault\\Auth\\V1\\GPBMetadata\xea\x02\x13Codevault::Auth::V1b\x06proto3"
 
@@ -2344,108 +3775,170 @@ func file_codevault_auth_v1_auth_store_service_proto_rawDescGZIP() []byte {
 	return file_codevault_auth_v1_auth_store_service_proto_rawDescData
 }
 
-var file_codevault_auth_v1_auth_store_service_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_codevault_auth_v1_auth_store_service_proto_msgTypes = make([]protoimpl.MessageInfo, 58)
 var file_codevault_auth_v1_auth_store_service_proto_goTypes = []any{
-	(*User)(nil),                        // 0: codevault.auth.v1.User
-	(*Session)(nil),                     // 1: codevault.auth.v1.Session
-	(*Verification)(nil),                // 2: codevault.auth.v1.Verification
-	(*Account)(nil),                     // 3: codevault.auth.v1.Account
-	(*CreateUserRequest)(nil),           // 4: codevault.auth.v1.CreateUserRequest
-	(*CreateUserResponse)(nil),          // 5: codevault.auth.v1.CreateUserResponse
-	(*GetUserRequest)(nil),              // 6: codevault.auth.v1.GetUserRequest
-	(*GetUserResponse)(nil),             // 7: codevault.auth.v1.GetUserResponse
-	(*UpdateUserRequest)(nil),           // 8: codevault.auth.v1.UpdateUserRequest
-	(*UpdateUserResponse)(nil),          // 9: codevault.auth.v1.UpdateUserResponse
-	(*CreateSessionRequest)(nil),        // 10: codevault.auth.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),       // 11: codevault.auth.v1.CreateSessionResponse
-	(*GetSessionByTokenRequest)(nil),    // 12: codevault.auth.v1.GetSessionByTokenRequest
-	(*GetSessionByTokenResponse)(nil),   // 13: codevault.auth.v1.GetSessionByTokenResponse
-	(*ListSessionsRequest)(nil),         // 14: codevault.auth.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),        // 15: codevault.auth.v1.ListSessionsResponse
-	(*UpdateSessionRequest)(nil),        // 16: codevault.auth.v1.UpdateSessionRequest
-	(*UpdateSessionResponse)(nil),       // 17: codevault.auth.v1.UpdateSessionResponse
-	(*DeleteSessionRequest)(nil),        // 18: codevault.auth.v1.DeleteSessionRequest
-	(*DeleteSessionResponse)(nil),       // 19: codevault.auth.v1.DeleteSessionResponse
-	(*DeleteUserSessionsRequest)(nil),   // 20: codevault.auth.v1.DeleteUserSessionsRequest
-	(*DeleteUserSessionsResponse)(nil),  // 21: codevault.auth.v1.DeleteUserSessionsResponse
-	(*CreateVerificationRequest)(nil),   // 22: codevault.auth.v1.CreateVerificationRequest
-	(*CreateVerificationResponse)(nil),  // 23: codevault.auth.v1.CreateVerificationResponse
-	(*GetVerificationRequest)(nil),      // 24: codevault.auth.v1.GetVerificationRequest
-	(*GetVerificationResponse)(nil),     // 25: codevault.auth.v1.GetVerificationResponse
-	(*DeleteVerificationRequest)(nil),   // 26: codevault.auth.v1.DeleteVerificationRequest
-	(*DeleteVerificationResponse)(nil),  // 27: codevault.auth.v1.DeleteVerificationResponse
-	(*CreateAccountRequest)(nil),        // 28: codevault.auth.v1.CreateAccountRequest
-	(*CreateAccountResponse)(nil),       // 29: codevault.auth.v1.CreateAccountResponse
-	(*ListAccountsRequest)(nil),         // 30: codevault.auth.v1.ListAccountsRequest
-	(*ListAccountsResponse)(nil),        // 31: codevault.auth.v1.ListAccountsResponse
-	(*CheckEmailRateLimitRequest)(nil),  // 32: codevault.auth.v1.CheckEmailRateLimitRequest
-	(*CheckEmailRateLimitResponse)(nil), // 33: codevault.auth.v1.CheckEmailRateLimitResponse
-	(*timestamppb.Timestamp)(nil),       // 34: google.protobuf.Timestamp
+	(*User)(nil),                           // 0: codevault.auth.v1.User
+	(*Session)(nil),                        // 1: codevault.auth.v1.Session
+	(*Verification)(nil),                   // 2: codevault.auth.v1.Verification
+	(*Account)(nil),                        // 3: codevault.auth.v1.Account
+	(*CreateUserRequest)(nil),              // 4: codevault.auth.v1.CreateUserRequest
+	(*CreateUserResponse)(nil),             // 5: codevault.auth.v1.CreateUserResponse
+	(*GetUserRequest)(nil),                 // 6: codevault.auth.v1.GetUserRequest
+	(*GetUserResponse)(nil),                // 7: codevault.auth.v1.GetUserResponse
+	(*UpdateUserRequest)(nil),              // 8: codevault.auth.v1.UpdateUserRequest
+	(*UpdateUserResponse)(nil),             // 9: codevault.auth.v1.UpdateUserResponse
+	(*CreateSessionRequest)(nil),           // 10: codevault.auth.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),          // 11: codevault.auth.v1.CreateSessionResponse
+	(*GetSessionByTokenRequest)(nil),       // 12: codevault.auth.v1.GetSessionByTokenRequest
+	(*GetSessionByTokenResponse)(nil),      // 13: codevault.auth.v1.GetSessionByTokenResponse
+	(*ListSessionsRequest)(nil),            // 14: codevault.auth.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),           // 15: codevault.auth.v1.ListSessionsResponse
+	(*UpdateSessionRequest)(nil),           // 16: codevault.auth.v1.UpdateSessionRequest
+	(*UpdateSessionResponse)(nil),          // 17: codevault.auth.v1.UpdateSessionResponse
+	(*DeleteSessionRequest)(nil),           // 18: codevault.auth.v1.DeleteSessionRequest
+	(*DeleteSessionResponse)(nil),          // 19: codevault.auth.v1.DeleteSessionResponse
+	(*DeleteUserSessionsRequest)(nil),      // 20: codevault.auth.v1.DeleteUserSessionsRequest
+	(*DeleteUserSessionsResponse)(nil),     // 21: codevault.auth.v1.DeleteUserSessionsResponse
+	(*CreateVerificationRequest)(nil),      // 22: codevault.auth.v1.CreateVerificationRequest
+	(*CreateVerificationResponse)(nil),     // 23: codevault.auth.v1.CreateVerificationResponse
+	(*GetVerificationRequest)(nil),         // 24: codevault.auth.v1.GetVerificationRequest
+	(*GetVerificationResponse)(nil),        // 25: codevault.auth.v1.GetVerificationResponse
+	(*DeleteVerificationRequest)(nil),      // 26: codevault.auth.v1.DeleteVerificationRequest
+	(*DeleteVerificationResponse)(nil),     // 27: codevault.auth.v1.DeleteVerificationResponse
+	(*CreateAccountRequest)(nil),           // 28: codevault.auth.v1.CreateAccountRequest
+	(*CreateAccountResponse)(nil),          // 29: codevault.auth.v1.CreateAccountResponse
+	(*ListAccountsRequest)(nil),            // 30: codevault.auth.v1.ListAccountsRequest
+	(*ListAccountsResponse)(nil),           // 31: codevault.auth.v1.ListAccountsResponse
+	(*FindAccountsByProviderRequest)(nil),  // 32: codevault.auth.v1.FindAccountsByProviderRequest
+	(*FindAccountsByProviderResponse)(nil), // 33: codevault.auth.v1.FindAccountsByProviderResponse
+	(*GetAccountRequest)(nil),              // 34: codevault.auth.v1.GetAccountRequest
+	(*GetAccountResponse)(nil),             // 35: codevault.auth.v1.GetAccountResponse
+	(*UpdateAccountRequest)(nil),           // 36: codevault.auth.v1.UpdateAccountRequest
+	(*UpdateAccountResponse)(nil),          // 37: codevault.auth.v1.UpdateAccountResponse
+	(*DeleteAccountRequest)(nil),           // 38: codevault.auth.v1.DeleteAccountRequest
+	(*DeleteAccountResponse)(nil),          // 39: codevault.auth.v1.DeleteAccountResponse
+	(*TwoFactor)(nil),                      // 40: codevault.auth.v1.TwoFactor
+	(*CreateTwoFactorRequest)(nil),         // 41: codevault.auth.v1.CreateTwoFactorRequest
+	(*CreateTwoFactorResponse)(nil),        // 42: codevault.auth.v1.CreateTwoFactorResponse
+	(*GetTwoFactorByUserRequest)(nil),      // 43: codevault.auth.v1.GetTwoFactorByUserRequest
+	(*GetTwoFactorByUserResponse)(nil),     // 44: codevault.auth.v1.GetTwoFactorByUserResponse
+	(*TwoFactorGuard)(nil),                 // 45: codevault.auth.v1.TwoFactorGuard
+	(*GetTwoFactorRequest)(nil),            // 46: codevault.auth.v1.GetTwoFactorRequest
+	(*GetTwoFactorResponse)(nil),           // 47: codevault.auth.v1.GetTwoFactorResponse
+	(*UpdateTwoFactorRequest)(nil),         // 48: codevault.auth.v1.UpdateTwoFactorRequest
+	(*UpdateTwoFactorResponse)(nil),        // 49: codevault.auth.v1.UpdateTwoFactorResponse
+	(*DeleteTwoFactorRequest)(nil),         // 50: codevault.auth.v1.DeleteTwoFactorRequest
+	(*DeleteTwoFactorResponse)(nil),        // 51: codevault.auth.v1.DeleteTwoFactorResponse
+	(*ProvisionDemoUserRequest)(nil),       // 52: codevault.auth.v1.ProvisionDemoUserRequest
+	(*ProvisionDemoUserResponse)(nil),      // 53: codevault.auth.v1.ProvisionDemoUserResponse
+	(*DeleteDemoUserRequest)(nil),          // 54: codevault.auth.v1.DeleteDemoUserRequest
+	(*DeleteDemoUserResponse)(nil),         // 55: codevault.auth.v1.DeleteDemoUserResponse
+	(*CheckEmailRateLimitRequest)(nil),     // 56: codevault.auth.v1.CheckEmailRateLimitRequest
+	(*CheckEmailRateLimitResponse)(nil),    // 57: codevault.auth.v1.CheckEmailRateLimitResponse
+	(*timestamppb.Timestamp)(nil),          // 58: google.protobuf.Timestamp
 }
 var file_codevault_auth_v1_auth_store_service_proto_depIdxs = []int32{
-	34, // 0: codevault.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
-	34, // 1: codevault.auth.v1.User.updated_at:type_name -> google.protobuf.Timestamp
-	34, // 2: codevault.auth.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
-	34, // 3: codevault.auth.v1.Session.created_at:type_name -> google.protobuf.Timestamp
-	34, // 4: codevault.auth.v1.Session.updated_at:type_name -> google.protobuf.Timestamp
-	34, // 5: codevault.auth.v1.Verification.expires_at:type_name -> google.protobuf.Timestamp
-	34, // 6: codevault.auth.v1.Verification.created_at:type_name -> google.protobuf.Timestamp
-	34, // 7: codevault.auth.v1.Verification.updated_at:type_name -> google.protobuf.Timestamp
-	34, // 8: codevault.auth.v1.Account.access_token_expires_at:type_name -> google.protobuf.Timestamp
-	34, // 9: codevault.auth.v1.Account.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
-	34, // 10: codevault.auth.v1.Account.created_at:type_name -> google.protobuf.Timestamp
-	34, // 11: codevault.auth.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
-	0,  // 12: codevault.auth.v1.CreateUserResponse.user:type_name -> codevault.auth.v1.User
-	0,  // 13: codevault.auth.v1.GetUserResponse.user:type_name -> codevault.auth.v1.User
-	0,  // 14: codevault.auth.v1.UpdateUserResponse.user:type_name -> codevault.auth.v1.User
-	34, // 15: codevault.auth.v1.CreateSessionRequest.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 16: codevault.auth.v1.CreateSessionResponse.session:type_name -> codevault.auth.v1.Session
-	1,  // 17: codevault.auth.v1.GetSessionByTokenResponse.session:type_name -> codevault.auth.v1.Session
-	1,  // 18: codevault.auth.v1.ListSessionsResponse.sessions:type_name -> codevault.auth.v1.Session
-	34, // 19: codevault.auth.v1.UpdateSessionRequest.expires_at:type_name -> google.protobuf.Timestamp
-	1,  // 20: codevault.auth.v1.UpdateSessionResponse.session:type_name -> codevault.auth.v1.Session
-	34, // 21: codevault.auth.v1.CreateVerificationRequest.expires_at:type_name -> google.protobuf.Timestamp
-	2,  // 22: codevault.auth.v1.CreateVerificationResponse.verification:type_name -> codevault.auth.v1.Verification
-	2,  // 23: codevault.auth.v1.GetVerificationResponse.verification:type_name -> codevault.auth.v1.Verification
-	34, // 24: codevault.auth.v1.CreateAccountRequest.access_token_expires_at:type_name -> google.protobuf.Timestamp
-	34, // 25: codevault.auth.v1.CreateAccountRequest.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
-	3,  // 26: codevault.auth.v1.CreateAccountResponse.account:type_name -> codevault.auth.v1.Account
-	3,  // 27: codevault.auth.v1.ListAccountsResponse.accounts:type_name -> codevault.auth.v1.Account
-	4,  // 28: codevault.auth.v1.AuthStoreService.CreateUser:input_type -> codevault.auth.v1.CreateUserRequest
-	6,  // 29: codevault.auth.v1.AuthStoreService.GetUser:input_type -> codevault.auth.v1.GetUserRequest
-	8,  // 30: codevault.auth.v1.AuthStoreService.UpdateUser:input_type -> codevault.auth.v1.UpdateUserRequest
-	10, // 31: codevault.auth.v1.AuthStoreService.CreateSession:input_type -> codevault.auth.v1.CreateSessionRequest
-	12, // 32: codevault.auth.v1.AuthStoreService.GetSessionByToken:input_type -> codevault.auth.v1.GetSessionByTokenRequest
-	14, // 33: codevault.auth.v1.AuthStoreService.ListSessions:input_type -> codevault.auth.v1.ListSessionsRequest
-	16, // 34: codevault.auth.v1.AuthStoreService.UpdateSession:input_type -> codevault.auth.v1.UpdateSessionRequest
-	18, // 35: codevault.auth.v1.AuthStoreService.DeleteSession:input_type -> codevault.auth.v1.DeleteSessionRequest
-	20, // 36: codevault.auth.v1.AuthStoreService.DeleteUserSessions:input_type -> codevault.auth.v1.DeleteUserSessionsRequest
-	22, // 37: codevault.auth.v1.AuthStoreService.CreateVerification:input_type -> codevault.auth.v1.CreateVerificationRequest
-	24, // 38: codevault.auth.v1.AuthStoreService.GetVerification:input_type -> codevault.auth.v1.GetVerificationRequest
-	26, // 39: codevault.auth.v1.AuthStoreService.DeleteVerification:input_type -> codevault.auth.v1.DeleteVerificationRequest
-	28, // 40: codevault.auth.v1.AuthStoreService.CreateAccount:input_type -> codevault.auth.v1.CreateAccountRequest
-	30, // 41: codevault.auth.v1.AuthStoreService.ListAccounts:input_type -> codevault.auth.v1.ListAccountsRequest
-	32, // 42: codevault.auth.v1.AuthStoreService.CheckEmailRateLimit:input_type -> codevault.auth.v1.CheckEmailRateLimitRequest
-	5,  // 43: codevault.auth.v1.AuthStoreService.CreateUser:output_type -> codevault.auth.v1.CreateUserResponse
-	7,  // 44: codevault.auth.v1.AuthStoreService.GetUser:output_type -> codevault.auth.v1.GetUserResponse
-	9,  // 45: codevault.auth.v1.AuthStoreService.UpdateUser:output_type -> codevault.auth.v1.UpdateUserResponse
-	11, // 46: codevault.auth.v1.AuthStoreService.CreateSession:output_type -> codevault.auth.v1.CreateSessionResponse
-	13, // 47: codevault.auth.v1.AuthStoreService.GetSessionByToken:output_type -> codevault.auth.v1.GetSessionByTokenResponse
-	15, // 48: codevault.auth.v1.AuthStoreService.ListSessions:output_type -> codevault.auth.v1.ListSessionsResponse
-	17, // 49: codevault.auth.v1.AuthStoreService.UpdateSession:output_type -> codevault.auth.v1.UpdateSessionResponse
-	19, // 50: codevault.auth.v1.AuthStoreService.DeleteSession:output_type -> codevault.auth.v1.DeleteSessionResponse
-	21, // 51: codevault.auth.v1.AuthStoreService.DeleteUserSessions:output_type -> codevault.auth.v1.DeleteUserSessionsResponse
-	23, // 52: codevault.auth.v1.AuthStoreService.CreateVerification:output_type -> codevault.auth.v1.CreateVerificationResponse
-	25, // 53: codevault.auth.v1.AuthStoreService.GetVerification:output_type -> codevault.auth.v1.GetVerificationResponse
-	27, // 54: codevault.auth.v1.AuthStoreService.DeleteVerification:output_type -> codevault.auth.v1.DeleteVerificationResponse
-	29, // 55: codevault.auth.v1.AuthStoreService.CreateAccount:output_type -> codevault.auth.v1.CreateAccountResponse
-	31, // 56: codevault.auth.v1.AuthStoreService.ListAccounts:output_type -> codevault.auth.v1.ListAccountsResponse
-	33, // 57: codevault.auth.v1.AuthStoreService.CheckEmailRateLimit:output_type -> codevault.auth.v1.CheckEmailRateLimitResponse
-	43, // [43:58] is the sub-list for method output_type
-	28, // [28:43] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	58, // 0: codevault.auth.v1.User.created_at:type_name -> google.protobuf.Timestamp
+	58, // 1: codevault.auth.v1.User.updated_at:type_name -> google.protobuf.Timestamp
+	58, // 2: codevault.auth.v1.User.demo_expires_at:type_name -> google.protobuf.Timestamp
+	58, // 3: codevault.auth.v1.Session.expires_at:type_name -> google.protobuf.Timestamp
+	58, // 4: codevault.auth.v1.Session.created_at:type_name -> google.protobuf.Timestamp
+	58, // 5: codevault.auth.v1.Session.updated_at:type_name -> google.protobuf.Timestamp
+	58, // 6: codevault.auth.v1.Verification.expires_at:type_name -> google.protobuf.Timestamp
+	58, // 7: codevault.auth.v1.Verification.created_at:type_name -> google.protobuf.Timestamp
+	58, // 8: codevault.auth.v1.Verification.updated_at:type_name -> google.protobuf.Timestamp
+	58, // 9: codevault.auth.v1.Account.access_token_expires_at:type_name -> google.protobuf.Timestamp
+	58, // 10: codevault.auth.v1.Account.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
+	58, // 11: codevault.auth.v1.Account.created_at:type_name -> google.protobuf.Timestamp
+	58, // 12: codevault.auth.v1.Account.updated_at:type_name -> google.protobuf.Timestamp
+	58, // 13: codevault.auth.v1.CreateUserRequest.demo_expires_at:type_name -> google.protobuf.Timestamp
+	0,  // 14: codevault.auth.v1.CreateUserResponse.user:type_name -> codevault.auth.v1.User
+	0,  // 15: codevault.auth.v1.GetUserResponse.user:type_name -> codevault.auth.v1.User
+	0,  // 16: codevault.auth.v1.UpdateUserResponse.user:type_name -> codevault.auth.v1.User
+	58, // 17: codevault.auth.v1.CreateSessionRequest.expires_at:type_name -> google.protobuf.Timestamp
+	1,  // 18: codevault.auth.v1.CreateSessionResponse.session:type_name -> codevault.auth.v1.Session
+	1,  // 19: codevault.auth.v1.GetSessionByTokenResponse.session:type_name -> codevault.auth.v1.Session
+	1,  // 20: codevault.auth.v1.ListSessionsResponse.sessions:type_name -> codevault.auth.v1.Session
+	58, // 21: codevault.auth.v1.UpdateSessionRequest.expires_at:type_name -> google.protobuf.Timestamp
+	1,  // 22: codevault.auth.v1.UpdateSessionResponse.session:type_name -> codevault.auth.v1.Session
+	58, // 23: codevault.auth.v1.CreateVerificationRequest.expires_at:type_name -> google.protobuf.Timestamp
+	2,  // 24: codevault.auth.v1.CreateVerificationResponse.verification:type_name -> codevault.auth.v1.Verification
+	2,  // 25: codevault.auth.v1.GetVerificationResponse.verification:type_name -> codevault.auth.v1.Verification
+	58, // 26: codevault.auth.v1.CreateAccountRequest.access_token_expires_at:type_name -> google.protobuf.Timestamp
+	58, // 27: codevault.auth.v1.CreateAccountRequest.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
+	3,  // 28: codevault.auth.v1.CreateAccountResponse.account:type_name -> codevault.auth.v1.Account
+	3,  // 29: codevault.auth.v1.ListAccountsResponse.accounts:type_name -> codevault.auth.v1.Account
+	3,  // 30: codevault.auth.v1.FindAccountsByProviderResponse.accounts:type_name -> codevault.auth.v1.Account
+	3,  // 31: codevault.auth.v1.GetAccountResponse.account:type_name -> codevault.auth.v1.Account
+	58, // 32: codevault.auth.v1.UpdateAccountRequest.access_token_expires_at:type_name -> google.protobuf.Timestamp
+	58, // 33: codevault.auth.v1.UpdateAccountRequest.refresh_token_expires_at:type_name -> google.protobuf.Timestamp
+	3,  // 34: codevault.auth.v1.UpdateAccountResponse.account:type_name -> codevault.auth.v1.Account
+	58, // 35: codevault.auth.v1.TwoFactor.locked_until:type_name -> google.protobuf.Timestamp
+	40, // 36: codevault.auth.v1.CreateTwoFactorResponse.two_factor:type_name -> codevault.auth.v1.TwoFactor
+	40, // 37: codevault.auth.v1.GetTwoFactorByUserResponse.two_factor:type_name -> codevault.auth.v1.TwoFactor
+	58, // 38: codevault.auth.v1.TwoFactorGuard.locked_until_not_after:type_name -> google.protobuf.Timestamp
+	45, // 39: codevault.auth.v1.GetTwoFactorRequest.guard:type_name -> codevault.auth.v1.TwoFactorGuard
+	40, // 40: codevault.auth.v1.GetTwoFactorResponse.two_factor:type_name -> codevault.auth.v1.TwoFactor
+	45, // 41: codevault.auth.v1.UpdateTwoFactorRequest.guard:type_name -> codevault.auth.v1.TwoFactorGuard
+	58, // 42: codevault.auth.v1.UpdateTwoFactorRequest.locked_until:type_name -> google.protobuf.Timestamp
+	40, // 43: codevault.auth.v1.UpdateTwoFactorResponse.two_factor:type_name -> codevault.auth.v1.TwoFactor
+	4,  // 44: codevault.auth.v1.AuthStoreService.CreateUser:input_type -> codevault.auth.v1.CreateUserRequest
+	6,  // 45: codevault.auth.v1.AuthStoreService.GetUser:input_type -> codevault.auth.v1.GetUserRequest
+	8,  // 46: codevault.auth.v1.AuthStoreService.UpdateUser:input_type -> codevault.auth.v1.UpdateUserRequest
+	10, // 47: codevault.auth.v1.AuthStoreService.CreateSession:input_type -> codevault.auth.v1.CreateSessionRequest
+	12, // 48: codevault.auth.v1.AuthStoreService.GetSessionByToken:input_type -> codevault.auth.v1.GetSessionByTokenRequest
+	14, // 49: codevault.auth.v1.AuthStoreService.ListSessions:input_type -> codevault.auth.v1.ListSessionsRequest
+	16, // 50: codevault.auth.v1.AuthStoreService.UpdateSession:input_type -> codevault.auth.v1.UpdateSessionRequest
+	18, // 51: codevault.auth.v1.AuthStoreService.DeleteSession:input_type -> codevault.auth.v1.DeleteSessionRequest
+	20, // 52: codevault.auth.v1.AuthStoreService.DeleteUserSessions:input_type -> codevault.auth.v1.DeleteUserSessionsRequest
+	22, // 53: codevault.auth.v1.AuthStoreService.CreateVerification:input_type -> codevault.auth.v1.CreateVerificationRequest
+	24, // 54: codevault.auth.v1.AuthStoreService.GetVerification:input_type -> codevault.auth.v1.GetVerificationRequest
+	26, // 55: codevault.auth.v1.AuthStoreService.DeleteVerification:input_type -> codevault.auth.v1.DeleteVerificationRequest
+	28, // 56: codevault.auth.v1.AuthStoreService.CreateAccount:input_type -> codevault.auth.v1.CreateAccountRequest
+	30, // 57: codevault.auth.v1.AuthStoreService.ListAccounts:input_type -> codevault.auth.v1.ListAccountsRequest
+	32, // 58: codevault.auth.v1.AuthStoreService.FindAccountsByProvider:input_type -> codevault.auth.v1.FindAccountsByProviderRequest
+	34, // 59: codevault.auth.v1.AuthStoreService.GetAccount:input_type -> codevault.auth.v1.GetAccountRequest
+	36, // 60: codevault.auth.v1.AuthStoreService.UpdateAccount:input_type -> codevault.auth.v1.UpdateAccountRequest
+	38, // 61: codevault.auth.v1.AuthStoreService.DeleteAccount:input_type -> codevault.auth.v1.DeleteAccountRequest
+	41, // 62: codevault.auth.v1.AuthStoreService.CreateTwoFactor:input_type -> codevault.auth.v1.CreateTwoFactorRequest
+	43, // 63: codevault.auth.v1.AuthStoreService.GetTwoFactorByUser:input_type -> codevault.auth.v1.GetTwoFactorByUserRequest
+	46, // 64: codevault.auth.v1.AuthStoreService.GetTwoFactor:input_type -> codevault.auth.v1.GetTwoFactorRequest
+	48, // 65: codevault.auth.v1.AuthStoreService.UpdateTwoFactor:input_type -> codevault.auth.v1.UpdateTwoFactorRequest
+	50, // 66: codevault.auth.v1.AuthStoreService.DeleteTwoFactor:input_type -> codevault.auth.v1.DeleteTwoFactorRequest
+	52, // 67: codevault.auth.v1.AuthStoreService.ProvisionDemoUser:input_type -> codevault.auth.v1.ProvisionDemoUserRequest
+	54, // 68: codevault.auth.v1.AuthStoreService.DeleteDemoUser:input_type -> codevault.auth.v1.DeleteDemoUserRequest
+	56, // 69: codevault.auth.v1.AuthStoreService.CheckEmailRateLimit:input_type -> codevault.auth.v1.CheckEmailRateLimitRequest
+	5,  // 70: codevault.auth.v1.AuthStoreService.CreateUser:output_type -> codevault.auth.v1.CreateUserResponse
+	7,  // 71: codevault.auth.v1.AuthStoreService.GetUser:output_type -> codevault.auth.v1.GetUserResponse
+	9,  // 72: codevault.auth.v1.AuthStoreService.UpdateUser:output_type -> codevault.auth.v1.UpdateUserResponse
+	11, // 73: codevault.auth.v1.AuthStoreService.CreateSession:output_type -> codevault.auth.v1.CreateSessionResponse
+	13, // 74: codevault.auth.v1.AuthStoreService.GetSessionByToken:output_type -> codevault.auth.v1.GetSessionByTokenResponse
+	15, // 75: codevault.auth.v1.AuthStoreService.ListSessions:output_type -> codevault.auth.v1.ListSessionsResponse
+	17, // 76: codevault.auth.v1.AuthStoreService.UpdateSession:output_type -> codevault.auth.v1.UpdateSessionResponse
+	19, // 77: codevault.auth.v1.AuthStoreService.DeleteSession:output_type -> codevault.auth.v1.DeleteSessionResponse
+	21, // 78: codevault.auth.v1.AuthStoreService.DeleteUserSessions:output_type -> codevault.auth.v1.DeleteUserSessionsResponse
+	23, // 79: codevault.auth.v1.AuthStoreService.CreateVerification:output_type -> codevault.auth.v1.CreateVerificationResponse
+	25, // 80: codevault.auth.v1.AuthStoreService.GetVerification:output_type -> codevault.auth.v1.GetVerificationResponse
+	27, // 81: codevault.auth.v1.AuthStoreService.DeleteVerification:output_type -> codevault.auth.v1.DeleteVerificationResponse
+	29, // 82: codevault.auth.v1.AuthStoreService.CreateAccount:output_type -> codevault.auth.v1.CreateAccountResponse
+	31, // 83: codevault.auth.v1.AuthStoreService.ListAccounts:output_type -> codevault.auth.v1.ListAccountsResponse
+	33, // 84: codevault.auth.v1.AuthStoreService.FindAccountsByProvider:output_type -> codevault.auth.v1.FindAccountsByProviderResponse
+	35, // 85: codevault.auth.v1.AuthStoreService.GetAccount:output_type -> codevault.auth.v1.GetAccountResponse
+	37, // 86: codevault.auth.v1.AuthStoreService.UpdateAccount:output_type -> codevault.auth.v1.UpdateAccountResponse
+	39, // 87: codevault.auth.v1.AuthStoreService.DeleteAccount:output_type -> codevault.auth.v1.DeleteAccountResponse
+	42, // 88: codevault.auth.v1.AuthStoreService.CreateTwoFactor:output_type -> codevault.auth.v1.CreateTwoFactorResponse
+	44, // 89: codevault.auth.v1.AuthStoreService.GetTwoFactorByUser:output_type -> codevault.auth.v1.GetTwoFactorByUserResponse
+	47, // 90: codevault.auth.v1.AuthStoreService.GetTwoFactor:output_type -> codevault.auth.v1.GetTwoFactorResponse
+	49, // 91: codevault.auth.v1.AuthStoreService.UpdateTwoFactor:output_type -> codevault.auth.v1.UpdateTwoFactorResponse
+	51, // 92: codevault.auth.v1.AuthStoreService.DeleteTwoFactor:output_type -> codevault.auth.v1.DeleteTwoFactorResponse
+	53, // 93: codevault.auth.v1.AuthStoreService.ProvisionDemoUser:output_type -> codevault.auth.v1.ProvisionDemoUserResponse
+	55, // 94: codevault.auth.v1.AuthStoreService.DeleteDemoUser:output_type -> codevault.auth.v1.DeleteDemoUserResponse
+	57, // 95: codevault.auth.v1.AuthStoreService.CheckEmailRateLimit:output_type -> codevault.auth.v1.CheckEmailRateLimitResponse
+	70, // [70:96] is the sub-list for method output_type
+	44, // [44:70] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_codevault_auth_v1_auth_store_service_proto_init() }
@@ -2467,13 +3960,16 @@ func file_codevault_auth_v1_auth_store_service_proto_init() {
 		(*DeleteVerificationRequest_Id)(nil),
 		(*DeleteVerificationRequest_Identifier)(nil),
 	}
+	file_codevault_auth_v1_auth_store_service_proto_msgTypes[36].OneofWrappers = []any{}
+	file_codevault_auth_v1_auth_store_service_proto_msgTypes[45].OneofWrappers = []any{}
+	file_codevault_auth_v1_auth_store_service_proto_msgTypes[48].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_codevault_auth_v1_auth_store_service_proto_rawDesc), len(file_codevault_auth_v1_auth_store_service_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   34,
+			NumMessages:   58,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

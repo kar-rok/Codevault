@@ -25,5 +25,45 @@ services:
       interval: 2s
       retries: 15
 
+  # Dev stand-in for Cloudflare R2. Upstream minio/minio images are no longer
+  # published, so this uses Bitnami's frozen build. Root keys are MinIO's
+  # stock dev defaults, accepted by this local container only.
+  minio:
+    image: bitnamilegacy/minio:2025.5.24-debian-12-r5
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9100:9000"
+      - "9101:9001"
+    volumes:
+      - miniodata:/bitnami/minio/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 2s
+      retries: 15
+
+  # One-shot: creates the asset bucket and makes it publicly readable, like
+  # the R2 bucket behind its custom domain.
+  minio-init:
+    image: bitnamilegacy/minio-client:2025.5.21-debian-12-r4
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        mc alias set local http://minio:9000 minioadmin minioadmin &&
+        mc mb --ignore-existing local/codevault-assets &&
+        mc anonymous set download local/codevault-assets
+    restart: "no"
+
+  # Stripe API fake for tests of the Next.js Stripe code: STRIPE_MOCK_URL=http://localhost:12111
+  stripe-mock:
+    image: stripe/stripe-mock:latest
+    ports:
+      - "12111:12111"
+
 volumes:
   pgdata:
+  miniodata:

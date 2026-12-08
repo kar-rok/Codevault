@@ -1,23 +1,18 @@
 import { revokeDeviceAction } from "@/app/actions/sessions";
 import { Button } from "@/components/ui/Button";
-import { isDemoEmail } from "@/lib/auth/demo-account";
 import { listDevices } from "@/lib/auth/devices";
-import { getSession } from "@/lib/auth/session";
 import { accountContext, Card, PageHeader } from "../shared";
 
 export default async function LoginHistoryPage({
 	params,
 }: PageProps<"/[lang]/account/login-history">) {
 	const { t } = await accountContext(params);
-	const [devices, user] = await Promise.all([listDevices(), getSession()]);
-	const shared = user ? isDemoEmail(user.email) : false;
+	const devices = await listDevices();
 	return (
 		<>
 			<PageHeader section={t.nav.myAccount} title={t.nav.loginHistory} />
 			<Card>
-				<p className="mb-4 text-xs text-muted">
-					{shared ? t.loginHistoryShared : t.loginHistoryLead}
-				</p>
+				<p className="mb-4 text-xs text-muted">{t.loginHistoryLead}</p>
 				<ul className="divide-y divide-white/15">
 					{devices.map((d) => (
 						<li
@@ -38,7 +33,7 @@ export default async function LoginHistoryPage({
 									{d.userAgent || t.loginHistoryUnknown}
 								</p>
 							</div>
-							{!d.current && !shared && (
+							{!d.current && (
 								<form action={revokeDeviceAction}>
 									<input type="hidden" name="id" value={d.id} />
 									<Button type="submit" variant="outline" size="sm">

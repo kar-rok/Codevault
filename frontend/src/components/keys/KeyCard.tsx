@@ -40,7 +40,7 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 	const [confirming, setConfirming] = useState(false);
 	const [message, setMessage] = useState("");
 	const [pending, startTransition] = useTransition();
-	const amount = formatEur(key.unitCents);
+	const amount = formatEur(key.refundCents);
 
 	useEffect(() => {
 		if (phase !== "revealing") return;
@@ -68,6 +68,8 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 			setKey(res.key);
 			setPhase(initialPhase(res.key.state));
 		}
+		// A pending card refund shows on the card itself, with a retry.
+		if (res.error === "refundPending") return;
 		setMessage(res.error === "conflict" ? labels.conflict : labels.error);
 	}
 
@@ -100,9 +102,25 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 				/>
 			)}
 			{phase === "returned" ? (
-				<p className="font-bold text-success">
-					{labels.returned.replace("{amount}", amount)}
-				</p>
+				key.refundOwed ? (
+					<div className="flex flex-wrap items-center gap-3">
+						<p className="font-bold">
+							{labels.refundPending.replace("{amount}", amount)}
+						</p>
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={pending}
+							onClick={() => run(returnKey, "returned")}
+						>
+							{labels.retryRefund}
+						</Button>
+					</div>
+				) : (
+					<p className="font-bold text-success">
+						{returnedText(key, labels, amount)}
+					</p>
+				)
 			) : phase === "ready" ? (
 				<>
 					<p className="text-sm text-muted">{labels.warning}</p>
@@ -133,6 +151,7 @@ export function KeyCard({ keyView, owner, lang, labels }: KeyCardProps) {
 			{confirming && (
 				<ConfirmReturn
 					labels={labels}
+					refundTo={key.refundTo}
 					amount={amount}
 					onCancel={() => setConfirming(false)}
 					onConfirm={() => {
@@ -209,7 +228,7 @@ function CodeActions({
 					{copied ? labels.copied : labels.copy}
 				</Button>
 				<Link
-					href={`/${lang}/account/support`}
+					href={`/${lang}/account/tickets`}
 					className="flex items-center gap-2 text-sm font-bold text-primary hover:underline"
 				>
 					<MessageCircleQuestion aria-hidden="true" className="size-4" />
@@ -220,13 +239,40 @@ function CodeActions({
 	);
 }
 
+// Says what actually happens: the backend decides where a return's money goes.
+function returnedText(
+	key: KeyView,
+	labels: Dictionary["keys"],
+	amount: string,
+): string {
+	if (key.refundTo === "wallet")
+		return labels.returnedWallet.replace("{amount}", amount);
+	if (key.refundTo === "card")
+		return labels.returnedCard.replace("{amount}", amount);
+	return labels.returnedNone;
+}
+
+function confirmText(
+	refundTo: KeyView["refundTo"],
+	labels: Dictionary["keys"],
+	amount: string,
+): string {
+	if (refundTo === "wallet")
+		return labels.confirmWallet.replace("{amount}", amount);
+	if (refundTo === "card")
+		return labels.confirmCard.replace("{amount}", amount);
+	return labels.confirmNone;
+}
+
 function ConfirmReturn({
 	labels,
+	refundTo,
 	amount,
 	onCancel,
 	onConfirm,
 }: {
 	labels: Dictionary["keys"];
+	refundTo: KeyView["refundTo"];
 	amount: string;
 	onCancel: () => void;
 	onConfirm: () => void;
@@ -246,10 +292,12 @@ function ConfirmReturn({
 		>
 			<h4 className="font-bold">{labels.confirmTitle}</h4>
 			<p className="mt-2 text-sm text-muted">
-				{labels.confirmText.replace("{amount}", amount)}
+				{confirmText(refundTo, labels, amount)}
 			</p>
 			<div className="mt-4 flex gap-2">
-				<Button onClick={onConfirm}>{labels.confirm}</Button>
+				<Button onClick={onConfirm}>
+					{refundTo === "none" ? labels.confirmReturn : labels.confirm}
+				</Button>
 				<Button variant="outline" onClick={onCancel}>
 					{labels.cancel}
 				</Button>
