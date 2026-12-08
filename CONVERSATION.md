@@ -749,3 +749,37 @@ Stream H (mock re-seed), spec `docs/superpowers/specs/2026-12-08-mock-reseed-des
 - It is labelled mock-only in the code, the log line, `docs/deploy.md` and `.env.example`.
 
 The env keys added since the last prod deploy were listed. The issue lists every stream's spec and plan.
+
+## User
+
+R2 keys added → mock banner ("for education purposes only", internship homework), login note about test@codevault, checkout panel backgrounds, real phone detection with phone layout and extra margin → phone still shows desktop (Samsung Internet, S25 FE) → empty home hero should show product banners → cart add/remove slow ("a react hooks issue", tip from a friend) → stricter per-word fuzzy search, keep Fuse scoring, weights name 0.8 / platform 0.075 / region 0.075 / keywords 0.05 → use optimistic UI wherever possible → dedi in Germany; spec approved; laxer rules: skip waiting for CI, run tests locally
+
+## Claude
+
+Issue #41, spec `docs/superpowers/specs/2026-12-08-phone-polish-design.md`, built by one agent:
+- Phones are detected on the server (`sec-ch-ua-mobile`, a `Mobi` user agent) and on the client (coarse pointer, short screen side), which forces the phone header and a 1rem gutter.
+- Mock banner, login note, checkout panels, and a product hero on the home page.
+- Optimistic cart and account actions with a targeted `refresh()`: at 300 ms of latency, add-to-cart to badge went from 327 ms to 10 ms.
+- Vercel region `fra1`.
+- Fuse in per-word mode: "areare" no longer matches.
+
+Local tsc, Biome, 847 Vitest tests and the build passed. PR #42 merged to dev and PR #43 to prod without waiting for CI, as agreed.
+
+## User
+
+Create the CLAUDE.md and README; note that frontend web development libraries and tips were suggested by a friend, and what we use in our own stack. Document what was cut (or how I interacted) and why, separately. Push to dev when done.
+
+## Claude
+
+Issue #44, branch `feat/ISSUE-44`:
+- `README.md`: the mock notice, architecture, stack, credits (the friend's frontend suggestions, other sources), local setup, tests and a repo map.
+- `CLAUDE.md`: agent instructions (skills, commands, git, database, ports, mock-prod and secrets rules).
+- `docs/decisions.md`, kept separate: how the engineer worked with Claude, plus what was cut or turned down and the accepted limits, each with its reason.
+
+## User
+
+Add CODE_OF_CONDUCT and AGENTS.md too; skip CI and push to prod.
+
+## Claude
+
+Issue #46: `CODE_OF_CONDUCT.md`, adapted from Contributor Covenant 2.1, with reports going to the repo owner through GitHub. `AGENTS.md` covers non-Claude agents: CLAUDE.md applies to every agent, the skills are plain Markdown to read directly, it lists the rules that must be followed, and the checks to run before calling something done. Both are linked from the README. Merged to dev and then prod without waiting for CI, as agreed.
