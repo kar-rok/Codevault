@@ -26,7 +26,7 @@ export default async function ProviderPage({
 	return (
 		<main className="flex flex-1 items-center justify-center bg-bg-1 page-x py-16">
 			<HoldRefresher />
-			<section className="flex w-full max-w-sm flex-col gap-4 rounded bg-surface p-6 text-center">
+			<section className="panel flex w-full max-w-sm flex-col gap-4 text-center">
 				<h1 className="text-xl font-bold">{p.title}</h1>
 				<p className="text-sm text-muted">{method}</p>
 				<p className="text-sm text-muted">{p.text}</p>

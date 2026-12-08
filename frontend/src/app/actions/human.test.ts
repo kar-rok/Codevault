@@ -12,6 +12,8 @@ vi.mock("@/lib/checkout/human", async (real) => ({
 	verifyTurnstile,
 }));
 vi.mock("next/headers", () => ({ cookies: async () => jar }));
+const refresh = vi.hoisted(() => vi.fn());
+vi.mock("next/cache", () => ({ refresh }));
 
 const { verifyHuman } = await import("./human");
 const { isHuman } = await import("@/lib/checkout/human");
@@ -28,9 +30,11 @@ describe("verifyHuman", () => {
 		verifyTurnstile.mockResolvedValue(false);
 		expect(await verifyHuman(ORDER, "token")).toEqual({ ok: false });
 		expect(jar.set).not.toHaveBeenCalled();
+		expect(refresh).not.toHaveBeenCalled();
 
 		verifyTurnstile.mockResolvedValue(true);
 		expect(await verifyHuman(ORDER, "token")).toEqual({ ok: true });
+		expect(refresh).toHaveBeenCalledTimes(1);
 		expect(verifyTurnstile).toHaveBeenCalledWith("token", expect.any(String));
 		const [name, value, options] = jar.set.mock.calls[0];
 		expect(name).toBe("cv_human");

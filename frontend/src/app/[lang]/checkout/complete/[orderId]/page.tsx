@@ -7,6 +7,7 @@ import { CompleteFlow } from "@/components/checkout/CompleteFlow";
 import { PaymentPending } from "@/components/checkout/PaymentPending";
 import { KeyCard } from "@/components/keys/KeyCard";
 import { buttonClasses } from "@/components/ui/Button";
+import { Panel } from "@/components/ui/Panel";
 import { type Dictionary, getDictionary, hasLocale } from "@/i18n/dictionaries";
 import { authEnv } from "@/lib/auth/auth-env";
 import { HUMAN_COOKIE, isHuman } from "@/lib/checkout/human";
@@ -35,30 +36,32 @@ export default async function CompletePage({
 			<p className="font-mono text-xs text-muted">
 				{c.order.replace("{id}", orderId)}
 			</p>
-			{state === "pending" && <PaymentPending labels={c} />}
-			{state === "refunded" && <Refunded lang={lang} labels={c} />}
-			{typeof state === "object" && (
-				<CompleteFlow
-					lang={lang}
-					labels={c}
-					orderId={state.id}
-					siteKey={authEnv(process.env).turnstileSiteKey}
-					verified={human}
-				>
-					{/* Key data leaves the server only after the human check. */}
-					{human &&
-						state.keys.map((key) => (
-							<KeyCard
-								key={key.id}
-								keyView={key}
-								owner={{ orderId: state.id }}
-								lang={lang}
-								labels={dict.keys}
-							/>
-						))}
-				</CompleteFlow>
-			)}
-			<aside className="flex items-center gap-3 rounded bg-surface p-4 text-sm">
+			<Panel as="div" className="flex w-full max-w-2xl flex-col items-center">
+				{state === "pending" && <PaymentPending labels={c} />}
+				{state === "refunded" && <Refunded lang={lang} labels={c} />}
+				{typeof state === "object" && (
+					<CompleteFlow
+						lang={lang}
+						labels={c}
+						orderId={state.id}
+						siteKey={authEnv(process.env).turnstileSiteKey}
+						verified={human}
+					>
+						{/* Key data leaves the server only after the human check. */}
+						{human &&
+							state.keys.map((key) => (
+								<KeyCard
+									key={key.id}
+									keyView={key}
+									owner={{ orderId: state.id }}
+									lang={lang}
+									labels={dict.keys}
+								/>
+							))}
+					</CompleteFlow>
+				)}
+			</Panel>
+			<Panel as="aside" className="flex items-center gap-3 text-sm">
 				<MessageCircleQuestion
 					aria-hidden="true"
 					className="size-5 text-primary"
@@ -70,7 +73,7 @@ export default async function CompletePage({
 				>
 					{c.ticket}
 				</Link>
-			</aside>
+			</Panel>
 		</main>
 	);
 }

@@ -3,9 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "@/i18n/dictionaries/en.json";
 import type { PricedCart } from "@/lib/cart/price";
-import { expectNoAxeViolations } from "../../../../test/axe";
-import { pricedCart, pricedLine } from "../../../../test/cart-fixtures";
-import { product } from "../../../../test/catalog-fixtures";
+import { expectNoAxeViolations } from "../../../../../test/axe";
+import { pricedCart, pricedLine } from "../../../../../test/cart-fixtures";
+import { product } from "../../../../../test/catalog-fixtures";
 
 let cart: PricedCart = pricedCart();
 vi.mock("@/lib/cart/current", () => ({ currentCart: async () => cart }));
@@ -52,6 +52,19 @@ describe("checkout cart page", () => {
 			screen.getByRole("link", { name: en.checkout.backHome }),
 		).toHaveAttribute("href", "/en");
 		expect(screen.queryByText(en.checkout.picks)).toBeNull();
+	});
+
+	it("items and summary sit on panels", async () => {
+		cart = pricedCart([pricedLine()]);
+		await show();
+		expect(
+			screen.getByText("Sold by PixelVault").closest(".panel"),
+		).not.toBeNull();
+		expect(
+			screen
+				.getByRole("heading", { name: en.checkout.summary })
+				.closest(".panel"),
+		).not.toBeNull();
 	});
 
 	it("filled: lines, summary, proceed, picks", async () => {

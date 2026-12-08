@@ -20,7 +20,7 @@ export function OfferCard({
 }: OfferCardProps) {
 	const soldOut = offer.inStock === 0;
 	return (
-		<article className="flex items-center justify-between gap-4 rounded border border-surface-2 bg-card p-4">
+		<article className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded border border-surface-2 bg-card p-4">
 			<div className="flex min-w-0 flex-col gap-1">
 				<p className="truncate font-bold">{offer.vendorName}</p>
 				<p className="flex items-center gap-2 text-xs text-muted">
@@ -36,7 +36,7 @@ export function OfferCard({
 					)}
 				</p>
 			</div>
-			<div className="flex shrink-0 items-center gap-4">
+			<div className="ml-auto flex shrink-0 items-center gap-4">
 				<div className="flex flex-col items-end">
 					{offer.discountPercent > 0 && (
 						<p className="flex items-center gap-2 text-xs">

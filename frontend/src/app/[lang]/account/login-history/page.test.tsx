@@ -30,7 +30,7 @@ vi.mock("next/headers", () => ({
 	headers: async () =>
 		new Headers({ "x-pathname": "/en/account/login-history" }),
 }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
 	notFound: () => {
 		throw new Error("NEXT_NOT_FOUND");

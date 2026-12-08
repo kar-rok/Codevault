@@ -9,7 +9,7 @@ vi.mock("@/lib/auth/session", () => ({
 	getSession: async () => ({ id: "u1" }),
 }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 
 const { unlinkProviderAction } = await import("./connected-apps");
 const run = (id?: unknown) => {
@@ -45,6 +45,6 @@ describe("unlinkProviderAction", () => {
 	it("a refused unlink does not throw", async () => {
 		unlinkAccount.mockRejectedValue(new Error("FORBIDDEN"));
 		vi.spyOn(console, "error").mockImplementation(() => {});
-		await expect(run("acc-1")).resolves.toBeUndefined();
+		await expect(run("acc-1")).resolves.toEqual({ ok: false });
 	});
 });

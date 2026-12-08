@@ -8,7 +8,7 @@ vi.mock("@/lib/auth/auth", () => ({
 let session: { id: string } | null = { id: "u1" };
 vi.mock("@/lib/auth/session", () => ({ getSession: async () => session }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({
 	redirect: (to: string) => {
 		throw new Error(`REDIRECT ${to}`);

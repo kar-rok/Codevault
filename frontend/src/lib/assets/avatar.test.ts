@@ -22,7 +22,7 @@ vi.mock("@/lib/auth/auth", () => ({
 }));
 
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
+vi.mock("next/cache", () => ({ revalidatePath: vi.fn(), refresh: vi.fn() }));
 
 const { uploadAvatar } = await import("./avatar");
 const { AvatarError } = await import("./process-avatar");

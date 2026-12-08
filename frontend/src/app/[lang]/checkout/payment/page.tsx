@@ -17,17 +17,15 @@ export default async function PaymentPage({
 	const { lang } = await params;
 	if (!hasLocale(lang)) notFound();
 	await connection();
-	const [dict, cart, query, user] = await Promise.all([
+	const [dict, cart, query, user, walletCents] = await Promise.all([
 		getDictionary(lang),
 		currentCart(),
 		searchParams,
 		getSession(),
+		getSession().then((user) => (user ? walletBalanceCents() : null)),
 	]);
 	if (cart.count === 0 || cart.hasUnavailable) redirect(`/${lang}/checkout`);
-	const [walletCents, discount] = await Promise.all([
-		user ? walletBalanceCents() : null,
-		cartDiscount(cart, user?.email),
-	]);
+	const discount = await cartDiscount(cart, user?.email);
 	const p = dict.checkout.payment;
 	const errors: Record<string, { title: string; text: string }> = {
 		card: { title: p.errorCard, text: p.errorCardText },

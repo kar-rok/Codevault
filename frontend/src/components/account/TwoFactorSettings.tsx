@@ -2,7 +2,12 @@
 
 import { Power } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useState } from "react";
+import {
+	type FormEvent,
+	startTransition,
+	useOptimistic,
+	useState,
+} from "react";
 import { Button } from "@/components/ui/Button";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { authClient } from "@/lib/auth/auth-client";
@@ -16,9 +21,11 @@ type Step =
 
 // Enable: the plugin stores an unverified secret and returns its otpauth URI
 // and backup codes. A valid code from the app confirms it and turns 2FA on;
-// only then are the backup codes shown, once.
+// only then are the backup codes shown, once. Turning it off flips the
+// switch at once and back if the server refuses. The session's 2FA flag
+// changed either way, so the page is refreshed from the server too.
 export function TwoFactorSettings({
-	enabled,
+	enabled: server,
 	labels,
 }: {
 	enabled: boolean;
@@ -28,6 +35,14 @@ export function TwoFactorSettings({
 	const [step, setStep] = useState<Step>({ kind: "idle" });
 	const [pending, setPending] = useState(false);
 	const [error, setError] = useState(false);
+	// The last state this page set, until the server's own (refresh) arrives.
+	const [local, setLocal] = useState({ from: server, on: server });
+	const confirmed = local.from === server ? local.on : server;
+	const [enabled, showEnabled] = useOptimistic(confirmed);
+	const settle = (on: boolean) => {
+		setLocal({ from: server, on });
+		router.refresh();
+	};
 
 	async function run<T>(
 		call: () => Promise<{ data: T | null; error: unknown }>,
@@ -57,10 +72,15 @@ export function TwoFactorSettings({
 		);
 
 	const turnOff = () =>
-		run(
-			() => authClient.twoFactor.disable({}),
-			() => router.refresh(),
-		);
+		startTransition(async () => {
+			showEnabled(false);
+			setError(false);
+			const { error: refused } = await authClient.twoFactor.disable({});
+			startTransition(() => {
+				if (refused) setError(true);
+				else settle(false);
+			});
+		});
 
 	function confirm(event: FormEvent<HTMLFormElement>, backupCodes: string[]) {
 		event.preventDefault();
@@ -141,7 +161,7 @@ export function TwoFactorSettings({
 				<Button
 					onClick={() => {
 						setStep({ kind: "idle" });
-						router.refresh();
+						settle(true);
 					}}
 				>
 					{labels.mfaDone}
